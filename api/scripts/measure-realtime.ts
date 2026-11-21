@@ -48,8 +48,8 @@ async function alert() {
   const email = (await getSecret("reviewer-email")).toLowerCase();
   const member = await d.member.findUnique({ where: { identityHash: await hmac("otp-pepper", `email:${email}`) } });
   if (!member) throw new Error("reviewer account not found; run the emulator test first");
-  const pack = await d.pack.findFirst({ where: { householdId: member.householdId, deletedAt: null, nrn: { not: null }, productId: { not: null } }, orderBy: { addedAt: "desc" } });
-  if (!pack?.nrn) throw new Error("reviewer has no saved pack with a Greenbook NAFDAC number");
+  const pack = await d.pack.findFirst({ where: { householdId: member.householdId, deletedAt: null, nrn: { not: null } }, orderBy: { addedAt: "desc" } });
+  if (!pack?.nrn) throw new Error("reviewer has no saved pack with a NAFDAC number");
   const before = { verdict: pack.verdict, reasons: pack.verdictReasons };
   const prefs = member.notifyPrefs;
   // Push only for this test: the reviewer mailbox is not monitored.
@@ -61,7 +61,7 @@ async function alert() {
       sourceUrl: `https://nafdac.gov.ng/kabinet-timing-check-${stamp}/`,
       title: `Timing check ${stamp}: recall of ${pack.name}`,
       publishedAt: new Date(),
-      bodyText: `Timing check. Recall of ${pack.name} with NAFDAC number ${pack.nrn}.`,
+      bodyText: `Timing check. Recall of falsified ${pack.name} with NAFDAC number ${pack.nrn}.`,
       extracted: JSON.stringify({ confidence: 0.99 }),
       nrns: JSON.stringify([pack.nrn]),
       products: JSON.stringify([pack.name]),
