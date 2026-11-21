@@ -1,0 +1,177 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { blobs } from "../lib/blob.js";
+import { env } from "../lib/config.js";
+import { db } from "../lib/db.js";
+import { js, pj } from "../lib/json.js";
+import { ChecksPausedError, ensureTokenBudget } from "../lib/model.js";
+import { renderShareCard } from "../lib/sharecard.js";
+import { DISCLAIMER, type Verdict } from "../lib/verdict.js";
+import { actor, HttpError, member, requireMember } from "../auth.js";
+import { explainProduct } from "../services/explain.js";
+
+export const DANGER_SIGNS = {
+  en: [
+    "Cannot drink or breastfeed, or vomits everything",
+    "Is confused, very sleepy or hard to wake",
+    "Has a fit (convulsion)",
+    "Is breathing fast or finding it hard to breathe",
+  ],
+  pcm: [
+    "No fit drink anything or suck breast, or e dey vomit everything",
+    "E dey confused, e too dey sleep, or e hard to wake am",
+    "E dey jerk or shake (convulsion)",
+    "E dey breathe fast or e hard am to breathe",
+  ],
+};
+
+export const NAFDAC_CHANNELS = {
+  web: "https://nafdac.medsafety.io/",
+  adr: "https://vigiflow-eforms.who-umc.org/ng/adr",
+  email: "sf.alert@nafdac.gov.ng",
+  phone: "0800-162-3322",
+};
+
+export async function publicRoutes(app: FastifyInstance) {
+  app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));
+
+  app.get("/api/config", async () => {
+    let paused = false;
+    try {
+      await ensureTokenBudget();
+    } catch (e) {
+      paused = e instanceof ChecksPausedError;
+    }
+    return {
+      languages: [
+        { code: "en", name: "English", active: true },
+        { code: "pcm", name: "Pidgin", active: true },
+        { code: "yo", name: "Yorùbá", active: false },
+        { code: "ha", name: "Hausa", active: false },
+        { code: "ig", name: "Igbo", active: false },
+      ],
+      flags: { familyCare: false, smsOtp: env.otpSmsEnabled },
+      otpChannels: env.otpSmsEnabled ? ["sms", "email"] : ["email"],
+      checksPaused: paused,
+      disclaimer: DISCLAIMER,
+      dangerSigns: DANGER_SIGNS,
+      nafdac: NAFDAC_CHANNELS,
+      playStoreUrl: env.playStoreUrl || null,
+      links: { privacy: `${env.publicBaseUrl}/privacy`, terms: `${env.publicBaseUrl}/terms`, deleteAccount: `${env.publicBaseUrl}/delete-account` },
+    };
+  });
+
+  app.post("/api/explain/:productId", async (req) => {
+    actor(req);
+    const { productId } = z.object({ productId: z.coerce.number().int().positive() }).parse(req.params);
+    const { lang } = z.object({ lang: z.enum(["en", "pcm"]).default("en") }).parse(req.query);
+    const r = await explainProduct(db(), productId, lang);
+    return { ...r, disclaimer: DISCLAIMER[lang] };
+  });
+
+  app.get("/api/alerts/recent", async (req) => {
+    const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }).parse(req.query);
+    const rows = await db().alert.findMany({ where: { status: "approved" }, orderBy: { publishedAt: "desc" }, take: limit });
+    return { alerts: rows.map((a) => ({ id: a.id, title: a.title, publishedAt: a.publishedAt, alertType: a.alertType, sourceUrl: a.sourceUrl, products: pj(a.products, []) })) };
+  });
+
+  app.get("/api/alerts/:id", async (req) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const a = await db().alert.findFirst({ where: { id, status: "approved" } });
+    if (!a) throw new HttpError(404, "alert_not_found");
+    return {
+      alert: { id: a.id, title: a.title, publishedAt: a.publishedAt, alertType: a.alertType, sourceUrl: a.sourceUrl, products: pj(a.products, []), nrns: pj(a.nrns, []), batches: pj(a.batches, []), bodyText: a.bodyText.slice(0, 6000) },
+      nafdac: NAFDAC_CHANNELS,
+    };
+  });
+
+  app.get("/api/alerts/mine", { preHandler: requireMember }, async (req) => {
+    const c = member(req);
+    const { since } = z.object({ since: z.string().datetime().optional() }).parse(req.query);
+    const rows = await db().alertMatch.findMany({
+      where: { householdId: c.hh, ...(since ? { createdAt: { gt: new Date(since) } } : {}) },
+      include: { alert: true },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+    const packs = await db().pack.findMany({ where: { id: { in: rows.map((r) => r.packId) } }, select: { id: true, name: true, personId: true, batch: true } });
+    return {
+      matches: rows.map((m) => ({
+        id: m.id,
+        matchedOn: m.matchedOn,
+        createdAt: m.createdAt,
+        seen: !!m.seenAt,
+        pack: packs.find((p) => p.id === m.packId) ?? null,
+        alert: { id: m.alert.id, title: m.alert.title, publishedAt: m.alert.publishedAt, alertType: m.alert.alertType, sourceUrl: m.alert.sourceUrl },
+      })),
+      serverTime: new Date().toISOString(),
+    };
+  });
+
+  app.post("/api/alerts/mine/seen", { preHandler: requireMember }, async (req) => {
+    const { ids } = z.object({ ids: z.array(z.string().uuid()).max(100) }).parse(req.body);
+    await db().alertMatch.updateMany({ where: { id: { in: ids }, householdId: member(req).hh }, data: { seenAt: new Date() } });
+    return { ok: true };
+  });
+
+  const EventIn = z.object({ type: z.string().regex(/^[a-z_]{2,40}$/), props: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean(), z.null()])).default({}), at: z.string().datetime().optional() });
+
+  app.post("/api/events", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req) => {
+    const a = actor(req);
+    const { events } = z.object({ events: z.array(EventIn).min(1).max(50) }).parse(req.body);
+    const d = db();
+    for (const e of events) {
+      await d.event.create({ data: { householdId: a.householdId, memberId: a.memberId, deviceId: a.deviceId, type: e.type, props: js(e.props).slice(0, 2000), ...(e.at ? { createdAt: new Date(e.at) } : {}) } });
+    }
+    return { ok: true, count: events.length };
+  });
+
+  app.post("/api/checkins", { preHandler: requireMember }, async (req) => {
+    const c = member(req);
+    const body = z.object({ packId: z.string().uuid(), day: z.number().int().min(1).max(30).default(3), answer: z.enum(["yes", "no", "not_sure"]) }).parse(req.body);
+    const p = await db().pack.findFirst({ where: { id: body.packId, householdId: c.hh } });
+    if (!p) throw new HttpError(404, "pack_not_found");
+    await db().event.create({ data: { householdId: c.hh, memberId: c.sub, type: "checkin_answer", props: js({ packId: p.id, personId: p.personId, day: body.day, answer: body.answer }) } });
+    return { escalate: body.answer !== "yes", dangerSigns: DANGER_SIGNS };
+  });
+
+  app.post("/api/output-reports", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+    const a = actor(req);
+    const body = z.object({ kind: z.enum(["explanation", "verdict", "document", "alert", "other"]), refId: z.string().max(80).nullable().optional(), lang: z.enum(["en", "pcm"]).optional(), text: z.string().min(1).max(8000), reason: z.string().max(1000).optional() }).parse(req.body);
+    const r = await db().outputReport.create({ data: { householdId: a.householdId, deviceId: a.deviceId, kind: body.kind, refId: body.refId ?? null, lang: body.lang ?? null, text: body.text, reason: body.reason ?? null } });
+    return { ok: true, id: r.id };
+  });
+
+  app.post("/api/nafdac-reports", { preHandler: requireMember }, async (req) => {
+    const c = member(req);
+    const body = z.object({ packId: z.string().uuid().nullable().optional(), alertId: z.string().uuid().nullable().optional(), text: z.string().min(10).max(5000) }).parse(req.body);
+    const r = await db().nafdacReportDraft.create({ data: { householdId: c.hh, packId: body.packId ?? null, alertId: body.alertId ?? null, text: body.text } });
+    // v1 does not send anything to NAFDAC. The app opens NAFDAC's own channel with this text copied.
+    return { id: r.id, text: body.text, channels: NAFDAC_CHANNELS };
+  });
+
+  async function card(res: { productName: string; verdict: Verdict; expiry: Date | null }) {
+    return renderShareCard({ productName: res.productName, verdict: res.verdict, expiry: res.expiry ? res.expiry.toISOString().slice(0, 7) : null, installUrl: env.playStoreUrl || env.publicBaseUrl });
+  }
+
+  app.get("/api/share-card/:packId", { preHandler: requireMember }, async (req, reply) => {
+    const { packId } = z.object({ packId: z.string().uuid() }).parse(req.params);
+    const p = await db().pack.findFirst({ where: { id: packId, householdId: member(req).hh, deletedAt: null } });
+    if (!p) throw new HttpError(404, "pack_not_found");
+    const png = await card({ productName: p.name, verdict: p.verdict as Verdict, expiry: p.expiryDate });
+    await blobs().put("share-cards", `${p.id}.png`, png, "image/png").catch(() => undefined);
+    return reply.type("image/png").header("Cache-Control", "private, max-age=300").send(png);
+  });
+
+  /** Share card for a check that was not saved to a cabinet (first check, no account). */
+  app.get("/api/share-card/snap/:snapId", async (req, reply) => {
+    const a = actor(req);
+    const { snapId } = z.object({ snapId: z.string().uuid() }).parse(req.params);
+    const s = await db().snap.findUnique({ where: { id: snapId } });
+    if (!s || !((s.householdId && s.householdId === a.householdId) || (s.deviceId && s.deviceId === a.deviceId)) || !s.verdict) throw new HttpError(404, "snap_not_found");
+    const f = pj<{ name?: string | null; expiryDate?: string | null }>(s.confirmed, {});
+    const { parsePackDate } = await import("../lib/dates.js");
+    const png = await card({ productName: f.name ?? "A medicine", verdict: s.verdict as Verdict, expiry: parsePackDate(f.expiryDate)?.date ?? null });
+    return reply.type("image/png").header("Cache-Control", "private, max-age=300").send(png);
+  });
+}

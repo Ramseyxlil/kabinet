@@ -1,0 +1,50 @@
+[
+  {
+    "file": "green-front.png",
+    "name": "Flu-Cof Tablets",
+    "ingredients": "Paracetamol, Pseudoephedrine, Chlorphenamine, Dextromethorphan",
+    "strength": "325 mg / 30 mg / 2 mg / 15 mg",
+    "form": "Tablets",
+    "nrn": "B4-4561",
+    "batch": "FC24117",
+    "mfg": "01/2025",
+    "exp": "12/2027",
+    "color": "#1B6FB5"
+  },
+  {
+    "file": "amber-front.png",
+    "name": "Zentrofen Forte",
+    "ingredients": "Ibuprofen",
+    "strength": "400 mg",
+    "form": "Tablets",
+    "nrn": "Z9-0000417",
+    "batch": "ZF77120",
+    "mfg": "03/2025",
+    "exp": "03/2028",
+    "color": "#7B3FA0"
+  },
+  {
+    "file": "red-para-syrup.png",
+    "name": "Paracetamol Paediatric Syrup",
+    "ingredients": "Paracetamol",
+    "strength": "120 mg / 5 ml",
+    "form": "Syrup",
+    "nrn": "04-6810",
+    "batch": "PS25031",
+    "mfg": "02/2025",
+    "exp": "02/2028",
+    "color": "#C0392B"
+  },
+  {
+    "file": "red-cold-syrup.png",
+    "name": "Ibucap Cold & Flu Syrup",
+    "ingredients": "Paracetamol, Phenylephrine, Chlorphenamine",
+    "strength": "125 mg / 2.5 mg / 1 mg per 5 ml",
+    "form": "Syrup",
+    "nrn": "B4-6718",
+    "batch": "IC25092",
+    "mfg": "05/2025",
+    "exp": "05/2027",
+    "color": "#D35400"
+  }
+]

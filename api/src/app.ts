@@ -1,0 +1,86 @@
+import Fastify, { type FastifyInstance } from "fastify";
+import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
+import rateLimit from "@fastify/rate-limit";
+import fastifyStatic from "@fastify/static";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { ZodError } from "zod";
+import { fixedLimits } from "./lib/config.js";
+import { ChecksPausedError } from "./lib/model.js";
+import { HttpError, readIdentity } from "./auth.js";
+import { accountRoutes } from "./routes/account.js";
+import { adminRoutes } from "./routes/admin.js";
+import { authRoutes } from "./routes/auth.js";
+import { documentRoutes } from "./routes/documents.js";
+import { packRoutes } from "./routes/packs.js";
+import { personRoutes } from "./routes/persons.js";
+import { publicRoutes } from "./routes/public.js";
+import { snapRoutes } from "./routes/snaps.js";
+
+export const SITE_PAGES = ["privacy", "terms", "delete-account"];
+
+export async function buildApp(opts: { logger?: boolean; staticRoot?: string } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ? { level: "info", redact: ["req.headers.authorization"] } : false,
+    bodyLimit: 1024 * 1024,
+    trustProxy: true,
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:", "https://*.blob.core.windows.net"],
+        mediaSrc: ["'self'", "https://*.blob.core.windows.net"],
+        connectSrc: ["'self'", "https://login.microsoftonline.com"],
+        frameSrc: ["https://login.microsoftonline.com"],
+        fontSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  });
+  await app.register(rateLimit, { global: true, max: 120, timeWindow: "1 minute" });
+  await app.register(multipart, { limits: { fileSize: fixedLimits.maxPhotoBytes, files: 3, fieldSize: 2000 } });
+
+  app.addHook("onRequest", async (req) => readIdentity(req));
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof HttpError) return reply.code(err.status).send({ code: err.code, message: err.message });
+    if (err instanceof ZodError) return reply.code(400).send({ code: "invalid_request", message: "Some fields are missing or wrong.", issues: err.issues.slice(0, 10) });
+    if (err instanceof ChecksPausedError) return reply.code(503).send({ code: "checks_paused", message: "Checks are paused for today. You can still type the NAFDAC number.", canTypeNrn: true });
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status && status < 500) return reply.code(status).send({ code: (err as { code?: string }).code ?? "bad_request", message: (err as Error).message });
+    req.log.error(err);
+    return reply.code(500).send({ code: "server_error", message: "Something went wrong. Please try again." });
+  });
+
+  await app.register(publicRoutes);
+  await app.register(authRoutes);
+  await app.register(snapRoutes);
+  await app.register(accountRoutes);
+  await app.register(async (s) => personRoutes(s));
+  await app.register(async (s) => packRoutes(s));
+  await app.register(async (s) => documentRoutes(s));
+  await app.register(async (s) => adminRoutes(s));
+
+  const root = opts.staticRoot;
+  if (root && existsSync(join(root, "site"))) {
+    await app.register(fastifyStatic, { root: join(root, "site"), prefix: "/", index: ["index.html"], wildcard: false, decorateReply: true, maxAge: "1h" });
+    for (const page of SITE_PAGES) app.get(`/${page}`, (_req, reply) => reply.sendFile(`${page}.html`));
+    if (existsSync(join(root, "admin"))) {
+      await app.register(fastifyStatic, { root: join(root, "admin"), prefix: "/admin/", decorateReply: false, maxAge: "1h" });
+      app.get("/admin", (_req, reply) => reply.redirect("/admin/"));
+    }
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith("/api/")) return reply.code(404).send({ code: "not_found", message: "Not found" });
+      if (req.url.startsWith("/admin/")) return reply.sendFile("index.html", join(root, "admin"));
+      return reply.code(404).sendFile("404.html");
+    });
+  }
+  return app;
+}

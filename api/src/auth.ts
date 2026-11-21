@@ -1,0 +1,92 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { getSecret } from "./lib/azure.js";
+import { env } from "./lib/config.js";
+import { verifyJwt, type Claims } from "./lib/jwt.js";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    member?: Claims;
+    deviceId?: string;
+    admin?: { oid: string; email: string | null; name: string | null };
+  }
+}
+
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message?: string,
+  ) {
+    super(message ?? code);
+  }
+}
+
+function bearer(req: FastifyRequest): string | null {
+  const h = req.headers.authorization;
+  return h && h.startsWith("Bearer ") ? h.slice(7) : null;
+}
+
+/** Reads the app JWT if present, and the device id header. Never fails. */
+export async function readIdentity(req: FastifyRequest): Promise<void> {
+  const d = req.headers["x-device-id"];
+  if (typeof d === "string" && /^[A-Za-z0-9-]{8,80}$/.test(d)) req.deviceId = d;
+  const t = bearer(req);
+  if (!t) return;
+  try {
+    req.member = await verifyJwt(t);
+  } catch {
+    /* treated as anonymous; requireMember will reject */
+  }
+}
+
+export async function requireMember(req: FastifyRequest): Promise<void> {
+  if (!req.member) throw new HttpError(401, "sign_in_required");
+}
+
+export function member(req: FastifyRequest): Claims {
+  if (!req.member) throw new HttpError(401, "sign_in_required");
+  return req.member;
+}
+
+/** Either a signed-in household or an anonymous device id is needed for a check. */
+export function actor(req: FastifyRequest): { householdId: string | null; memberId: string | null; deviceId: string | null } {
+  if (!req.member && !req.deviceId) throw new HttpError(400, "device_id_required");
+  return { householdId: req.member?.hh ?? null, memberId: req.member?.sub ?? null, deviceId: req.deviceId ?? null };
+}
+
+// Admin: Microsoft Entra ID access token for the "Kabinet Admin" app.
+let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
+type AdminVerifier = (token: string) => Promise<{ oid: string; email: string | null; name: string | null }>;
+let adminVerifier: AdminVerifier | undefined;
+export function setAdminVerifier(v: AdminVerifier): void {
+  adminVerifier = v;
+}
+
+async function verifyEntra(token: string) {
+  jwks ??= createRemoteJWKSet(new URL(`https://login.microsoftonline.com/${env.entraTenantId}/discovery/v2.0/keys`));
+  const { payload } = await jwtVerify(token, jwks, {
+    issuer: `https://login.microsoftonline.com/${env.entraTenantId}/v2.0`,
+    audience: [env.entraAdminClientId, `api://${env.entraAdminClientId}`],
+  });
+  const scopes = String(payload.scp ?? "").split(" ");
+  if (!scopes.includes("admin.access")) throw new HttpError(403, "missing_scope");
+  const email = (payload.email ?? payload.preferred_username ?? payload.upn ?? null) as string | null;
+  return { oid: String(payload.oid), email: email ? email.toLowerCase().replace(/^live\.com#/, "") : null, name: (payload.name as string) ?? null };
+}
+
+export async function requireAdmin(req: FastifyRequest, _reply: FastifyReply): Promise<void> {
+  const t = bearer(req);
+  if (!t) throw new HttpError(401, "admin_sign_in_required");
+  let who: { oid: string; email: string | null; name: string | null };
+  try {
+    who = await (adminVerifier ?? verifyEntra)(t);
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(401, "admin_token_invalid");
+  }
+  const oids = (await getSecret("admin-oids")).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const emails = (await getSecret("admin-emails")).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!oids.includes(who.oid.toLowerCase()) && !(who.email && emails.includes(who.email))) throw new HttpError(403, "not_an_admin");
+  req.admin = who;
+}
