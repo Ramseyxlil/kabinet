@@ -176,7 +176,7 @@ def snap_from_gallery(photo, person=None):
     tap(r"^Looks right$", scroll=True)
     wait_for(r"Who is this medicine for")
     if person:
-        tap(rf"^{person}$", scroll=True)
+        tap(rf"^{person}b", scroll=True)
     else:
         tap(r"^Just checking the medicine$", scroll=True)
     return wait_for(r"^(GREEN|AMBER|RED)\b|Registered and in date|We could not confirm this one|Do not take this", timeout=120)
