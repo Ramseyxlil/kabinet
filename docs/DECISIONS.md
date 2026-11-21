@@ -43,3 +43,16 @@ Each entry says what we chose and why. Newest entries go at the bottom of each s
 
 - JWTs are signed with an RSA key held in Key Vault (`jwt-signing`). Signing calls Key Vault, so the private key never leaves it.
 - Health fields are encrypted with AES-256-GCM. The data key is a Key Vault secret (`field-encryption-key`) created once by the bootstrap script.
+
+## Later decisions (2026-11-21)
+
+- **Speech** starts on the free F0 tier (0.5 million neural characters a month). Voice notes are cached per product, language and leaflet text, so most snaps cost nothing. Move to S0 ($15 per million characters) once monthly characters pass 0.5 million.
+- **Functions** use Flex Consumption (FC1). Linux Consumption is being retired. Schedules are in UTC: Greenbook sync 01:00 UTC (02:00 WAT), alert matching 01:30 UTC, alerts poll every 3 hours, leaflet and detail backfill hourly, purge every 6 hours.
+- **Greenbook crawl** reads the full product list nightly (about 91 requests). Product detail pages (for manufacturer names) and SmPC PDFs are fetched by an hourly backfill within a time budget, so the first full pass spreads over several days at 1 request a second.
+- **Leaflets** that are scanned images are transcribed by the vision model, capped at 15 documents per run to limit cost.
+- **Budget** set to $70 a month, the estimated cost at 1,000 weekly active households rounded up. Alerts go to the subscription Owner role and the Azure sign-in email.
+- **GitHub OIDC**: GitHub now sends subjects in the immutable form `repo:owner@<id>/name@<id>:...`. Both forms are registered as federated credentials.
+- **Admin from the command line**: the Azure CLI is pre-authorised on the "Kabinet Admin" app so the owner can call the admin API with `az account get-access-token`. The admin allow list still applies.
+- **Branch protection** on `main` requires the three test checks (`api test and build`, `functions test and build`, `android test`). Admins are not blocked, so direct pushes by the owner still deploy. Because the workflows use path filters, a pull request that touches only docs will wait for checks that never run; merge those as admin or edit the rule.
+- **Goldens** render with platform fonts, which differ between Windows and Linux. CI regenerates them (proving every screen renders) instead of comparing pixels. The committed goldens are the Windows renders used for store screenshots.
+- **Reviewer login** uses `play-reviewer@example.com` (a reserved domain, so no real person can receive it) and a fixed code in Key Vault.
