@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, signOut } from "./auth";
+import { Audit, Broadcasts, ControlPanel, Users } from "./Operator";
 
-type Tab = "overview" | "agents" | "alerts" | "greenbook" | "snaps" | "reports" | "amber" | "rules" | "deletions" | "config";
+type Tab = "overview" | "agents" | "controls" | "users" | "broadcasts" | "audit" | "alerts" | "greenbook" | "snaps" | "reports" | "amber" | "rules" | "deletions" | "config";
 const TABS: [Tab, string][] = [
   ["overview", "Overview"],
   ["agents", "Agents"],
+  ["controls", "Control panel"],
+  ["users", "Users"],
+  ["broadcasts", "Broadcasts"],
   ["alerts", "Alerts queue"],
   ["greenbook", "Greenbook"],
   ["snaps", "Snaps"],
@@ -13,6 +17,7 @@ const TABS: [Tab, string][] = [
   ["rules", "Rules"],
   ["deletions", "Deletion requests"],
   ["config", "Config"],
+  ["audit", "Audit log"],
 ];
 
 function useLoad<T>(path: string | null, deps: unknown[] = []) {
@@ -433,7 +438,7 @@ export default function App({ name }: { name: string }) {
   useEffect(() => {
     if (location.hash.slice(1).split("?")[0] !== tab) location.hash = tab;
   }, [tab]);
-  const views: Record<Tab, ReactNode> = { overview: <Overview />, agents: <Agents />, alerts: <Alerts />, greenbook: <Greenbook />, snaps: <Snaps />, reports: <Reports />, amber: <Amber />, rules: <Rules />, deletions: <Deletions />, config: <Config /> };
+  const views: Record<Tab, ReactNode> = { overview: <Overview />, agents: <Agents />, controls: <ControlPanel />, users: <Users />, broadcasts: <Broadcasts />, audit: <Audit />, alerts: <Alerts />, greenbook: <Greenbook />, snaps: <Snaps />, reports: <Reports />, amber: <Amber />, rules: <Rules />, deletions: <Deletions />, config: <Config /> };
   return (
     <div className="shell">
       <aside>

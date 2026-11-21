@@ -72,3 +72,12 @@ pre.body { white-space: pre-wrap; background: var(--bg); padding: 10px; border-r
 .choices input { width: 20px; height: 20px; min-height: 0; margin-top: 2px; }
 .link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--green); font-weight: 700; }
 .done { background: var(--green-soft); color: var(--green); padding: 12px; border-radius: 12px; font-weight: 700; }
+
+.switch-row { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; min-height: 44px; }
+.switch-row input { width: 20px; height: 20px; min-height: 0; }
+.feature-row { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.warn-card { border-color: #E0A84B; background: var(--amber-soft); }
+.choices-inline { border: 0; padding: 0; margin: 10px 0; display: flex; gap: 16px; flex-wrap: wrap; }
+.choices-inline legend { font-weight: 700; margin-bottom: 4px; }
+label.inline { flex-direction: row; align-items: center; gap: 8px; }
+label.inline input { width: auto; }
