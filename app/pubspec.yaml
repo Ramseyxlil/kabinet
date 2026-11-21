@@ -51,6 +51,9 @@ dependencies:
   connectivity_plus: ^7.3.2
   intl: ^0.20.3
   provider: ^6.1.5+1
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

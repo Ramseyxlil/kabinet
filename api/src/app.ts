@@ -19,6 +19,9 @@ import { publicRoutes } from "./routes/public.js";
 import { snapRoutes } from "./routes/snaps.js";
 import { agentRoutes } from "./routes/agents.js";
 import { notificationRoutes } from "./routes/notifications.js";
+import { operatorRoutes } from "./routes/operator.js";
+import { getControls, setControlsDb } from "./lib/appControls.js";
+import { db } from "./lib/db.js";
 
 export const SITE_PAGES = ["privacy", "terms", "delete-account"];
 
@@ -52,6 +55,15 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
 
   app.addHook("onRequest", async (req) => readIdentity(req));
 
+  // Maintenance mode: every API call answers 503 except config and health. Admin and approvals keep working.
+  setControlsDb(db);
+  app.addHook("onRequest", async (req, reply) => {
+    const url = req.url.split("?")[0]!;
+    if (!url.startsWith("/api/") || url === "/api/config" || url === "/api/health" || url === "/api/admin-config" || url.startsWith("/api/admin/") || url.startsWith("/api/approvals/")) return;
+    const c = await getControls().catch(() => null);
+    if (c?.maintenance.on) return reply.code(503).header("Retry-After", "600").send({ code: "maintenance", message: c.maintenance.message.en, messages: c.maintenance.message, until: c.maintenance.until });
+  });
+
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ code: err.code, message: err.message });
     if (err instanceof ZodError) return reply.code(400).send({ code: "invalid_request", message: "Some fields are missing or wrong.", issues: err.issues.slice(0, 10) });
@@ -72,6 +84,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(async (s) => adminRoutes(s));
   await app.register(async (s) => agentRoutes(s));
   await app.register(async (s) => notificationRoutes(s));
+  await app.register(async (s) => operatorRoutes(s));
 
   const root = opts.staticRoot;
   if (root && existsSync(join(root, "site"))) {

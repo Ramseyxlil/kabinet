@@ -22,3 +22,4 @@ api/src/generated/
 .lighthouse/
 test-results/
 playwright-report/
+app/android/app/google-services.json

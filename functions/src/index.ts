@@ -8,6 +8,7 @@ import { emailHtml, mail, OWNER_EMAIL } from "../../api/src/lib/mailer.js";
 import { runAlertMatch } from "../../api/src/lib/match.js";
 import { env } from "../../api/src/lib/config.js";
 import { configureSenders } from "../../api/src/lib/senders.js";
+import { sendBroadcast } from "../../api/src/lib/broadcast.js";
 import { greenbookBackfill, greenbookSync } from "./jobs/greenbook.js";
 import { alertMatch, alertsPoll } from "./jobs/alerts.js";
 import { triageAlerts } from "./agents/alertTriage.js";
@@ -83,6 +84,15 @@ df.app.activity("runJob", {
     if (kind === "alerts") return alertsPoll(d, modelClient(), log, 40, Infinity, async (ids) => void (await triageAlerts(d, ids)));
     if (kind === "alert-match") return alertMatch(d, log);
     return { unknown: kind };
+  },
+});
+
+// --- Broadcasts approved by email are sent here ---
+app.timer("broadcast-sender", {
+  schedule: "0 */2 * * * *",
+  handler: async () => {
+    const d = db();
+    for (const b of await d.broadcast.findMany({ where: { status: "approved" }, take: 5 })) await sendBroadcast(d, b.id);
   },
 });
 

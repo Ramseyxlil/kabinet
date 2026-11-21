@@ -2,6 +2,7 @@ import { decryptField } from "./crypto.js";
 import type { Db } from "./db.js";
 import { pj } from "./json.js";
 import { emailHtml, mail } from "./mailer.js";
+import { getControls } from "./appControls.js";
 
 // One NotificationService for push, SMS, email and the in-app inbox.
 // Routing: CRITICAL goes to every channel the user has, at once, and ignores quiet hours.
@@ -19,6 +20,8 @@ export type Message = {
   deepLink?: string;
   /** Same household and key are sent once (per alert, per pack...). */
   dedupeKey: string;
+  /** Broadcasts choose their channels explicitly. Otherwise routing follows the priority. */
+  channels?: Channel[];
 };
 
 export interface PushSender {
@@ -79,6 +82,9 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
 
   const members = await d.member.findMany({ where: { householdId: m.householdId, deletedAt: null } });
   const quiet = m.priority === "normal" && inQuietHours(now);
+  const controls = await getControls(d).catch(() => null);
+  const featureOn = (f: "notify_push" | "notify_sms" | "notify_email") => controls?.features[f].on !== false;
+  const want = (c: Channel) => !m.channels || m.channels.includes(c);
   let outsideDelivered = false;
 
   for (const mem of members) {
@@ -88,7 +94,9 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
     const body = m.body[lang];
 
     // Push (both priorities)
-    if (prefs.push && !quiet) {
+    if (!want("push") || !featureOn("notify_push")) {
+      if (want("push")) await log("push", "switched_off");
+    } else if (prefs.push && !quiet) {
       const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null } });
       if (devices.length && (await pushSender.enabled())) {
         try {
@@ -101,10 +109,10 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
       } else await log("push", devices.length ? "disabled" : "no_device");
     } else if (quiet && prefs.push) await log("push", "deferred_quiet_hours", `member:${mem.id}`);
 
-    if (m.priority !== "critical") continue;
+    if (m.priority !== "critical" && !m.channels) continue;
 
     // SMS
-    if (prefs.sms && mem.phoneEnc) {
+    if (want("sms") && featureOn("notify_sms") && prefs.sms && mem.phoneEnc) {
       if (await smsSender.enabled()) {
         try {
           const r = await smsSender.send(await decryptField(mem.phoneEnc), `Kabinet: ${title}. ${body}`.slice(0, 300));
@@ -117,7 +125,7 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
     }
 
     // Email (critical). Also the fallback when push and SMS could not deliver.
-    const emailAllowed = prefs.email || !outsideDelivered;
+    const emailAllowed = want("email") && featureOn("notify_email") && (prefs.email || (m.priority === "critical" && !outsideDelivered));
     if (emailAllowed && mem.channel === "email" && !mem.isReviewer) {
       try {
         const to = await decryptField(mem.identityEnc);

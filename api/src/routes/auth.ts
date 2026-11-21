@@ -8,6 +8,7 @@ import { signJwt } from "../lib/jwt.js";
 import { normalizeIdentity, otpProvider, type Channel } from "../lib/otp.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { hasConsent } from "../services/persons.js";
+import { getControls } from "../lib/appControls.js";
 
 const Start = z.object({
   channel: z.enum(["email", "sms"]),
@@ -70,12 +71,13 @@ export async function checkOtp(channel: Channel, rawIdentity: string, code: stri
   return { identity, idHash };
 }
 
-async function issueTokens(m: { id: string; householdId: string; role: string; isReviewer: boolean }) {
+async function issueTokens(m: { id: string; householdId: string; role: string; isReviewer: boolean; sessionVersion?: number; suspendedAt?: Date | null }) {
+  if (m.suspendedAt) throw new HttpError(403, "account_suspended", "Your account is paused. Contact abdulrafiu@izusoft.tech.");
   const refreshToken = randomToken(32);
   await db().refreshToken.create({
     data: { memberId: m.id, tokenHash: await hmac("refresh-pepper", refreshToken), expiresAt: new Date(Date.now() + fixedLimits.refreshTokenTtlDays * 86400_000) },
   });
-  const accessToken = await signJwt({ sub: m.id, hh: m.householdId, role: m.role, rv: m.isReviewer || undefined });
+  const accessToken = await signJwt({ sub: m.id, hh: m.householdId, role: m.role, rv: m.isReviewer || undefined, sv: m.sessionVersion ?? 0 });
   return { accessToken, refreshToken, expiresInSec: fixedLimits.accessTokenTtlSec };
 }
 
@@ -97,6 +99,8 @@ export async function authRoutes(app: FastifyInstance) {
       m = null;
     }
     if (!m) {
+      const controls = await getControls(d);
+      if (!controls.features.signups.on) throw new HttpError(503, "feature_off", controls.features.signups.message.en);
       const hh = await d.household.create({ data: {} });
       m = await d.member.create({
         data: { householdId: hh.id, identityHash: idHash, identityEnc: await encryptField(identity), channel: body.channel, role: "owner", lang: body.lang, isReviewer: await isReviewer(body.channel, identity) },

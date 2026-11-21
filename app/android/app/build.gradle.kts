@@ -70,6 +70,12 @@ flutter {
     source = "../.."
 }
 
+// Firebase config (google-services.json) is not committed. CI writes it from a secret; without it
+// the app still builds and push stays off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

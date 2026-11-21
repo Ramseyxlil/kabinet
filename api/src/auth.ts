@@ -40,8 +40,27 @@ export async function readIdentity(req: FastifyRequest): Promise<void> {
   }
 }
 
+const statusCache = new Map<string, { at: number; suspended: boolean; sv: number; deleted: boolean }>();
+export function clearMemberStatusCache(): void {
+  statusCache.clear();
+}
+
+/** Suspended members are paused; a raised session version signs every device out. */
+export async function memberStatus(memberId: string) {
+  const hit = statusCache.get(memberId);
+  if (hit && Date.now() - hit.at < 60_000) return hit;
+  const { db } = await import("./lib/db.js");
+  const m = await db().member.findUnique({ where: { id: memberId }, select: { suspendedAt: true, sessionVersion: true, deletedAt: true } });
+  const v = { at: Date.now(), suspended: !!m?.suspendedAt, sv: m?.sessionVersion ?? 0, deleted: !m || !!m.deletedAt };
+  statusCache.set(memberId, v);
+  return v;
+}
+
 export async function requireMember(req: FastifyRequest): Promise<void> {
   if (!req.member) throw new HttpError(401, "sign_in_required");
+  const st = await memberStatus(req.member.sub);
+  if (st.suspended) throw new HttpError(403, "account_suspended", "Your account is paused. Contact abdulrafiu@izusoft.tech.");
+  if (st.deleted || (req.member.sv ?? 0) !== st.sv) throw new HttpError(401, "sign_in_required");
 }
 
 export function member(req: FastifyRequest): Claims {

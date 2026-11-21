@@ -10,6 +10,7 @@ import { DISCLAIMER, type Verdict } from "../lib/verdict.js";
 import { actor, HttpError, member, requireMember } from "../auth.js";
 import { explainProduct } from "../services/explain.js";
 import { triggerAgent } from "../lib/functionsClient.js";
+import { getControls } from "../lib/appControls.js";
 
 export const DANGER_SIGNS = {
   en: [
@@ -46,7 +47,9 @@ export async function publicRoutes(app: FastifyInstance) {
     } catch (e) {
       paused = e instanceof ChecksPausedError;
     }
+    const controls = await getControls(db()).catch(() => null);
     return {
+      controls,
       languages: [
         { code: "en", name: "English", active: true },
         { code: "pcm", name: "Pidgin", active: true },
@@ -69,6 +72,8 @@ export async function publicRoutes(app: FastifyInstance) {
     actor(req);
     const { productId } = z.object({ productId: z.coerce.number().int().positive() }).parse(req.params);
     const { lang } = z.object({ lang: z.enum(["en", "pcm"]).default("en") }).parse(req.query);
+    const controls = await getControls(db());
+    if (!controls.features.explanations.on) throw new HttpError(503, "feature_off", controls.features.explanations.message[lang]);
     const r = await explainProduct(db(), productId, lang);
     return { ...r, disclaimer: DISCLAIMER[lang] };
   });
@@ -161,7 +166,13 @@ export async function publicRoutes(app: FastifyInstance) {
     return { id: r.id, text: body.text, channels: NAFDAC_CHANNELS };
   });
 
+  async function sharingOn() {
+    const c = await getControls(db());
+    if (!c.features.sharing.on) throw new HttpError(503, "feature_off", c.features.sharing.message.en);
+  }
+
   async function card(res: { productName: string; verdict: Verdict; expiry: Date | null }) {
+    await sharingOn();
     return renderShareCard({ productName: res.productName, verdict: res.verdict, expiry: res.expiry ? res.expiry.toISOString().slice(0, 7) : null, installUrl: env.playStoreUrl || env.publicBaseUrl });
   }
 

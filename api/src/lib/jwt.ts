@@ -7,7 +7,7 @@ import { env, fixedLimits } from "./config.js";
 
 // App JWTs are RS256, signed by the Key Vault key "jwt-signing". The private key never leaves Key Vault.
 
-export type Claims = { sub: string; hh: string; role: string; rv?: boolean };
+export type Claims = { sub: string; hh: string; role: string; rv?: boolean; sv?: number };
 const ISS = "kabinet";
 const AUD = "kabinet-app";
 

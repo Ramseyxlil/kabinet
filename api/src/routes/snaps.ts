@@ -12,6 +12,7 @@ import { watDayKey } from "../lib/dates.js";
 import { actor, HttpError } from "../auth.js";
 import { runCheck, type ConfirmedFields } from "../services/check.js";
 import { loadRulePerson } from "../services/persons.js";
+import { getControls } from "../lib/appControls.js";
 
 export const Fields = z.object({
   name: z.string().max(300).nullable(),
@@ -30,8 +31,17 @@ async function dailyCap(): Promise<number> {
   return Number(await getSecret("config-snaps-per-day", 5 * 60 * 1000)) || 20;
 }
 
+async function featureOn(f: "snaps"): Promise<void> {
+  const c = await getControls(db());
+  if (!c.features[f].on) throw new HttpError(503, "feature_off", c.features[f].message.en);
+}
+
 async function enforceCap(a: ReturnType<typeof actor>): Promise<void> {
-  const since = new Date(`${watDayKey()}T00:00:00+01:00`);
+  let since = new Date(`${watDayKey()}T00:00:00+01:00`);
+  if (a.memberId) {
+    const m = await db().member.findUnique({ where: { id: a.memberId }, select: { snapCapResetAt: true } });
+    if (m?.snapCapResetAt && m.snapCapResetAt > since) since = m.snapCapResetAt;
+  }
   const where = a.householdId ? { householdId: a.householdId, createdAt: { gte: since } } : { deviceId: a.deviceId!, householdId: null, createdAt: { gte: since } };
   const n = await db().snap.count({ where });
   if (n >= (await dailyCap())) throw new HttpError(429, "snap_limit", "You have reached today's limit of checks. Try again tomorrow.");
@@ -60,6 +70,7 @@ function ownsSnap(snap: { householdId: string | null; deviceId: string | null },
 export async function snapRoutes(app: FastifyInstance) {
   app.post("/api/snaps", { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } }, async (req, reply) => {
     const a = actor(req);
+    await featureOn("snaps");
     await enforceCap(a);
     try {
       await ensureTokenBudget();
@@ -112,7 +123,8 @@ export async function snapRoutes(app: FastifyInstance) {
     const snap = await d.snap.findUnique({ where: { id: snapId } });
     if (!snap || !ownsSnap(snap, a)) throw new HttpError(404, "snap_not_found");
     const person = await loadRulePerson(d, a.householdId, body.personId ?? null);
-    const result = await runCheck(d, body.fields as ConfirmedFields, { householdId: a.householdId, person, lang: body.lang });
+    const controls = await getControls(d);
+    const result = await runCheck(d, body.fields as ConfirmedFields, { householdId: a.householdId, person, lang: body.lang, withExplanation: controls.features.explanations.on });
     const prior = pj<Record<string, number>>(snap.timings, {});
     await d.snap.update({
       where: { id: snapId },
@@ -142,6 +154,7 @@ export async function snapRoutes(app: FastifyInstance) {
   /** Typed NAFDAC number, no photo. Works even when model checks are paused. */
   app.post("/api/snaps/manual", { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } }, async (req) => {
     const a = actor(req);
+    await featureOn("snaps");
     await enforceCap(a);
     const body = Confirm.parse(req.body);
     const id = randomUUID();

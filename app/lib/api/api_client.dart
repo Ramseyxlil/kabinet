@@ -42,6 +42,12 @@ abstract class Api {
   Future<Uint8List> shareCard({String? packId, String? snapId});
   Future<Json> exportData();
   Future<void> deleteAccount();
+  Future<void> registerDevice({required String token, required String installationId, required String appVersion});
+  Future<({List<InboxItem> items, int unread})> inbox();
+  Future<void> markInboxRead(List<String> ids);
+  Future<NotifyPrefs> notifyPrefs();
+  Future<NotifyPrefs> setNotifyPrefs(NotifyPrefs p, {String? phone});
+  Future<void> requestExport();
 }
 
 class HttpApi implements Api {
@@ -235,6 +241,32 @@ class HttpApi implements Api {
 
   @override
   Future<Json> exportData() => _get('/api/account/export');
+
+  @override
+  Future<void> registerDevice({required String token, required String installationId, required String appVersion}) =>
+      _post('/api/devices', {'token': token, 'installationId': installationId, 'platform': 'android', 'appVersion': appVersion});
+
+  @override
+  Future<({List<InboxItem> items, int unread})> inbox() async {
+    final j = await _get('/api/inbox');
+    return (items: (j['items'] as List).map((e) => InboxItem.fromJson(Map<String, dynamic>.from(e as Map))).toList(), unread: j['unread'] as int? ?? 0);
+  }
+
+  @override
+  Future<void> markInboxRead(List<String> ids) => _post('/api/inbox/read', {'ids': ids});
+
+  @override
+  Future<NotifyPrefs> notifyPrefs() async => NotifyPrefs.fromJson(await _get('/api/me/notifications'));
+
+  @override
+  Future<NotifyPrefs> setNotifyPrefs(NotifyPrefs p, {String? phone}) async {
+    final r = await _send((h) => _http.put(_u('/api/me/notifications'), headers: h, body: jsonEncode({'push': p.push, 'sms': p.sms, 'email': p.email, if (phone != null) 'phone': phone})));
+    final j = jsonDecode(r.body) as Json;
+    return NotifyPrefs.fromJson({'prefs': j['prefs'], 'hasPhone': p.hasPhone || (phone != null && phone.isNotEmpty)});
+  }
+
+  @override
+  Future<void> requestExport() => _post('/api/account/export-request');
 
   @override
   Future<void> deleteAccount() async {

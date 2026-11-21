@@ -11,6 +11,7 @@ import '../api/models.dart';
 import '../l10n.dart';
 import '../services/background.dart';
 import '../services/notifications.dart';
+import '../services/push.dart';
 import '../services/store.dart';
 
 /// A check in progress: photos, what was read, who it is for, and the result.
@@ -37,8 +38,12 @@ class AppState extends ChangeNotifier {
   /// Current time. Tests pin it so screens render the same way every run.
   DateTime Function() clock = DateTime.now;
 
-  AppState({required this.api, required this.store, required this.notifier, this.cameraAvailable = true, Future<Directory> Function()? queueDir})
-      : queueDir = queueDir ?? getApplicationSupportDirectory;
+  final PushService push;
+  final String appVersion;
+
+  AppState({required this.api, required this.store, required this.notifier, this.cameraAvailable = true, Future<Directory> Function()? queueDir, PushService? push, this.appVersion = '1.0.2'})
+      : queueDir = queueDir ?? getApplicationSupportDirectory,
+        push = push ?? NoopPush();
 
   String lang = 'en';
   bool onboarded = false;
@@ -57,6 +62,9 @@ class AppState extends ChangeNotifier {
   List<Pack> packs = [];
   List<AlertMatch> myAlerts = [];
   List<AlertInfo> recentAlerts = [];
+  List<InboxItem> inbox = [];
+  int inboxUnread = 0;
+  NotifyPrefs notifyPrefs = NotifyPrefs();
   int queuedSnaps = 0;
   bool offline = false;
   SnapDraft draft = SnapDraft();
@@ -147,6 +155,7 @@ class AppState extends ChangeNotifier {
         myAlerts = await api.myAlerts();
         await pollAlerts(api, store, notifier);
       } catch (_) {}
+      await refreshInbox();
     }
     await store.writeJson('alerts', {'mine': myAlerts.map((m) => m.toJson()).toList(), 'recent': recentAlerts.map((a) => a.toJson()).toList()});
     track('app_open');
@@ -176,6 +185,46 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> refreshInbox() async {
+    try {
+      final r = await api.inbox();
+      inbox = r.items;
+      inboxUnread = r.unread;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> markInboxRead() async {
+    final ids = inbox.where((i) => !i.read).map((i) => i.id).toList();
+    if (ids.isEmpty) return;
+    try {
+      await api.markInboxRead(ids);
+      inboxUnread = 0;
+    } catch (_) {}
+  }
+
+  /// Registers this phone for push after sign-in. Safe to call often.
+  Future<void> registerPush() async {
+    if (!signedIn) return;
+    try {
+      final t = await push.token(store);
+      if (t == null) return;
+      await api.registerDevice(token: t.token, installationId: t.installationId, appVersion: appVersion);
+    } catch (_) {}
+  }
+
+  Future<void> loadNotifyPrefs() async {
+    try {
+      notifyPrefs = await api.notifyPrefs();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> saveNotifyPrefs(NotifyPrefs p, {String? phone}) async {
+    notifyPrefs = await api.setNotifyPrefs(p, phone: phone);
+    notifyListeners();
+  }
+
   // ---- account ----
 
   Future<void> sendCode(String channel, String identity) => api.otpStart(channel, identity, lang);
@@ -188,6 +237,7 @@ class AppState extends ChangeNotifier {
     await store.writeJson('member', {'hasConsent': hasConsent, 'identity': identity});
     track('signed_in', {'channel': channel});
     await refreshAll();
+    await registerPush();
   }
 
   Future<void> setConsent(bool granted) async {

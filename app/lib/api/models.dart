@@ -299,3 +299,37 @@ class ApiException implements Exception {
   @override
   String toString() => 'ApiException($status, $code, $message)';
 }
+
+class InboxItem {
+  final String id;
+  final String type;
+  final String priority;
+  final Map<String, String> title;
+  final Map<String, String> body;
+  final String? deepLink;
+  final DateTime createdAt;
+  final bool read;
+  const InboxItem({required this.id, required this.type, required this.priority, required this.title, required this.body, this.deepLink, required this.createdAt, this.read = false});
+  factory InboxItem.fromJson(Json j) => InboxItem(
+        id: j['id'] as String,
+        type: j['type'] as String? ?? 'info',
+        priority: j['priority'] as String? ?? 'normal',
+        title: _langMap(j['title']),
+        body: _langMap(j['body']),
+        deepLink: j['deepLink'] as String?,
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+        read: j['read'] == true,
+      );
+}
+
+class NotifyPrefs {
+  bool push;
+  bool sms;
+  bool email;
+  bool hasPhone;
+  NotifyPrefs({this.push = true, this.sms = true, this.email = true, this.hasPhone = false});
+  factory NotifyPrefs.fromJson(Json j) {
+    final p = Map<String, dynamic>.from(j['prefs'] as Map? ?? {});
+    return NotifyPrefs(push: p['push'] != false, sms: p['sms'] != false, email: p['email'] != false, hasPhone: j['hasPhone'] == true);
+  }
+}

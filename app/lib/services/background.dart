@@ -7,7 +7,7 @@ import 'store.dart';
 const kAlertTask = 'kabinet.alerts.poll';
 
 /// Polls GET /api/alerts/mine and raises a local notification for each new match.
-/// Runs from WorkManager every 6 hours, and on app open. No push service needed.
+/// Runs from WorkManager every 3 hours as a backup to push, and on app open and resume.
 Future<int> pollAlerts(Api api, Store store, Notifier notifier) async {
   if (await store.accessToken() == null && await store.refreshToken() == null) return 0;
   final sinceStr = await store.read('alertsSince');
@@ -48,8 +48,8 @@ Future<void> registerBackgroundWork() async {
   await Workmanager().registerPeriodicTask(
     kAlertTask,
     kAlertTask,
-    frequency: const Duration(hours: 6),
+    frequency: const Duration(hours: 3),
     constraints: Constraints(networkType: NetworkType.connected),
-    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
   );
 }

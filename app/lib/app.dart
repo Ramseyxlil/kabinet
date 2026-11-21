@@ -29,6 +29,7 @@ void openPayload(AppState s, String payload) {
     'dose' => DoseReminderScreen(packId: id),
     'checkin' => CheckinScreen(packId: id),
     'expiry' => ExpiryReminderScreen(packId: id),
+    'pack' => PackDetailScreen(packId: id),
     'alert' => AlertDetailScreen(alertId: id, match: s.myAlerts.where((m) => m.alert.id == id).firstOrNull),
     _ => null,
   };

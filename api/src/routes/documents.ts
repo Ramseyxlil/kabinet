@@ -10,6 +10,7 @@ import { ChecksPausedError, ensureTokenBudget, modelClient } from "../lib/model.
 import { readDocument, type DocFields } from "../lib/vision.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { encryptHealth, requireConsent, toPersonOut } from "../services/persons.js";
+import { getControls } from "../lib/appControls.js";
 
 export async function documentRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireMember);
@@ -18,6 +19,8 @@ export async function documentRoutes(app: FastifyInstance) {
   app.post("/api/documents", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
     const c = member(req);
     const d = db();
+    const controls = await getControls(d);
+    if (!controls.features.documents.on) throw new HttpError(503, "feature_off", controls.features.documents.message.en);
     await requireConsent(d, c.hh);
     try {
       await ensureTokenBudget();
