@@ -26,12 +26,14 @@ export function reviewFields(x: AlertExtraction, bodyText: string) {
 
 /** Every 3 hours. First run backfills 24 months. Nothing affects users until approved in admin. */
 export async function alertsPoll(d: Db, model: ModelClient, log: Logger, minutes = 20, maxPosts = Infinity): Promise<Record<string, number>> {
-  const run = await Run.start<Record<string, never>>(d, "alerts", {}, log, false);
+  const run = await Run.start<{ backfilled: boolean }>(d, "alerts", { backfilled: false }, log, false);
   const timeUp = deadline(minutes);
   try {
+    // Until one run has walked the full 24 months to the end, keep backfilling. After that, poll recent posts only.
+    const done = await d.syncRun.findFirst({ where: { kind: "alerts", status: "ok", checkpoint: { contains: '"backfilled":true' } }, select: { id: true } });
     const newest = await d.alert.findFirst({ orderBy: { publishedAt: "desc" }, select: { publishedAt: true } });
     const cutoff = new Date(Date.now() - BACKFILL_MONTHS * 30.5 * 86400_000);
-    const after = newest ? new Date(newest.publishedAt.getTime() - 3 * 86400_000) : cutoff;
+    const after = done && newest ? new Date(newest.publishedAt.getTime() - 3 * 86400_000) : cutoff;
     let page = 1;
     let processed = 0;
     let complete = false;
@@ -88,6 +90,7 @@ export async function alertsPoll(d: Db, model: ModelClient, log: Logger, minutes
       }
       page++;
     }
+    if (complete) await run.save({ backfilled: true });
     await run.finish(complete ? "ok" : "partial");
   } catch (e) {
     await run.finish("failed", e);

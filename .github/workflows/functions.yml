@@ -1,0 +1,64 @@
+name: functions
+# Tests the timer jobs (Greenbook sync, alerts poll, matching, purge) and deploys the Function App.
+on:
+  push:
+    branches: [main]
+    paths: ["functions/**", "api/src/lib/**", "api/src/rules/**", "api/prisma/**", "pnpm-lock.yaml", ".github/workflows/functions.yml"]
+  pull_request:
+    paths: ["functions/**", "api/src/lib/**", "api/src/rules/**", "api/prisma/**", "pnpm-lock.yaml", ".github/workflows/functions.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test:
+    name: functions test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        run: pnpm --filter @kabinet/api generate
+      - name: Scraper and job tests
+        run: pnpm --filter @kabinet/functions test
+      - name: Bundle
+        run: pnpm --filter @kabinet/functions build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: functions
+          path: functions/.out
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    name: deploy function app
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: functions
+          path: fn
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy (Flex Consumption one-deploy)
+        run: |
+          cd fn && zip -qr ../fn.zip . && cd ..
+          az functionapp deployment source config-zip -g "${{ vars.AZURE_RG }}" -n "${{ vars.FUNC_APP_NAME }}" --src fn.zip
+      - name: Check functions are registered
+        run: |
+          sleep 30
+          az functionapp function list -g "${{ vars.AZURE_RG }}" -n "${{ vars.FUNC_APP_NAME }}" --query "[].name" -o tsv | tee names.txt
+          grep -q greenbook-sync names.txt && grep -q alerts-poll names.txt

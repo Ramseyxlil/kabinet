@@ -1,0 +1,43 @@
+name: infra
+# Bicep what-if on pull requests. Deploy only on manual dispatch.
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "what-if or deploy"
+        required: true
+        default: what-if
+        type: choice
+        options: [what-if, deploy]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  bicep:
+    name: bicep ${{ github.event_name == 'pull_request' && 'what-if' || inputs.mode }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'production' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Bicep
+        run: |
+          az bicep install
+          az bicep build -f infra/main.bicep --stdout > /dev/null
+          az bicep build -f infra/modules/budget.bicep --stdout > /dev/null
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: What-if
+        if: github.event_name == 'pull_request' || inputs.mode == 'what-if'
+        run: |
+          az deployment group what-if -g "${{ vars.AZURE_RG }}" -f infra/main.bicep -p infra/main.parameters.json --result-format ResourceIdOnly
+      - name: Deploy
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'
+        run: |
+          az deployment group create -g "${{ vars.AZURE_RG }}" -n "main-${{ github.run_number }}" -f infra/main.bicep -p infra/main.parameters.json --query properties.provisioningState -o tsv

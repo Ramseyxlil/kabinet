@@ -134,6 +134,9 @@ describe("jobs with mocked sites", () => {
     expect(await d.product.count()).toBe(100);
     const runs = await d.syncRun.findMany({});
     expect(runs[0]!.status).toMatch(/ok|partial/);
+    // A page that repeats a product must not fail.
+    const dup = { inc: vi.fn() };
+    await upsertRows(d as never, [page.data[0]!, page.data[0]!], dup);
     const again = { inc: vi.fn() };
     await upsertRows(d as never, page.data, again);
     expect(again.inc).toHaveBeenCalledWith("unchanged", 100);

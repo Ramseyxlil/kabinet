@@ -11,15 +11,23 @@ type ListCheckpoint = { start: number; total: number | null; passStartedAt: stri
 
 /** Upserts one page of Greenbook rows. Unchanged rows only get lastSeenAt bumped. */
 export async function upsertRows(d: Db, rows: GreenbookRow[], run: { inc(k: string, n?: number): void }): Promise<void> {
-  const mapped = rows.map(mapGreenbookRow);
+  // The list can repeat a product within a page (one row per joined record). Keep the last copy.
+  const mapped = [...new Map(rows.map((r) => [r.product_id, mapGreenbookRow(r)])).values()];
   const existing = await d.product.findMany({ where: { greenbookId: { in: mapped.map((m) => m.greenbookId) } }, select: { id: true, greenbookId: true, contentHash: true } });
   const byGb = new Map(existing.map((e) => [e.greenbookId, e]));
   const unchanged: number[] = [];
   for (const m of mapped) {
     const e = byGb.get(m.greenbookId);
     if (!e) {
-      await d.product.create({ data: m });
-      run.inc("created");
+      try {
+        await d.product.create({ data: m });
+        run.inc("created");
+      } catch (err) {
+        // Created by an overlapping run: update instead.
+        if (!String(err).includes("Unique constraint")) throw err;
+        await d.product.update({ where: { greenbookId: m.greenbookId }, data: { ...m, lastSeenAt: new Date() } });
+        run.inc("updated");
+      }
     } else if (e.contentHash !== m.contentHash) {
       await d.product.update({ where: { id: e.id }, data: { ...m, lastSeenAt: new Date() } });
       run.inc("updated");
