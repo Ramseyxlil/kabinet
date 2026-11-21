@@ -1,0 +1,187 @@
+// Kabinet production infrastructure. Deploy into <resource-group> with:
+//   az deployment group create -g <resource-group> -f infra/main.bicep -p infra/main.parameters.json
+targetScope = 'resourceGroup'
+
+@description('Primary region for all regional resources.')
+param location string = 'southafricanorth'
+
+@description('Short suffix that keeps global names unique. Defaults to a stable hash of the resource group.')
+param suffix string = take(uniqueString(resourceGroup().id), 6)
+
+@description('Object id of the Entra group that administers Azure SQL.')
+param sqlAdminGroupObjectId string
+
+@description('Display name of the Entra group that administers Azure SQL.')
+param sqlAdminGroupName string = 'kabinet-sql-admins'
+
+@description('Object ids of people or pipelines allowed to manage Key Vault secrets.')
+param secretOfficerObjectIds array = []
+
+@description('Client id of the Entra app registration that protects /admin.')
+param adminClientId string = ''
+
+@description('Azure OpenAI model deployment name.')
+param openAiDeploymentName string = 'gpt-4.1-mini'
+
+@description('Azure OpenAI deployment capacity in thousands of tokens per minute.')
+param openAiCapacity int = 50
+
+@description('Log Analytics daily ingestion cap in GB.')
+param logDailyCapGb string = '0.3'
+
+@description('Use the free Speech tier (one per subscription per region).')
+param speechSku string = 'F0'
+
+@description('Optional public IP allowed through the SQL firewall for admin scripts.')
+param adminClientIp string = ''
+
+var webAppName = 'kabinet-${suffix}'
+var tags = {
+  app: 'kabinet'
+  env: 'prod'
+}
+
+module monitoring 'modules/monitoring.bicep' = {
+  name: 'monitoring'
+  params: {
+    location: location
+    suffix: suffix
+    dailyCapGb: logDailyCapGb
+    tags: tags
+  }
+}
+
+module storage 'modules/storage.bicep' = {
+  name: 'storage'
+  params: {
+    location: location
+    suffix: suffix
+    tags: tags
+  }
+}
+
+module keyVault 'modules/keyvault.bicep' = {
+  name: 'keyvault'
+  params: {
+    location: location
+    suffix: suffix
+    tags: tags
+  }
+}
+
+module sql 'modules/sql.bicep' = {
+  name: 'sql'
+  params: {
+    location: location
+    suffix: suffix
+    adminGroupObjectId: sqlAdminGroupObjectId
+    adminGroupName: sqlAdminGroupName
+    adminClientIp: adminClientIp
+    tags: tags
+  }
+}
+
+module ai 'modules/ai.bicep' = {
+  name: 'ai'
+  params: {
+    location: location
+    suffix: suffix
+    openAiDeploymentName: openAiDeploymentName
+    openAiCapacity: openAiCapacity
+    speechSku: speechSku
+    tags: tags
+  }
+}
+
+module comms 'modules/comms.bicep' = {
+  name: 'comms'
+  params: {
+    suffix: suffix
+    tags: tags
+  }
+}
+
+module web 'modules/web.bicep' = {
+  name: 'web'
+  params: {
+    location: location
+    name: webAppName
+    tags: tags
+    appSettings: {
+      APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
+      KEY_VAULT_URL: keyVault.outputs.uri
+      SQL_SERVER: sql.outputs.serverFqdn
+      SQL_DATABASE: sql.outputs.databaseName
+      STORAGE_ACCOUNT: storage.outputs.name
+      OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
+      OPENAI_DEPLOYMENT: openAiDeploymentName
+      SPEECH_ENDPOINT: ai.outputs.speechEndpoint
+      SPEECH_REGION: location
+      SPEECH_RESOURCE_ID: ai.outputs.speechId
+      ACS_ENDPOINT: comms.outputs.endpoint
+      ACS_EMAIL_SENDER: comms.outputs.sender
+      ENTRA_TENANT_ID: tenant().tenantId
+      ENTRA_ADMIN_CLIENT_ID: adminClientId
+      PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
+      OTP_SMS_ENABLED: 'false'
+      NODE_ENV: 'production'
+      SCM_DO_BUILD_DURING_DEPLOYMENT: 'false'
+      WEBSITE_RUN_FROM_PACKAGE: '1'
+    }
+  }
+}
+
+module functions 'modules/functions.bicep' = {
+  name: 'functions'
+  params: {
+    location: location
+    suffix: suffix
+    storageAccountName: storage.outputs.name
+    deployContainerUrl: '${storage.outputs.blobEndpoint}deploy-functions'
+    tags: tags
+    appSettings: {
+      APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
+      KEY_VAULT_URL: keyVault.outputs.uri
+      SQL_SERVER: sql.outputs.serverFqdn
+      SQL_DATABASE: sql.outputs.databaseName
+      STORAGE_ACCOUNT: storage.outputs.name
+      OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
+      OPENAI_DEPLOYMENT: openAiDeploymentName
+      PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
+    }
+  }
+}
+
+module roles 'modules/roles.bicep' = {
+  name: 'roles'
+  params: {
+    principalIds: [
+      web.outputs.principalId
+      functions.outputs.principalId
+    ]
+    functionPrincipalId: functions.outputs.principalId
+    webPrincipalId: web.outputs.principalId
+    secretOfficerObjectIds: secretOfficerObjectIds
+    keyVaultName: keyVault.outputs.name
+    storageAccountName: storage.outputs.name
+    openAiName: ai.outputs.openAiName
+    speechName: ai.outputs.speechName
+    acsName: comms.outputs.name
+  }
+}
+
+output webAppName string = webAppName
+output webAppUrl string = 'https://${webAppName}.azurewebsites.net'
+output functionAppName string = functions.outputs.name
+output keyVaultName string = keyVault.outputs.name
+output keyVaultUri string = keyVault.outputs.uri
+output sqlServerFqdn string = sql.outputs.serverFqdn
+output sqlServerName string = sql.outputs.serverName
+output sqlDatabaseName string = sql.outputs.databaseName
+output storageAccountName string = storage.outputs.name
+output openAiEndpoint string = ai.outputs.openAiEndpoint
+output speechEndpoint string = ai.outputs.speechEndpoint
+output acsEndpoint string = comms.outputs.endpoint
+output acsSender string = comms.outputs.sender
+output webPrincipalId string = web.outputs.principalId
+output functionPrincipalId string = functions.outputs.principalId
