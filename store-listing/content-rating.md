@@ -2,7 +2,7 @@
 
 Play Console > Policy > App content > Content rating.
 
-- Email for the IARC certificate: [CONTACT EMAIL]
+- Email for the IARC certificate: abdulrafiu@izusoft.tech
 - Category: **All other app types** (Kabinet is not a game, social app or browser)
 
 | Question | Answer | Why |

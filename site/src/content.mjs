@@ -1,69 +1,15 @@
 // Page content for the public site. Plain language, short sentences.
+/** Google Play listing URL. Empty until the listing is live; the site then shows "Join early testing". */
+export const PLAY_URL = "";
+
 export const SITE = {
   name: "Kabinet",
   owner: "Abdulrafiu Izuafa",
   developer: "Stonfa Games",
-  contact: "[CONTACT EMAIL]",
+  contact: "abdulrafiu@izusoft.tech",
   effectiveDate: "21 November 2026",
-  playUrl: "", // set when the Play listing is live
   disclaimer: "Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.",
 };
-
-export const landing = () => `
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <p class="eyebrow">For Nigerian households</p>
-      <h1>Check every medicine before your family takes it</h1>
-      <p class="lead">Snap the pack. Kabinet checks it against NAFDAC's register and alerts, reads the expiry date, and checks it against the person who will take it. Then it explains how to take it, in English or Pidgin, with a voice note.</p>
-      <div class="cta-row">
-        ${SITE.playUrl
-          ? `<a class="btn btn-primary" href="${SITE.playUrl}">Get it on Google Play</a>`
-          : `<span class="btn btn-primary is-disabled" aria-disabled="true">Get it on Google Play</span><span class="soon">Coming soon</span>`}
-      </div>
-      <p class="disclaimer" role="note">${SITE.disclaimer}</p>
-    </div>
-    <div class="phone" aria-hidden="true">
-      <div class="phone-card">
-        <div class="pill pill-green"><span class="dot"></span>Registered and in date</div>
-        <p class="phone-title">Paracetamol 500 mg</p>
-        <ul class="ticks">
-          <li>Found in NAFDAC's Greenbook</li>
-          <li>Not on any NAFDAC alert we have checked</li>
-          <li>In date until 12/2027</li>
-        </ul>
-        <div class="voice"><span class="play"></span><span class="bar"></span><span class="time">0:42</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="wrap steps" aria-labelledby="how">
-  <h2 id="how">How it works</h2>
-  <ol class="step-list">
-    <li><span class="num">1</span><h3>Snap the pack</h3><p>Take a photo of the front, then the side with the NAFDAC number, batch and expiry date. You can check what we read and fix it.</p></li>
-    <li><span class="num">2</span><h3>Get a clear answer</h3><p>Green means registered, in date and no clash we know of. Amber means we could not confirm it, so ask your pharmacist. Red means stop and talk to a pharmacist or doctor today, and we say why.</p></li>
-    <li><span class="num">3</span><h3>Take it the right way</h3><p>Hear how to take it in English or Pidgin, using the words from the medicine's own leaflet. Set reminders, and we tell you if NAFDAC later issues an alert for a pack in your cabinet.</p></li>
-  </ol>
-</section>
-
-<section class="wrap verdicts" aria-label="What the colours mean">
-  <div class="v v-green"><strong>Green</strong><span>Registered with NAFDAC, not on an alert, in date, and no clash for this person.</span></div>
-  <div class="v v-amber"><strong>Amber</strong><span>We could not confirm it. Some real products are missing from NAFDAC's register. Ask your pharmacist.</span></div>
-  <div class="v v-red"><strong>Red</strong><span>On a NAFDAC alert, expired, or a clash for this person. Talk to a pharmacist or doctor today.</span></div>
-</section>
-
-<section class="wrap why" aria-labelledby="why">
-  <h2 id="why">Why we built it</h2>
-  <p>Many families keep a box of medicines at home, bought at different times from different places. A child has a fever, and someone reaches for what is there.</p>
-  <p>NAFDAC publishes its register of approved products and its public alerts. Checking a pack against them by hand takes time most parents do not have. It is also easy to give two medicines that contain the same ingredient without noticing.</p>
-  <p>Kabinet does the checking in one snap, keeps track of what is in your cabinet, and reminds you when it matters. It does not replace your pharmacist. It helps you know when to ask one.</p>
-</section>
-
-<section class="wrap facts" aria-label="What Kabinet does and does not do">
-  <div><h3>What Kabinet does</h3><ul><li>Checks the NAFDAC number against NAFDAC's Greenbook</li><li>Checks NAFDAC recalls and alerts</li><li>Reads the expiry date</li><li>Flags the same ingredient twice, stated allergies, and clear age or pregnancy warnings from the leaflet</li><li>Explains the leaflet in English or Pidgin</li></ul></div>
-  <div><h3>What Kabinet does not do</h3><ul><li>It does not diagnose illness</li><li>It does not invent doses. Dose lines are quoted from the leaflet</li><li>It does not call a medicine fake. Only NAFDAC alerts can say that</li><li>It does not sell your data or show ads</li></ul></div>
-</section>`;
 
 export const privacy = () => `
 <article class="wrap prose">

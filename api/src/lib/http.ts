@@ -1,7 +1,7 @@
 // Polite fetch for public NAFDAC sites: clear User-Agent, at most one request per second
 // per host, retries with exponential backoff on 429 and 5xx.
 
-export const USER_AGENT = `KabinetBot/1.0 (+${process.env.PUBLIC_BASE_URL ?? "https://kabinet.azurewebsites.net"}; contact: [CONTACT EMAIL])`;
+export const USER_AGENT = `KabinetBot/1.0 (+${process.env.PUBLIC_BASE_URL ?? "https://kabinet.azurewebsites.net"}; contact: abdulrafiu@izusoft.tech)`;
 
 const lastHit = new Map<string, number>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

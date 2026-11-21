@@ -20,7 +20,7 @@ On your first upload Play asks you to choose a signing key. Choose **"Use Google
 ## 4. Create the closed track and upload
 
 1. Play Console > Test and release > Testing > **Closed testing** > Create track (or use "Alpha").
-2. **Testers** tab: choose "Google Groups" and add `kabinet-testers@googlegroups.com`. Add a feedback email or URL ([CONTACT EMAIL]).
+2. **Testers** tab: choose "Google Groups" and add `kabinet-testers@googlegroups.com`. Add a feedback email or URL (abdulrafiu@izusoft.tech).
 3. **Countries**: Nigeria (add others if testers are abroad).
 4. **Releases** > Create new release > upload `release/kabinet-1.0.0.aab` (also attached to the GitHub Release `v1.0.0`).
 5. Release name `1.0.0 (1)`. Paste the release notes from `listing.md`.

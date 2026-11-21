@@ -2,5 +2,14 @@
   "name": "@kabinet/site",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "test": "node build.mjs" }
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && playwright test",
+    "lhci": "lhci autorun"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@lhci/cli": "^0.16.1",
+    "@playwright/test": "^1.65.1"
+  }
 }

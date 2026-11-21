@@ -55,7 +55,7 @@ Medicine reminder, Health information, Pharmacy, Family health, Drug reference
 ## Contact details
 
 - Developer name: Stonfa Games
-- Email: [CONTACT EMAIL]
+- Email: abdulrafiu@izusoft.tech
 - Website: https://<web-app-host>
 - Phone: optional, leave blank
 

@@ -42,9 +42,32 @@ jobs:
           path: api/dist
           retention-days: 7
 
+  site-quality:
+    name: site accessibility and performance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build site
+        run: pnpm --filter @kabinet/site build
+      - name: Install Chromium for Playwright
+        working-directory: site
+        run: npx playwright install --with-deps chromium
+      - name: axe-core WCAG 2.2 AA and behaviour tests (all four pages, mobile and desktop)
+        working-directory: site
+        run: npx playwright test
+      - name: Lighthouse CI (accessibility 100, mobile performance 90 or more)
+        working-directory: site
+        run: npx lhci autorun
+
   deploy:
     name: deploy web app
-    needs: test
+    needs: [test, site-quality]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

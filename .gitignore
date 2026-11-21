@@ -19,3 +19,6 @@ api/public/
 __azurite*
 deploy*.zip
 api/src/generated/
+.lighthouse/
+test-results/
+playwright-report/

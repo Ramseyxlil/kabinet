@@ -111,9 +111,9 @@ First-time setup, in order:
 1. `az group create -n <resource-group> -l southafricanorth`
 2. `GITHUB_REPO=owner/kabinet WEB_APP_NAME=kabinet-<suffix> bash infra/scripts/setup-entra.sh` (SQL admin group, admin app registration, GitHub deploy identity)
 3. Put the printed ids in `infra/main.parameters.json`, then `az deployment group create -g <resource-group> -f infra/main.bicep -p infra/main.parameters.json`
-4. `KV=kv-kabinet-<suffix> ADMIN_EMAILS=you@example.com ADMIN_OIDS=<your object id> bash infra/scripts/bootstrap-secrets.sh`
+4. `KV=kv-kabinet-<suffix> ADMIN_EMAILS=abdulrafiu@izusoft.tech ADMIN_OIDS=<owner object id> bash infra/scripts/bootstrap-secrets.sh`
 5. `cd api && SQL_SERVER=... WEB_APP_NAME=... WEB_APP_ID=... FUNC_APP_NAME=... FUNC_APP_ID=... npx tsx scripts/sql-bootstrap.ts` (contained database users for the managed identities, then migrations)
-6. Deploy the budget: `az deployment group create -g <resource-group> -f infra/modules/budget.bicep -p amount=<USD> startDate=<YYYY-MM-01> contactEmails='["you@example.com"]'`
+6. Deploy the budget: `az deployment group create -g <resource-group> -f infra/modules/budget.bicep -p amount=<USD> startDate=<YYYY-MM-01> contactEmails='["abdulrafiu@izusoft.tech"]'`
 7. Push to `main`.
 
 The Web App applies database migrations on startup (`prisma/migrations/*/migration.sql`). To add a migration, change `api/prisma/schema.prisma` and run `npx prisma migrate diff --from-schema <old> --to-schema prisma/schema.prisma --script > prisma/migrations/000N_name/migration.sql`.
