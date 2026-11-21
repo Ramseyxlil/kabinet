@@ -1,0 +1,10 @@
+{
+  "name": "kabinet",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test"
+  }
+}

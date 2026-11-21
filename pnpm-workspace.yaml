@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - api
+  - functions
+  - admin
+  - site
