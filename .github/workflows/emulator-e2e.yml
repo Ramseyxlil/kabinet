@@ -1,0 +1,62 @@
+name: emulator-e2e
+# Installs the signed release APK from a GitHub Release on an Android emulator and drives it
+# against the live API: reviewer sign-in, gallery snaps of the fixture packs, a screenshot of each verdict.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose APK to test
+        required: true
+        default: v1.0.0
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  emulator:
+    name: release apk on emulator
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release
+          gh release download "${{ inputs.tag }}" -p "*-universal.apk" -D release
+          ls -la release
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Read reviewer code from Key Vault
+        run: |
+          code=$(az keyvault secret show --vault-name kv-<web-app> -n reviewer-otp-code --query value -o tsv)
+          echo "::add-mask::$code"
+          echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r release/*-universal.apk
+            python3 app/tool/emulator_e2e.py api/test/fixtures/packs emulator-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-screenshots
+          path: emulator-out
