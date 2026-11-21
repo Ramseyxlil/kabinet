@@ -134,7 +134,21 @@ def push_photo(file):
 
 def pick_newest_photo():
     """System photo picker: tap the first (newest) photo in the grid."""
-    n = wait_for(r"^Photo taken|^Photo|Image", timeout=30)
+    # Only grid items ("Photo taken on ..."), never the "Photos" or "Albums" tabs.
+    end = time.time() + 40
+    n = None
+    while time.time() < end and n is None:
+        root = dump()
+        n = find(r"^Photo taken|^Image taken", root)
+        if n is None:
+            tab = find(r"^Photos$", root)
+            if tab is not None:
+                tx, ty = center(tab)
+                adb("shell", "input", "tap", str(tx), str(ty))
+            time.sleep(2)
+    if n is None:
+        screenshot("fail-photo-picker")
+        raise TimeoutError("no photo in the picker")
     x, y = center(n)
     adb("shell", "input", "tap", str(x), str(y))
     note("picked newest photo")
