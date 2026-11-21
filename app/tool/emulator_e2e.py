@@ -78,6 +78,15 @@ def screenshot(name):
 
 
 def handle_system_dialogs(root):
+    # The emulator's own apps sometimes freeze on a slow CI machine; wait them out.
+    if find(r"isn't responding", root) is not None:
+        n = find(r"^Wait$", root)
+        if n is not None:
+            x, y = center(n)
+            adb("shell", "input", "tap", str(x), str(y))
+            note("system dialog: an emulator app was not responding, tapped Wait")
+            time.sleep(1)
+            return True
     for p in [r"^While using the app$", r"^Allow$", r"^Only this time$"]:
         n = find(p, root)
         if n is not None:
@@ -176,7 +185,7 @@ def snap_from_gallery(photo, person=None):
     tap(r"^Looks right$", scroll=True)
     wait_for(r"Who is this medicine for")
     if person:
-        tap(rf"^{person}b", scroll=True)
+        tap(rf"^{person}", scroll=True)
     else:
         tap(r"^Just checking the medicine$", scroll=True)
     return wait_for(r"^(GREEN|AMBER|RED)\b|Registered and in date|We could not confirm this one|Do not take this", timeout=120)
