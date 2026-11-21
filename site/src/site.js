@@ -45,6 +45,14 @@
   requestAnimationFrame(function () {
     d.classList.add("loaded");
   });
+  // Start the looping decoration only after the page has loaded and the browser is idle.
+  function startMoving() {
+    (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(function () {
+      d.classList.add("moving");
+    });
+  }
+  if (document.readyState === "complete") startMoving();
+  else window.addEventListener("load", startMoving);
 
   // ---- Pause animations (header) ----
   var pause = document.getElementById("pause-anim");

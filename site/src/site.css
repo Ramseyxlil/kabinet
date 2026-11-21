@@ -2,6 +2,9 @@
 @font-face { font-family: "Plus Jakarta Sans"; src: url("/assets/fonts/PlusJakartaSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Plus Jakarta Sans"; src: url("/assets/fonts/PlusJakartaSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Plus Jakarta Sans"; src: url("/assets/fonts/PlusJakartaSans-ExtraBold.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+/* Fallback faces sized to match Plus Jakarta Sans, so text does not reflow when the web font arrives. */
+@font-face { font-family: "Jakarta Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"); font-weight: 400 600; size-adjust: 105.1%; ascent-override: 98.8%; descent-override: 21.1%; line-gap-override: 0%; }
+@font-face { font-family: "Jakarta Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"); font-weight: 700 800; size-adjust: 100.8%; ascent-override: 103%; descent-override: 22%; line-gap-override: 0%; }
 
 :root {
   --bg: #F5F6F2; --ink: #14201B; --muted: #4F5A54; --line: #E1E5DF; --card: #FFFFFF;
@@ -13,7 +16,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 "Plus Jakarta Sans", system-ui, sans-serif; overflow-x: hidden; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 "Plus Jakarta Sans", "Jakarta Fallback", system-ui, sans-serif; overflow-x: hidden; }
 img, svg { max-width: 100%; }
 a { color: var(--green); text-underline-offset: .2em; }
 a:hover { text-decoration-thickness: 2px; }
@@ -71,7 +74,7 @@ h3 { font-size: 1.1875rem; margin: .5rem 0 .25rem; font-weight: 700; }
 .b6 { width: 4rem; height: 4rem; left: 10%; bottom: 8%; }
 
 /* Sections */
-.section { padding: 3.5rem 0; }
+.section { padding: 3.5rem 0; content-visibility: auto; contain-intrinsic-size: auto 640px; }
 .section.soft { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .steps { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
 .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 1.5rem; position: relative; }
@@ -151,22 +154,22 @@ h3 { font-size: 1.1875rem; margin: .5rem 0 .25rem; font-weight: 700; }
 @keyframes pulse { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.35); opacity: 0; } }
 .bob, .blink, .check-wipe { transform-box: fill-box; transform-origin: center; }
 .check-wipe { transform-origin: left center; }
-.animated .bob { animation: bob 2.6s ease-in-out infinite alternate; }
-.animated .bob-2 { animation-duration: 3.1s; animation-delay: -1s; }
-.animated .bob-3 { animation-duration: 3.4s; animation-delay: -.5s; }
-.animated .bob-4 { animation-duration: 2.2s; animation-delay: -1.6s; }
-.animated .blink { animation: blink 5s infinite; }
-.animated .bob-2 .blink { animation-delay: -2s; }
-.animated .bob-3 .blink { animation-delay: -3.3s; }
+.animated.moving .bob { animation: bob 2.6s ease-in-out infinite alternate; }
+.animated.moving .bob-2 { animation-duration: 3.1s; animation-delay: -1s; }
+.animated.moving .bob-3 { animation-duration: 3.4s; animation-delay: -.5s; }
+.animated.moving .bob-4 { animation-duration: 2.2s; animation-delay: -1.6s; }
+.animated.moving .blink { animation: blink 5s infinite; }
+.animated.moving .bob-2 .blink { animation-delay: -2s; }
+.animated.moving .bob-3 .blink { animation-delay: -3.3s; }
 .js.animated .check-wipe { transform: scaleX(0); }
 .js.animated.loaded .check-wipe { animation: wipe .9s .5s ease-out forwards; }
-.animated .b1 { animation: drift 22s ease-in-out infinite alternate; }
-.animated .b2 { animation: drift 17s ease-in-out infinite alternate-reverse; }
-.animated .b3 { animation: drift 26s ease-in-out infinite alternate; }
-.animated .b4 { animation: drift 14s ease-in-out infinite alternate-reverse; }
-.animated .b5 { animation: drift 20s ease-in-out infinite alternate; }
-.animated .b6 { animation: drift 18s ease-in-out infinite alternate-reverse; }
-.a11y-fab::after { animation: pulse 2.4s ease-out infinite; }
+.animated.moving .b1 { animation: drift 22s ease-in-out infinite alternate; }
+.animated.moving .b2 { animation: drift 17s ease-in-out infinite alternate-reverse; }
+.animated.moving .b3 { animation: drift 26s ease-in-out infinite alternate; }
+.animated.moving .b4 { animation: drift 14s ease-in-out infinite alternate-reverse; }
+.animated.moving .b5 { animation: drift 20s ease-in-out infinite alternate; }
+.animated.moving .b6 { animation: drift 18s ease-in-out infinite alternate-reverse; }
+.moving .a11y-fab::after { animation: pulse 2.4s ease-out infinite; }
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
 .js .reveal.in { opacity: 1; transform: none; }
 

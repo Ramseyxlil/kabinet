@@ -2,16 +2,39 @@
   "ci": {
     "collect": {
       "staticDistDir": "./dist",
-      "url": ["http://localhost/index.html", "http://localhost/privacy.html", "http://localhost/terms.html", "http://localhost/delete-account.html"],
-      "numberOfRuns": 1,
-      "settings": { "formFactor": "mobile", "throttlingMethod": "simulate" }
+      "url": [
+        "http://localhost/index.html",
+        "http://localhost/privacy.html",
+        "http://localhost/terms.html",
+        "http://localhost/delete-account.html"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate"
+      }
     },
     "assert": {
       "assertions": {
-        "categories:accessibility": ["error", { "minScore": 1 }],
-        "categories:performance": ["error", { "minScore": 0.9 }]
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 1,
+            "aggregationMethod": "median"
+          }
+        ],
+        "categories:performance": [
+          "error",
+          {
+            "minScore": 0.9,
+            "aggregationMethod": "median"
+          }
+        ]
       }
     },
-    "upload": { "target": "filesystem", "outputDir": "./.lighthouse" }
+    "upload": {
+      "target": "filesystem",
+      "outputDir": "./.lighthouse"
+    }
   }
 }
