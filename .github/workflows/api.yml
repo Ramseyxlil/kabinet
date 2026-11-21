@@ -64,6 +64,13 @@ jobs:
       - name: Lighthouse CI (accessibility 100, mobile performance 90 or more)
         working-directory: site
         run: npx lhci autorun
+      - name: Keep the Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: site/.lighthouse
+          include-hidden-files: true
 
   deploy:
     name: deploy web app
