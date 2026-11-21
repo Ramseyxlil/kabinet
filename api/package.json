@@ -1,0 +1,42 @@
+{
+  "name": "@kabinet/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc --noEmit && node scripts/build.mjs",
+    "test": "prisma generate && vitest run",
+    "dev": "tsx watch src/server.ts",
+    "migrate:diff": "node scripts/new-migration.mjs",
+    "rules:doc": "tsx scripts/export-rules-doc.ts",
+    "fixtures": "tsx scripts/make-fixtures.ts"
+  },
+  "dependencies": {
+    "@azure/communication-email": "^1.1.0",
+    "@azure/communication-sms": "1.2.0-beta.4",
+    "@azure/identity": "^4.14.1",
+    "@azure/keyvault-keys": "^4.10.2",
+    "@azure/keyvault-secrets": "^4.12.0",
+    "@azure/storage-blob": "^12.34.0",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^10.1.12",
+    "@prisma/adapter-mssql": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "fastify": "5",
+    "jose": "^6.2.18",
+    "openai": "^7.62.0",
+    "unpdf": "^2.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24",
+    "esbuild": "^0.28.2",
+    "prisma": "7.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vitest": "^5.1.1"
+  }
+}

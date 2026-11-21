@@ -1,0 +1,10 @@
+{
+  "name": "@kabinet/functions",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "vitest run"
+  }
+}

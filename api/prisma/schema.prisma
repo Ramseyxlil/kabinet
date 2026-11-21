@@ -1,0 +1,373 @@
+// Kabinet data model. Azure SQL (SQL Server dialect).
+// JSON values are stored as NVARCHAR(MAX) strings and parsed in code.
+// Health fields on Person are stored encrypted in `healthEnc` (AES-256-GCM, key in Key Vault).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider     = "sqlserver"
+  relationMode = "prisma"
+}
+
+model Household {
+  id        String    @id @default(uuid()) @db.UniqueIdentifier
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  members   Member[]
+  persons   Person[]
+  packs     Pack[]
+}
+
+model Member {
+  id           String         @id @default(uuid()) @db.UniqueIdentifier
+  householdId  String         @db.UniqueIdentifier
+  household    Household      @relation(fields: [householdId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  /// HMAC of "email:<address>" or "phone:<e164>". Used for lookup without storing the identifier in clear.
+  identityHash String         @unique @db.NVarChar(100)
+  /// The identifier itself, encrypted. Needed for export and deletion confirmations.
+  identityEnc  String         @db.NVarChar(500)
+  channel      String         @db.NVarChar(10)
+  role         String         @default("owner") @db.NVarChar(20)
+  lang         String         @default("en") @db.NVarChar(5)
+  isReviewer   Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  lastSeenAt   DateTime       @default(now())
+  deletedAt    DateTime?
+  refreshTokens RefreshToken[]
+  consents     Consent[]
+
+  @@index([householdId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.UniqueIdentifier
+  memberId  String    @db.UniqueIdentifier
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tokenHash String    @unique @db.NVarChar(100)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([memberId])
+}
+
+model Person {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  household   Household @relation(fields: [householdId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  displayName String    @db.NVarChar(80)
+  /// Encrypted JSON: { ageBand, sex, weightKg, pregnant, breastfeeding, allergies[], conditions[] }
+  healthEnc   String    @db.NVarChar(Max)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  packs       Pack[]
+
+  @@index([householdId])
+}
+
+model Product {
+  id           Int          @id @default(autoincrement())
+  greenbookId  Int          @unique
+  nrn          String       @db.NVarChar(40)
+  nrnRaw       String       @db.NVarChar(60)
+  name         String       @db.NVarChar(300)
+  nameNorm     String       @db.NVarChar(300)
+  genericName  String?      @db.NVarChar(500)
+  /// JSON array of normalised active ingredient names.
+  ingredients  String       @db.NVarChar(2000)
+  strength     String?      @db.NVarChar(300)
+  form         String?      @db.NVarChar(120)
+  route        String?      @db.NVarChar(120)
+  packSize     String?      @db.NVarChar(300)
+  applicant    String?      @db.NVarChar(300)
+  manufacturer String?      @db.NVarChar(300)
+  country      String?      @db.NVarChar(120)
+  category     String?      @db.NVarChar(120)
+  status       String?      @db.NVarChar(40)
+  approvalDate DateTime?
+  expiryDate   DateTime?
+  atc          String?      @db.NVarChar(40)
+  smpcUrl      String?      @db.NVarChar(600)
+  detailUrl    String       @db.NVarChar(300)
+  raw          String       @db.NVarChar(Max)
+  contentHash  String       @db.NVarChar(64)
+  detailFetchedAt DateTime?
+  firstSeenAt  DateTime     @default(now())
+  lastSeenAt   DateTime     @default(now())
+  leaflet      LeafletText?
+
+  @@index([nrn])
+  @@index([nameNorm])
+}
+
+model LeafletText {
+  id        Int       @id @default(autoincrement())
+  productId Int       @unique
+  product   Product   @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sourceUrl String    @db.NVarChar(600)
+  blobPath  String?   @db.NVarChar(300)
+  text      String?   @db.NVarChar(Max)
+  method    String    @db.NVarChar(20)
+  status    String    @db.NVarChar(20)
+  pages     Int?
+  chars     Int       @default(0)
+  error     String?   @db.NVarChar(1000)
+  fetchedAt DateTime  @default(now())
+}
+
+model Pack {
+  id              String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId     String    @db.UniqueIdentifier
+  household       Household @relation(fields: [householdId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  personId        String?   @db.UniqueIdentifier
+  person          Person?   @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  productId       Int?
+  snapId          String?   @db.UniqueIdentifier
+  nrn             String?   @db.NVarChar(40)
+  name            String    @db.NVarChar(300)
+  ingredients     String    @db.NVarChar(2000)
+  strength        String?   @db.NVarChar(300)
+  form            String?   @db.NVarChar(120)
+  batch           String?   @db.NVarChar(60)
+  expiryDate      DateTime?
+  manufactureDate DateTime?
+  photoPaths      String    @default("[]") @db.NVarChar(2000)
+  verdict         String    @db.NVarChar(10)
+  verdictReasons  String    @default("[]") @db.NVarChar(Max)
+  status          String    @default("active") @db.NVarChar(20)
+  checkinEnabled  Boolean   @default(false)
+  expiryReminder  Boolean   @default(true)
+  addedAt         DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  schedules       Schedule[]
+
+  @@index([householdId])
+  @@index([personId])
+  @@index([nrn])
+}
+
+model Schedule {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  packId     String    @db.UniqueIdentifier
+  pack       Pack      @relation(fields: [packId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  /// JSON array of "HH:mm" local times.
+  times      String    @db.NVarChar(500)
+  /// The label or leaflet text the times came from, quoted verbatim.
+  sourceText String?   @db.NVarChar(1000)
+  startDate  DateTime
+  endDate    DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([packId])
+}
+
+model Alert {
+  id              String        @id @default(uuid()) @db.UniqueIdentifier
+  sourceUrl       String        @unique @db.NVarChar(600)
+  wpId            Int?
+  title           String        @db.NVarChar(600)
+  publishedAt     DateTime
+  bodyText        String        @db.NVarChar(Max)
+  /// Raw model extraction, kept for audit.
+  extracted       String?       @db.NVarChar(Max)
+  /// Reviewed fields (editable in admin). JSON arrays.
+  products        String        @default("[]") @db.NVarChar(Max)
+  nrns            String        @default("[]") @db.NVarChar(Max)
+  batches         String        @default("[]") @db.NVarChar(Max)
+  manufacturers   String        @default("[]") @db.NVarChar(Max)
+  alertType       String        @default("other") @db.NVarChar(20)
+  concernsNigeria Boolean       @default(true)
+  isMedicine      Boolean       @default(true)
+  status          String        @default("pending_review") @db.NVarChar(20)
+  skipReason      String?       @db.NVarChar(300)
+  reviewedBy      String?       @db.NVarChar(200)
+  reviewedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  matches         AlertMatch[]
+
+  @@index([status, publishedAt])
+}
+
+model AlertMatch {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  alertId     String    @db.UniqueIdentifier
+  alert       Alert     @relation(fields: [alertId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  packId      String    @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  matchedOn   String    @db.NVarChar(20)
+  createdAt   DateTime  @default(now())
+  seenAt      DateTime?
+
+  @@unique([alertId, packId])
+  @@index([householdId, createdAt])
+}
+
+model Snap {
+  id               String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId      String?   @db.UniqueIdentifier
+  memberId         String?   @db.UniqueIdentifier
+  deviceId         String?   @db.NVarChar(80)
+  personId         String?   @db.UniqueIdentifier
+  photoPaths       String    @default("[]") @db.NVarChar(2000)
+  extracted        String?   @db.NVarChar(Max)
+  confirmed        String?   @db.NVarChar(Max)
+  productId        Int?
+  nrn              String?   @db.NVarChar(40)
+  verdict          String?   @db.NVarChar(10)
+  reasons          String?   @db.NVarChar(Max)
+  timings          String    @default("{}") @db.NVarChar(2000)
+  promptTokens     Int       @default(0)
+  completionTokens Int       @default(0)
+  modelCalls       Int       @default(0)
+  cacheHit         Boolean   @default(false)
+  source           String    @default("photo") @db.NVarChar(20)
+  status           String    @default("extracted") @db.NVarChar(20)
+  createdAt        DateTime  @default(now())
+
+  @@index([householdId, createdAt])
+  @@index([createdAt])
+  @@index([nrn])
+}
+
+model Document {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String?   @db.UniqueIdentifier
+  photoPaths  String    @default("[]") @db.NVarChar(2000)
+  /// Encrypted JSON of extracted items.
+  extractedEnc String?  @db.NVarChar(Max)
+  savedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  @@index([householdId])
+}
+
+model ExplainCache {
+  id         Int       @id @default(autoincrement())
+  productId  Int
+  lang       String    @db.NVarChar(5)
+  textHash   String    @db.NVarChar(64)
+  text       String    @db.NVarChar(Max)
+  quotes     String    @default("[]") @db.NVarChar(Max)
+  audioPath  String?   @db.NVarChar(300)
+  durationMs Int?
+  createdAt  DateTime  @default(now())
+
+  @@unique([productId, lang, textHash])
+}
+
+model Event {
+  id          BigInt    @id @default(autoincrement())
+  householdId String?   @db.UniqueIdentifier
+  memberId    String?   @db.UniqueIdentifier
+  deviceId    String?   @db.NVarChar(80)
+  type        String    @db.NVarChar(40)
+  props       String    @default("{}") @db.NVarChar(2000)
+  createdAt   DateTime  @default(now())
+
+  @@index([type, createdAt])
+  @@index([householdId, createdAt])
+}
+
+model OutputReport {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String?   @db.UniqueIdentifier
+  deviceId    String?   @db.NVarChar(80)
+  kind        String    @db.NVarChar(30)
+  refId       String?   @db.NVarChar(80)
+  lang        String?   @db.NVarChar(5)
+  text        String    @db.NVarChar(Max)
+  reason      String?   @db.NVarChar(1000)
+  status      String    @default("open") @db.NVarChar(20)
+  createdAt   DateTime  @default(now())
+
+  @@index([status, createdAt])
+}
+
+model NafdacReportDraft {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String?   @db.UniqueIdentifier
+  packId      String?   @db.UniqueIdentifier
+  alertId     String?   @db.UniqueIdentifier
+  text        String    @db.NVarChar(Max)
+  createdAt   DateTime  @default(now())
+}
+
+model OtpChallenge {
+  id           String    @id @default(uuid()) @db.UniqueIdentifier
+  channel      String    @db.NVarChar(10)
+  identityHash String    @db.NVarChar(100)
+  codeHash     String    @db.NVarChar(100)
+  purpose      String    @default("signin") @db.NVarChar(20)
+  attempts     Int       @default(0)
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  ipHash       String?   @db.NVarChar(100)
+  createdAt    DateTime  @default(now())
+
+  @@index([identityHash, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+model SyncRun {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  kind       String    @db.NVarChar(30)
+  status     String    @default("running") @db.NVarChar(20)
+  counts     String    @default("{}") @db.NVarChar(4000)
+  checkpoint String?   @db.NVarChar(4000)
+  error      String?   @db.NVarChar(4000)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([kind, startedAt])
+}
+
+model Consent {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  memberId    String    @db.UniqueIdentifier
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  householdId String    @db.UniqueIdentifier
+  version     String    @db.NVarChar(20)
+  scope       String    @db.NVarChar(40)
+  grantedAt   DateTime  @default(now())
+  withdrawnAt DateTime?
+
+  @@index([memberId])
+  @@index([householdId])
+}
+
+model DeletionRequest {
+  id            String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId   String?   @db.UniqueIdentifier
+  identityHash  String    @db.NVarChar(100)
+  source        String    @db.NVarChar(10)
+  status        String    @default("pending") @db.NVarChar(20)
+  requestedAt   DateTime  @default(now())
+  softDeletedAt DateTime?
+  purgedAt      DateTime?
+}
+
+model UsageDay {
+  day              String @id @db.NVarChar(10)
+  promptTokens     Int    @default(0)
+  completionTokens Int    @default(0)
+  calls            Int    @default(0)
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  actor     String   @db.NVarChar(200)
+  action    String   @db.NVarChar(60)
+  target    String?  @db.NVarChar(200)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

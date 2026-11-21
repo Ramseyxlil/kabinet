@@ -12,10 +12,10 @@ coverage/
 *.keystore
 key.properties
 .DS_Store
-packages/core/src/generated/
 api/public/
 .dart_tool/
 .idea/
 .vscode/
 __azurite*
 deploy*.zip
+api/src/generated/
