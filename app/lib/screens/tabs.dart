@@ -73,7 +73,7 @@ class TodayScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
-    final t = now ?? DateTime.now();
+    final t = now ?? s.clock();
     final greet = t.hour < 12 ? s.t('goodMorning') : t.hour < 17 ? s.t('goodAfternoon') : s.t('goodEvening');
     final redAlerts = s.myAlerts.where((m) => !m.seen).toList();
     final checkins = s.activePacks.where((p) => p.checkinEnabled && t.difference(p.addedAt).inDays >= 3 && t.difference(p.addedAt).inDays <= 5).toList();

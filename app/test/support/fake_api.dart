@@ -1,0 +1,173 @@
+import 'dart:typed_data';
+
+import 'package:kabinet/api/api_client.dart';
+import 'package:kabinet/api/models.dart';
+
+/// A mocked backend with realistic sample data for widget, golden and flow tests.
+class FakeApi implements Api {
+  final List<String> calls = [];
+  bool signedIn;
+  bool consentGiven;
+  FakeApi({this.signedIn = true, this.consentGiven = true});
+
+  static final now = DateTime(2026, 11, 21, 9, 30);
+
+  static final mama = Person('p-mama', 'Mama Tobi', Health(ageBand: '18-64', sex: 'female', allergies: ['Penicillin'], conditions: []));
+  static final tobi = Person('p-tobi', 'Tobi', Health(ageBand: '1-5', sex: 'male', weightKg: 16));
+  static final musa = Person('p-musa', 'Grandpa Musa', Health(ageBand: '65+', sex: 'male', conditions: ['High blood pressure', 'Diabetes']));
+  static List<Person> get people => [mama, tobi, musa];
+
+  static Reason r(String code, String sev, String en, String pcm) => Reason(code, sev, {'en': en, 'pcm': pcm});
+
+  static List<Pack> get samplePacks => [
+        Pack(id: 'k-para', personId: 'p-tobi', productId: 105, name: 'Paracetamol Paediatric Syrup', ingredients: ['paracetamol'], strength: '120 mg/5 ml', nrn: '04-6810', batch: 'PS25031', expiryDate: DateTime(2028, 2, 29), verdict: 'green', addedAt: now.subtract(const Duration(days: 1)), times: ['07:00', '15:00', '22:00'], scheduleSource: 'Children 1 to 5 years: 5 ml three times daily.', reasons: [r('REGISTERED', 'green', 'Registered with NAFDAC as 04-6810.', 'E dey registered with NAFDAC as 04-6810.'), r('IN_DATE', 'green', 'In date until 2028-02-29.', 'E never expire. E go reach 2028-02-29.')]),
+        Pack(id: 'k-al', personId: 'p-tobi', productId: 210, name: 'Artemether/Lumefantrine Dispersible', ingredients: ['artemether', 'lumefantrine'], strength: '20 mg/120 mg', nrn: 'A4-2210', batch: 'AL2506', expiryDate: DateTime(2027, 6, 30), verdict: 'green', addedAt: now.subtract(const Duration(days: 3)), courseType: 'antimalarial', checkinEnabled: true, times: ['08:00', '20:00'], scheduleSource: 'Give twice daily for 3 days.'),
+        Pack(id: 'k-aml', personId: 'p-musa', productId: 330, name: 'Amlodipine 5 mg Tablets', ingredients: ['amlodipine'], strength: '5 mg', nrn: 'A4-3301', expiryDate: DateTime(2027, 9, 30), verdict: 'green', addedAt: now.subtract(const Duration(days: 40)), times: ['08:00']),
+        Pack(id: 'k-ibu', personId: 'p-mama', name: 'Ibuprofen 400 mg', ingredients: ['ibuprofen'], strength: '400 mg', nrn: 'Z9-0000417', expiryDate: DateTime(2028, 3, 31), verdict: 'amber', addedAt: now.subtract(const Duration(days: 12)), reasons: [r('NOT_IN_GREENBOOK', 'amber', "We could not find this NAFDAC number in NAFDAC's Greenbook. This does not mean the medicine is bad.", 'We no see this NAFDAC number for NAFDAC Greenbook.')]),
+        Pack(id: 'k-alt', personId: 'p-musa', name: 'Artemether/Lumefantrine 80/480', ingredients: ['artemether', 'lumefantrine'], nrn: 'B4-7788', batch: 'BP240311', expiryDate: DateTime(2027, 1, 31), verdict: 'red', addedAt: now.subtract(const Duration(days: 20)), reasons: [r('R3_NAFDAC_ALERT', 'red', 'NAFDAC has issued an alert for this product. Stop using it. Talk to a pharmacist or doctor today.', 'NAFDAC don put alert for this product. Stop to use am.')]),
+      ];
+
+  static final realAlert = AlertInfo(
+    id: 'a-042',
+    title: 'Public Alert No. 042/2026 - Alert on the Seizure of Suspected Substandard and Falsified BPPL Artemether/Lumefantrine 80mg/480mg',
+    publishedAt: DateTime(2026, 8, 19),
+    alertType: 'substandard',
+    sourceUrl: 'https://nafdac.gov.ng/public-alert-no-042-2026-alert-on-the-seizure-of-suspected-substandard-and-falsified-bppl-artemether-lumefantrine-80mg-480mg/',
+    nrns: ['B4-7788'],
+    batches: ['BP240311'],
+  );
+  static final recent = [
+    realAlert,
+    AlertInfo(id: 'a-043', title: 'Public Alert No. 043/2026 - NAFDAC Places Products Marketed by Mofus Nigeria Ltd on Watchlist Pending Regulatory Investigation', publishedAt: DateTime(2026, 8, 19), alertType: 'other', sourceUrl: 'https://nafdac.gov.ng/'),
+  ];
+  static List<AlertMatch> get matches => [AlertMatch(id: 'm-1', alert: realAlert, packId: 'k-alt', packName: 'Artemether/Lumefantrine 80/480', personId: 'p-musa', createdAt: now)];
+
+  static PackFields get greenFields => PackFields(name: 'Paramol-K Tablets', activeIngredients: ['Paracetamol'], strength: '500 mg', form: 'Tablet', nrn: 'A4-0000', batch: 'PK25118', manufactureDate: '03/2025', expiryDate: '02/2028', confidence: {'name': 0.97, 'activeIngredients': 0.95, 'strength': 0.96, 'nrn': 0.93, 'batch': 0.62, 'expiryDate': 0.9, 'manufactureDate': 0.88});
+
+  static const explanationEn =
+      'Paracetamol treats mild to moderate pain and fever. Swallow the tablets with a glass of water. You can take it with or without food. Do not take other medicines that also contain paracetamol. Stop and see a doctor if you get a rash or yellow eyes. Store it in a dry place below thirty degrees.';
+
+  static CheckResult result(String verdict, {String? personId}) {
+    final reasons = switch (verdict) {
+      'green' => [r('REGISTERED', 'green', 'Registered with NAFDAC as A4-0000 (Paramol-K Tablets).', 'E dey registered with NAFDAC as A4-0000.'), r('IN_DATE', 'green', 'In date until 2028-02-29.', 'E never expire. E go reach 2028-02-29.'), r('NO_ALERT', 'green', 'Not on any NAFDAC alert we have checked.', 'E no dey any NAFDAC alert wey we don check.')],
+      'amber' => [r('NOT_IN_GREENBOOK', 'amber', "We could not find this NAFDAC number in NAFDAC's Greenbook. This does not mean the medicine is bad. Some real products are missing from the Greenbook. Ask your pharmacist to check it.", 'We no see this NAFDAC number for NAFDAC Greenbook.'), r('IN_DATE', 'green', 'In date until 2028-03-31.', 'E never expire.')],
+      _ => [r('R1_DUPLICATE_INGREDIENT', 'red', 'Tobi already has a medicine with paracetamol in it (Paracetamol Paediatric Syrup). Taking both can mean too much paracetamol. Talk to a pharmacist or doctor today before taking this one.', 'Tobi don already get medicine wey get paracetamol inside. Talk to pharmacist or doctor today.'), r('REGISTERED', 'green', 'Registered with NAFDAC as B4-6718.', 'E dey registered with NAFDAC as B4-6718.')],
+    };
+    return CheckResult(
+      snapId: 's-$verdict',
+      verdict: verdict,
+      headline: {
+        'green': {'en': 'Registered and in date', 'pcm': 'E dey registered and e never expire'},
+        'amber': {'en': 'We could not confirm this one', 'pcm': 'We no fit confirm this one'},
+        'red': {'en': 'Do not take this. Talk to a pharmacist or doctor today.', 'pcm': 'No take am. Talk to pharmacist or doctor today.'},
+      }[verdict]!,
+      reasons: reasons,
+      product: verdict == 'amber' ? null : {'id': 77, 'name': 'Paramol-K Tablets', 'nrn': 'A4-0000'},
+      pack: {'name': verdict == 'red' ? 'Cold & Flu Syrup' : verdict == 'amber' ? 'Zentrofen Forte' : 'Paramol-K Tablets', 'expiryDate': '2028-02-29T23:59:59.000Z'},
+      explanation: Explanation(productId: 77, text: explanationEn, quotes: const ['Adults and children over 12 years: 1 to 2 tablets every 4 to 6 hours.', 'Do not take more than 8 tablets in 24 hours.'], hasLeaflet: true, audioUrl: 'https://example.invalid/voice.mp3', durationMs: 42000, generated: true),
+      scheduleTimes: verdict == 'green' ? const ['07:00', '15:00', '22:00'] : const [],
+      scheduleSource: verdict == 'green' ? 'Adults and children over 12 years: 1 to 2 tablets every 4 to 6 hours.' : null,
+      courseType: null,
+    );
+  }
+
+  String nextVerdict = 'green';
+
+  @override
+  Future<Json> config() async => {
+        'checksPaused': false,
+        'flags': {'familyCare': false},
+        'otpChannels': ['email'],
+        'dangerSigns': {
+          'en': ['Cannot drink or breastfeed, or vomits everything', 'Is confused, very sleepy or hard to wake', 'Has a fit (convulsion)', 'Is breathing fast or finding it hard to breathe'],
+          'pcm': ['No fit drink anything or suck breast, or e dey vomit everything', 'E dey confused, e too dey sleep, or e hard to wake am', 'E dey jerk or shake (convulsion)', 'E dey breathe fast or e hard am to breathe'],
+        },
+        'nafdac': {'web': 'https://nafdac.medsafety.io/', 'email': 'sf.alert@nafdac.gov.ng', 'phone': '0800-162-3322'},
+        'links': {'privacy': 'https://<web-app-host>/privacy'},
+      };
+
+  @override
+  Future<({String snapId, PackFields fields})> snap(Uint8List front, Uint8List? side, {String? personId}) async {
+    calls.add('snap');
+    return (snapId: 's-1', fields: greenFields);
+  }
+
+  @override
+  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang}) async {
+    calls.add('confirm:${fields.nrn}:$personId');
+    return result(nextVerdict, personId: personId);
+  }
+
+  @override
+  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang}) async {
+    calls.add('manual:${fields.nrn}');
+    return result(nextVerdict);
+  }
+
+  @override
+  Future<Explanation> explain(int productId, String lang) async => result('green').explanation!;
+  @override
+  Future<void> otpStart(String channel, String identity, String lang) async => calls.add('otpStart:$identity');
+  @override
+  Future<Json> otpVerify(String channel, String identity, String code, String lang) async {
+    calls.add('otpVerify:$code');
+    signedIn = true;
+    return {'accessToken': 'a', 'refreshToken': 'r', 'hasConsent': consentGiven};
+  }
+
+  @override
+  Future<void> logout() async => signedIn = false;
+  @override
+  Future<void> consent(bool granted) async {
+    calls.add('consent:$granted');
+    consentGiven = granted;
+  }
+
+  @override
+  Future<List<Person>> persons() async => people;
+  @override
+  Future<Person> addPerson(String name, Health health) async => Person('p-new', name, health);
+  @override
+  Future<Person> updatePerson(String id, {String? name, Health? health}) async => Person(id, name ?? people.firstWhere((p) => p.id == id, orElse: () => tobi).displayName, health ?? Health());
+  @override
+  Future<Json> personDetail(String id) async => {};
+  @override
+  Future<void> deletePerson(String id) async {}
+  @override
+  Future<Pack> addPack({required String snapId, String? personId, List<String>? times, String? sourceText, required bool checkin, required bool expiryReminder}) async {
+    calls.add('addPack:$snapId:${times?.join(',')}');
+    return Pack(id: 'k-new', name: 'Paramol-K Tablets', verdict: 'green', addedAt: now, times: times ?? []);
+  }
+
+  @override
+  Future<({List<Pack> packs, List<Person> persons, int unseen})> cabinet() async => (packs: signedIn ? samplePacks : <Pack>[], persons: signedIn ? people : <Person>[], unseen: 1);
+  @override
+  Future<Pack> updatePack(String id, Json patch) async => samplePacks.firstWhere((p) => p.id == id);
+  @override
+  Future<List<AlertMatch>> myAlerts({DateTime? since}) async => signedIn ? matches : [];
+  @override
+  Future<void> markAlertsSeen(List<String> ids) async {}
+  @override
+  Future<List<AlertInfo>> recentAlerts() async => recent;
+  @override
+  Future<AlertInfo> alert(String id) async => realAlert;
+  @override
+  Future<Json> checkin(String packId, String answer) async => {'escalate': answer != 'yes'};
+  @override
+  Future<void> events(List<Json> events) async => calls.add('events:${events.length}');
+  @override
+  Future<void> reportOutput({required String kind, String? refId, required String lang, required String text, String? reason}) async => calls.add('report:$kind');
+  @override
+  Future<Json> nafdacDraft({String? packId, String? alertId, required String text}) async => {'id': 'd1'};
+  @override
+  Future<DocItems> document(List<Uint8List> photos, {String? personId}) async => sampleDoc;
+  static const sampleDoc = DocItems('doc-1', ['Malaria'], ['Sulfa drugs'], ['Artemether/Lumefantrine 20/120 mg · 1 tablet twice daily for 3 days', 'Paracetamol syrup 120 mg/5 ml · 5 ml when needed']);
+  @override
+  Future<Person> saveDocument(String id, {required String personId, required List<String> conditions, required List<String> allergies}) async => tobi;
+  @override
+  Future<Uint8List> shareCard({String? packId, String? snapId}) async => Uint8List(0);
+  @override
+  Future<Json> exportData() async => {};
+  @override
+  Future<void> deleteAccount() async => calls.add('delete');
+}

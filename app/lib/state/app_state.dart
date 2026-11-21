@@ -34,6 +34,9 @@ class AppState extends ChangeNotifier {
   /// Supplies a photo when no camera is available (tests and emulators without a camera).
   Future<Uint8List?> Function()? photoOverride;
 
+  /// Current time. Tests pin it so screens render the same way every run.
+  DateTime Function() clock = DateTime.now;
+
   AppState({required this.api, required this.store, required this.notifier, this.cameraAvailable = true, Future<Directory> Function()? queueDir})
       : queueDir = queueDir ?? getApplicationSupportDirectory;
 

@@ -103,7 +103,7 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> {
         title: Text(front ? '1 / 2' : '2 / 2', style: const TextStyle(color: Colors.white, fontFamily: K.font, fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
-        child: Column(children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

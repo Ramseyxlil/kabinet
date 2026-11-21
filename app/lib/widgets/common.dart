@@ -247,6 +247,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
             width: 52,
             height: 52,
             child: IconButton.filled(
+              tooltip: _playing ? 'Pause ${widget.label}' : 'Play ${widget.label}',
               onPressed: widget.url == null ? null : _toggle,
               style: IconButton.styleFrom(backgroundColor: K.green, foregroundColor: Colors.white),
               icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 30),
