@@ -11,12 +11,12 @@ Every email Kabinet sends comes from one address, **`kabinet@izusoft.tech`**, di
 | Purpose | Type | Host | Value | Status |
 | --- | --- | --- | --- | --- |
 | Domain ownership | TXT | `@` | `ms-domain-verification=<domain-verification-value>` | Verified |
-| SPF | TXT | `@` | `v=spf1 include:spf.protection.outlook.com include:_spf.google.com -all` | Verified (see note) |
+| SPF | TXT | `@` | `v=spf1 include:spf.protection.outlook.com include:_spf.google.com -all` | Verified |
 | DKIM 1 | CNAME | `selector1-azurecomm-prod-net._domainkey` | `selector1-azurecomm-prod-net._domainkey.azurecomm.net` | Verified |
 | DKIM 2 | CNAME | `selector2-azurecomm-prod-net._domainkey` | `selector2-azurecomm-prod-net._domainkey.azurecomm.net` | Verified |
-| DMARC | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:abdulrafiu@izusoft.tech` | Add this |
+| DMARC | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:abdulrafiu@izusoft.tech` | Added (Azure treats DMARC as informational) |
 
-**SPF note:** the live record is `v=spf1 include:spf.protection.outlook.com -all`, which is enough for Kabinet's mail. It does not list Google, so mail you send yourself from the izusoft.tech Google mailbox can fail SPF. Replace it with the value in the table (one SPF record only; keep `include:spf.protection.outlook.com` so the ACS verification stays valid).
+**SPF note:** the record lists both Microsoft (for Kabinet's mail through ACS) and Google (for mail sent from the izusoft.tech Google mailboxes). Keep a single SPF record, and keep `include:spf.protection.outlook.com` so the ACS verification stays valid.
 
 **DMARC:** `p=none` only reports and never blocks. After a few weeks of clean reports, move to `p=quarantine`.
 
