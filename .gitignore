@@ -23,3 +23,5 @@ api/src/generated/
 test-results/
 playwright-report/
 app/android/app/google-services.json
+site/.lighthouseci/
+site/.lighthouse/

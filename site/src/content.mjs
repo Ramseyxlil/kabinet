@@ -5,6 +5,7 @@ export const PLAY_URL = "";
 export const SITE = {
   name: "Kabinet",
   owner: "Abdulrafiu Izuafa",
+  builder: "Stonfa Labs",
   developer: "Stonfa Games",
   contact: "abdulrafiu@izusoft.tech",
   effectiveDate: "21 November 2026",

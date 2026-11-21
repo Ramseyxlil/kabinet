@@ -8,6 +8,9 @@ import { SYMBOLS, A11Y_ICON } from "./src/art.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, "dist");
+// Inlined into every page: one stylesheet and the tiny preference script, so first paint waits on no extra request.
+const CSS = readFileSync(join(root, "src", "site.css"), "utf8").trim();
+const PREFS = readFileSync(join(root, "src", "prefs.js"), "utf8").trim();
 const BASE = process.env.SITE_BASE ?? "https://<web-app-host>";
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets", "fonts"), { recursive: true });
@@ -66,7 +69,7 @@ function page({ title, description, body, path, scripts = [], animated = false }
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/PlusJakartaSans-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/PlusJakartaSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css">
+<style>${CSS}</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kabinet">
 <meta property="og:title" content="${title}">
@@ -80,7 +83,7 @@ function page({ title, description, body, path, scripts = [], animated = false }
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${BASE}/assets/og-image.png">
-<script src="/assets/prefs.js"></script>
+<script>${PREFS}</script>
 </head>
 <body>
 ${SYMBOLS}
@@ -101,7 +104,7 @@ ${SYMBOLS}
     <p class="disclaimer">${SITE.disclaimer}</p>
     <nav aria-label="Footer" class="foot-nav"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a></nav>
     <p><a href="mailto:${SITE.contact}">${SITE.contact}</a></p>
-    <p class="small">Built by ${SITE.owner}.</p>
+    <p class="small">Built by ${SITE.builder}.</p>
   </div>
 </footer>
 ${a11yDialog}
@@ -127,7 +130,7 @@ for (const p of pages) {
   writeFileSync(join(out, p.file), html);
 }
 
-for (const f of ["site.css", "site.js", "prefs.js", "delete.js", "icon.svg"]) cpSync(join(root, "src", f), join(out, "assets", f));
+for (const f of ["site.js", "delete.js", "icon.svg"]) cpSync(join(root, "src", f), join(out, "assets", f));
 for (const w of ["Regular", "SemiBold", "Bold", "ExtraBold"]) cpSync(join(root, "src", "fonts", `PlusJakartaSans-${w}.woff2`), join(out, "assets", "fonts", `PlusJakartaSans-${w}.woff2`));
 for (const f of ["og-image.png", "favicon-32.png", "apple-touch-icon.png"]) {
   try {
@@ -138,6 +141,6 @@ for (const f of ["og-image.png", "favicon-32.png", "apple-touch-icon.png"]) {
 }
 writeFileSync(join(out, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /approve/\n");
 const kb = (f) => readFileSync(join(out, f)).length;
-const landingWeight = kb("index.html") + kb("assets/site.css") + kb("assets/site.js") + kb("assets/prefs.js") + kb("assets/icon.svg") + kb("assets/fonts/PlusJakartaSans-Regular.woff2") + kb("assets/fonts/PlusJakartaSans-ExtraBold.woff2") + kb("assets/fonts/PlusJakartaSans-Bold.woff2");
+const landingWeight = kb("index.html") + kb("assets/site.js") + kb("assets/icon.svg") + kb("assets/fonts/PlusJakartaSans-Regular.woff2") + kb("assets/fonts/PlusJakartaSans-ExtraBold.woff2") + kb("assets/fonts/PlusJakartaSans-Bold.woff2");
 console.log(`site built: ${pages.length} pages; landing weight ${(landingWeight / 1024).toFixed(1)} KB`);
 if (landingWeight > 250 * 1024) throw new Error("landing page is over 250 KB");
