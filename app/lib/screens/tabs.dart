@@ -1,0 +1,422 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../api/models.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'account.dart';
+import 'family_care.dart';
+import 'followups.dart';
+import 'health.dart';
+import 'results.dart';
+import 'settings.dart';
+import 'snap.dart';
+
+class HomeShell extends StatefulWidget {
+  final int initialTab;
+  const HomeShell({super.key, this.initialTab = 0});
+  @override
+  State<HomeShell> createState() => HomeShellState();
+}
+
+class HomeShellState extends State<HomeShell> {
+  late int _tab = widget.initialTab;
+  void go(int i) => setState(() => _tab = i);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final unseen = s.myAlerts.where((m) => !m.seen).length;
+    final pages = [const TodayScreen(), const CabinetScreen(), const SizedBox(), const AlertsScreen(), const FamilyScreen()];
+    return Scaffold(
+      body: SafeArea(child: pages[_tab]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => i == 2 ? startSnap(context) : go(i),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.today_outlined), selectedIcon: const Icon(Icons.today), label: s.t('today')),
+          NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), selectedIcon: const Icon(Icons.inventory_2), label: s.t('cabinet')),
+          NavigationDestination(
+            icon: Container(width: 56, height: 40, decoration: BoxDecoration(color: K.green, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.photo_camera, color: Colors.white)),
+            label: s.t('snap'),
+            tooltip: s.t('snapNow'),
+          ),
+          NavigationDestination(icon: Badge(isLabelVisible: unseen > 0, label: Text('$unseen'), backgroundColor: K.red, child: const Icon(Icons.notifications_none)), selectedIcon: const Icon(Icons.notifications), label: s.t('alerts')),
+          NavigationDestination(icon: const Icon(Icons.people_outline), selectedIcon: const Icon(Icons.people), label: s.t('family')),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+  const _Header(this.title, {this.subtitle, this.action});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (subtitle != null) Text(subtitle!, style: const TextStyle(color: K.muted, fontSize: 15)),
+            Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
+          ])),
+          if (action != null) action!,
+        ]),
+      );
+}
+
+class TodayScreen extends StatelessWidget {
+  final DateTime? now;
+  const TodayScreen({super.key, this.now});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final t = now ?? DateTime.now();
+    final greet = t.hour < 12 ? s.t('goodMorning') : t.hour < 17 ? s.t('goodAfternoon') : s.t('goodEvening');
+    final redAlerts = s.myAlerts.where((m) => !m.seen).toList();
+    final checkins = s.activePacks.where((p) => p.checkinEnabled && t.difference(p.addedAt).inDays >= 3 && t.difference(p.addedAt).inDays <= 5).toList();
+    final doses = <(Pack, String)>[for (final p in s.activePacks) for (final time in p.times) (p, time)]..sort((a, b) => a.$2.compareTo(b.$2));
+    final byPerson = <String?, List<(Pack, String)>>{};
+    for (final d in doses) {
+      byPerson.putIfAbsent(d.$1.personId, () => []).add(d);
+    }
+    return RefreshIndicator(
+      onRefresh: s.refreshAll,
+      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        _Header(s.t('today'), subtitle: greet, action: IconButton(tooltip: s.t('settings'), icon: const Icon(Icons.settings_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (s.offline) Padding(padding: const EdgeInsets.only(bottom: 10), child: ErrorBanner(s.t('offline'))),
+            for (final m in redAlerts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KCard(
+                  color: K.redSoft,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))),
+                  child: Row(children: [
+                    const Icon(Icons.warning_amber_rounded, color: K.red, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.lang == 'pcm' ? 'NAFDAC alert for ${m.packName}' : 'NAFDAC alert: ${m.packName}', style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(s.t('stopUsing'), style: const TextStyle(color: K.red)),
+                    ])),
+                    const Icon(Icons.chevron_right, color: K.red),
+                  ]),
+                ),
+              ),
+            if (checkins.isNotEmpty) ...[
+              SectionTitle(s.t('openCheckins')),
+              for (final p in checkins)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: KCard(
+                    color: K.amberSoft,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CheckinScreen(packId: p.id))),
+                    child: Row(children: [
+                      const Icon(Icons.sentiment_satisfied_alt_outlined, color: K.amber),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(s.t('checkinTitle', {'name': s.person(p.personId)?.displayName ?? (s.lang == 'pcm' ? 'the person' : 'they')}), style: const TextStyle(fontWeight: FontWeight.w700, color: K.amber))),
+                    ]),
+                  ),
+                ),
+            ],
+            SectionTitle(s.t('dosesToday')),
+            if (doses.isEmpty)
+              KCard(child: Text(s.signedIn ? s.t('noDoses') : s.t('firstSnapBody'), style: const TextStyle(color: K.muted)))
+            else
+              for (final entry in byPerson.entries) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, top: 4),
+                  child: Row(children: [Avatar(s.person(entry.key)?.displayName ?? 'Home', size: 28), const SizedBox(width: 8), Text(s.person(entry.key)?.displayName ?? (s.lang == 'pcm' ? 'Everybody' : 'Household'), style: const TextStyle(fontWeight: FontWeight.w700))]),
+                ),
+                for (final (p, time) in entry.value)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: KCard(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DoseReminderScreen(packId: p.id, time: time))),
+                      semanticLabel: '$time ${p.name}',
+                      child: Row(children: [
+                        Container(width: 64, padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(10)), child: Text(time, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: K.green))),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16))),
+                        VerdictDot(p.verdict),
+                      ]),
+                    ),
+                  ),
+              ],
+            const SizedBox(height: 16),
+            PrimaryButton(s.t('snapNow'), icon: Icons.photo_camera_outlined, onPressed: () => startSnap(context)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class CabinetScreen extends StatefulWidget {
+  const CabinetScreen({super.key});
+  @override
+  State<CabinetScreen> createState() => _CabinetScreenState();
+}
+
+class _CabinetScreenState extends State<CabinetScreen> {
+  String? _person;
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final list = s.packs.where((p) => _person == null || p.personId == _person).toList();
+    return RefreshIndicator(
+      onRefresh: s.refreshCabinet,
+      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        _Header(s.t('cabinet')),
+        SizedBox(
+          height: 52,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
+            Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(s.t('all')), selected: _person == null, onSelected: (_) => setState(() => _person = null))),
+            for (final p in s.persons) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(p.displayName), selected: _person == p.id, onSelected: (_) => setState(() => _person = p.id))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(children: [
+            if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: KCard(child: Text(s.t('emptyCabinet'), style: const TextStyle(color: K.muted)))),
+            for (final p in list)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KCard(
+                  semanticLabel: '${p.name}, ${p.verdict}',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackDetailScreen(packId: p.id))),
+                  child: Row(children: [
+                    Container(width: 46, height: 46, decoration: BoxDecoration(color: K.verdictBg(p.verdict), borderRadius: BorderRadius.circular(12)), child: Center(child: VerdictDot(p.verdict, size: 14))),
+                    const SizedBox(width: 14),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: p.status == 'active' ? K.ink : K.muted)),
+                      const SizedBox(height: 2),
+                      Text([s.person(p.personId)?.displayName, if (p.expiryDate != null) '${s.t('expiry')} ${fmtMonth(p.expiryDate)}', if (p.status != 'active') p.status].whereType<String>().join(' · '), style: const TextStyle(color: K.muted, fontSize: 14)),
+                    ])),
+                    const Icon(Icons.chevron_right, color: K.muted),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class PackDetailScreen extends StatelessWidget {
+  final String packId;
+  const PackDetailScreen({super.key, required this.packId});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final p = s.pack(packId);
+    if (p == null) return Scaffold(appBar: AppBar(), body: const SizedBox());
+    final matches = s.myAlerts.where((m) => m.packId == p.id).toList();
+    return Scaffold(
+      appBar: AppBar(title: Text(p.name)),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          VerdictPill(p.verdict, p.verdict == 'green' ? s.t('looksRight') : p.verdict == 'red' ? s.t('callPharmacist') : s.lang == 'pcm' ? 'We no fit confirm' : 'Could not confirm'),
+          const SizedBox(height: 12),
+          for (final m in matches)
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: KCard(color: K.redSoft, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))), child: Text(m.alert.title, style: const TextStyle(color: K.red, fontWeight: FontWeight.w700)))),
+          KCard(
+            child: Column(children: [
+              if (s.person(p.personId) != null) InfoRow(s.t('family'), s.person(p.personId)!.displayName),
+              if (p.ingredients.isNotEmpty) InfoRow(s.t('ingredients'), p.ingredients.join(', ')),
+              if (p.strength != null) InfoRow(s.t('strength'), p.strength!),
+              if (p.nrn != null) InfoRow(s.t('nrn'), p.nrn!),
+              if (p.batch != null) InfoRow(s.t('batch'), p.batch!),
+              if (p.expiryDate != null) InfoRow(s.t('expiry'), fmtDate(p.expiryDate)),
+              if (p.times.isNotEmpty) InfoRow(s.t('reminders'), p.times.join(', ')),
+            ]),
+          ),
+          SectionTitle(s.t('whyThis')),
+          for (final r in p.reasons)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.only(top: 6), child: VerdictDot(r.severity, size: 10)), const SizedBox(width: 10), Expanded(child: Text(r.text[s.lang] ?? r.text['en'] ?? ''))]),
+            ),
+          const SizedBox(height: 16),
+          if (p.productId != null)
+            PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () async {
+              try {
+                final ex = await s.api.explain(p.productId!, s.lang);
+                if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => HowToTakeScreen(explanation: ex, title: p.name)));
+              } catch (_) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+              }
+            }),
+          const SizedBox(height: 10),
+          SecondaryButton(s.t('share'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, packId: p.id, verdict: p.verdict, name: p.name)),
+          const SizedBox(height: 10),
+          if (p.status == 'active') SecondaryButton(s.t('markFinished'), icon: Icons.done_all, onPressed: () => s.setPackStatus(p, 'finished')),
+        ]),
+      ),
+    );
+  }
+}
+
+class AlertsScreen extends StatefulWidget {
+  const AlertsScreen({super.key});
+  @override
+  State<AlertsScreen> createState() => _AlertsScreenState();
+}
+
+class _AlertsScreenState extends State<AlertsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => appOf(context, listen: false).markAlertsSeen());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    return RefreshIndicator(
+      onRefresh: s.refreshAll,
+      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        _Header(s.t('alerts')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(s.t('inYourHouse')),
+            if (s.myAlerts.isEmpty) KCard(child: Row(children: [const Icon(Icons.check_circle_outline, color: K.green), const SizedBox(width: 10), Expanded(child: Text(s.t('noHouseAlerts')))])),
+            for (final m in s.myAlerts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KCard(
+                  color: K.redSoft,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(m.packName ?? '', style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 16)),
+                    const SizedBox(height: 4),
+                    Text(m.alert.title, style: const TextStyle(color: K.ink)),
+                  ]),
+                ),
+              ),
+            SectionTitle(s.t('nationalAlerts')),
+            for (final a in s.recentAlerts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KCard(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: a.id, info: a))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(6)), child: Text(a.alertType, style: const TextStyle(color: K.amber, fontWeight: FontWeight.w700, fontSize: 12))),
+                      const SizedBox(width: 8),
+                      Text(fmtDate(a.publishedAt), style: const TextStyle(color: K.muted, fontSize: 13)),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(a.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class AlertDetailScreen extends StatelessWidget {
+  final String alertId;
+  final AlertMatch? match;
+  final AlertInfo? info;
+  const AlertDetailScreen({super.key, required this.alertId, this.match, this.info});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final a = match?.alert ?? info ?? s.recentAlerts.where((x) => x.id == alertId).firstOrNull;
+    final pack = s.pack(match?.packId);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('alerts'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          if (a != null) ...[
+            Text(a.title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 6),
+            Text('NAFDAC · ${fmtDate(a.publishedAt)}', style: const TextStyle(color: K.muted)),
+          ],
+          if (match != null) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: K.redSoft, borderRadius: BorderRadius.circular(K.cardRadius)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.lang == 'pcm' ? 'E match ${match!.packName} for your cabinet' : 'This matches ${match!.packName} in your cabinet', style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)),
+                if (s.person(match!.personId) != null) Text(s.person(match!.personId)!.displayName, style: const TextStyle(color: K.red)),
+              ]),
+            ),
+            SectionTitle(s.t('stopUsing')),
+            Text(s.t('stopUsingBody'), style: const TextStyle(fontSize: 16)),
+            const SizedBox(height: 12),
+            if (pack != null && pack.status == 'active') PrimaryButton(s.t('stopUsing'), color: K.red, icon: Icons.block, onPressed: () => s.setPackStatus(pack, 'stopped')),
+            const SizedBox(height: 10),
+            SecondaryButton(s.t('reportNafdac'), icon: Icons.outgoing_mail, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NafdacReportScreen(packId: match!.packId, alertId: a?.id)))),
+            const SizedBox(height: 10),
+            SecondaryButton(s.t('tellFamily'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, packId: match!.packId, verdict: 'red', name: match!.packName ?? '')),
+          ],
+          if (a?.nrns.isNotEmpty == true) ...[SectionTitle(s.t('nrn')), Text(a!.nrns.join(', '))],
+          if (a?.batches.isNotEmpty == true) ...[SectionTitle(s.t('batch')), Text(a!.batches.join(', '))],
+          const SizedBox(height: 12),
+          if (a != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse(a.sourceUrl), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new), label: Text(s.t('readAlert'))),
+        ]),
+      ),
+    );
+  }
+}
+
+class FamilyScreen extends StatelessWidget {
+  const FamilyScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    Future<void> add() async {
+      if (!s.signedIn || !s.hasConsent) {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.addPerson)));
+      } else {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddPersonScreen(onSaved: (_) => Navigator.of(context).pop())));
+      }
+    }
+
+    return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+      _Header(s.t('family'), action: IconButton(tooltip: s.t('settings'), icon: const Icon(Icons.settings_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())))),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionTitle(s.t('people')),
+          for (final p in s.persons)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: KCard(
+                semanticLabel: p.displayName,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PersonProfileScreen(personId: p.id))),
+                child: Row(children: [
+                  Avatar(p.displayName, size: 46),
+                  const SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.displayName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                    Text('${ageLabel(p.health.ageBand, s.lang)} · ${s.packs.where((k) => k.personId == p.id && k.status == 'active').length} ${s.t('medicines').toLowerCase()}', style: const TextStyle(color: K.muted)),
+                  ])),
+                  const Icon(Icons.chevron_right, color: K.muted),
+                ]),
+              ),
+            ),
+          SecondaryButton(s.t('addPerson'), icon: Icons.person_add_alt_1_outlined, onPressed: add),
+          if (s.familyCareFlag) ...[
+            const SizedBox(height: 10),
+            SecondaryButton(s.t('invite'), icon: Icons.group_add_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InviteFamilyScreen()))),
+          ],
+          const SizedBox(height: 10),
+          SecondaryButton(s.t('settings'), icon: Icons.settings_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+        ]),
+      ),
+    ]);
+  }
+}

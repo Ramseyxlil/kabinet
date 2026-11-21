@@ -1,0 +1,238 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../api/models.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'account.dart';
+
+String _shareText(String lang, String verdict, String name, String link) {
+  final v = verdict == 'green' ? (lang == 'pcm' ? 'e dey registered and e never expire' : 'registered and in date') : verdict == 'red' ? (lang == 'pcm' ? 'make you talk to pharmacist' : 'talk to a pharmacist') : (lang == 'pcm' ? 'ask pharmacist to confirm' : 'ask a pharmacist to confirm');
+  return lang == 'pcm' ? 'I check $name with Kabinet: $v. Check your own medicine too: $link' : 'I checked $name with Kabinet: $v. Check your family\'s medicines too: $link';
+}
+
+Future<void> shareCheck(BuildContext context, {String? snapId, String? packId, required String verdict, required String name}) async {
+  final s = appOf(context, listen: false);
+  try {
+    final png = await s.api.shareCard(snapId: snapId, packId: packId);
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}/kabinet-check.png');
+    await f.writeAsBytes(png);
+    final link = s.links['privacy']?.replaceAll('/privacy', '') ?? 'https://<web-app-host>';
+    await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: _shareText(s.lang, verdict, name, link)));
+    s.track('share', {'verdict': verdict});
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+  }
+}
+
+class VerdictScreen extends StatelessWidget {
+  const VerdictScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final r = s.draft.result!;
+    final v = r.verdict;
+    final person = s.person(s.draft.personId);
+    final icon = v == 'green' ? Icons.verified_outlined : v == 'red' ? Icons.dangerous_outlined : Icons.help_outline;
+    return Scaffold(
+      appBar: AppBar(leading: IconButton(tooltip: s.t('done'), icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).popUntil((x) => x.isFirst))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          Semantics(
+            container: true,
+            liveRegion: true,
+            label: '${v.toUpperCase()}. ${r.headline[s.lang] ?? r.headline['en']}',
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: K.verdictBg(v), borderRadius: BorderRadius.circular(K.cardRadius)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [Icon(icon, color: K.verdictFg(v), size: 34), const SizedBox(width: 10), Text(v.toUpperCase(), style: TextStyle(color: K.verdictFg(v), fontWeight: FontWeight.w800, letterSpacing: 1.2))]),
+                const SizedBox(height: 12),
+                Text(r.headline[s.lang] ?? r.headline['en'] ?? '', style: TextStyle(color: K.verdictFg(v), fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
+                const SizedBox(height: 10),
+                Text(r.packName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: K.ink)),
+                if (person != null) Text('${s.lang == 'pcm' ? 'For' : 'For'} ${person.displayName}', style: const TextStyle(color: K.muted, fontSize: 15)),
+              ]),
+            ),
+          ),
+          if (v == 'red') ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: K.card, borderRadius: BorderRadius.circular(K.cardRadius), border: Border.all(color: K.red, width: 2)),
+              child: Row(children: [const Icon(Icons.local_pharmacy_outlined, color: K.red), const SizedBox(width: 12), Expanded(child: Text(s.t('callPharmacist'), style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)))]),
+            ),
+          ],
+          SectionTitle(s.t('whyThis')),
+          for (final reason in r.reasons)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: KCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(padding: const EdgeInsets.only(top: 5), child: VerdictDot(reason.severity)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(reason.text[s.lang] ?? reason.text['en'] ?? '', style: const TextStyle(fontSize: 15.5, height: 1.4))),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 12),
+          if (r.explanation != null) ...[
+            PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HowToTakeScreen()))),
+            const SizedBox(height: 10),
+          ],
+          SecondaryButton(s.t('share'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, snapId: r.snapId, verdict: v, name: r.packName)),
+          const SizedBox(height: 10),
+          if (v != 'red') SecondaryButton(s.t('addToCabinet'), icon: Icons.inventory_2_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddToCabinetScreen()))),
+          const SizedBox(height: 16),
+          const Disclaimer(),
+        ]),
+      ),
+    );
+  }
+}
+
+class HowToTakeScreen extends StatelessWidget {
+  final Explanation? explanation;
+  final String? title;
+  const HowToTakeScreen({super.key, this.explanation, this.title});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final ex = explanation ?? s.draft.result!.explanation!;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('howToTake'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          Text(title ?? s.draft.result?.packName ?? '', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 16),
+          VoiceNotePlayer(url: ex.audioUrl, durationMs: ex.durationMs, autoplay: s.autoplayVoice, label: s.t('voiceNote')),
+          SectionTitle(s.t('transcript')),
+          KCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(ex.text, style: const TextStyle(fontSize: 17, height: 1.5)),
+              if (ex.generated) ...[
+                const SizedBox(height: 10),
+                Text(s.t('aiNote'), style: const TextStyle(color: K.muted, fontSize: 13)),
+                Align(alignment: Alignment.centerLeft, child: ReportThisButton(kind: 'explanation', refId: ex.productId?.toString(), text: ex.text)),
+              ],
+            ]),
+          ),
+          if (ex.quotes.isNotEmpty) ...[
+            SectionTitle(s.t('leafletQuotes')),
+            for (final q in ex.quotes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: const BoxDecoration(color: K.card, border: Border(left: BorderSide(color: K.green, width: 4))),
+                  child: Text('“$q”', style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic, height: 1.45)),
+                ),
+              ),
+            Text(s.t('leafletQuotesNote'), style: const TextStyle(color: K.muted, fontSize: 13.5)),
+          ],
+          const SizedBox(height: 16),
+          const Disclaimer(compact: true),
+        ]),
+      ),
+    );
+  }
+}
+
+class AddToCabinetScreen extends StatefulWidget {
+  const AddToCabinetScreen({super.key});
+  @override
+  State<AddToCabinetScreen> createState() => _AddToCabinetScreenState();
+}
+
+class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
+  late List<String> _times;
+  late bool _checkin;
+  bool _expiry = true;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final r = appOf(context, listen: false).draft.result!;
+    _times = [...r.scheduleTimes];
+    _checkin = r.courseType != null;
+  }
+
+  Future<void> _addTime() async {
+    final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 8, minute: 0));
+    if (t != null) setState(() => _times = ({..._times, '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}'}.toList()..sort()));
+  }
+
+  Future<void> _save() async {
+    final s = appOf(context, listen: false);
+    if (!s.signedIn || (s.draft.personId != null && !s.hasConsent)) {
+      final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)));
+      if (ok != true) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await s.saveDraftToCabinet(times: _times, checkin: _checkin, expiryReminder: _expiry);
+      if (mounted) Navigator.of(context).popUntil((x) => x.isFirst);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final r = s.draft.result!;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('addToCabinet'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          KCard(
+            child: Row(children: [
+              VerdictDot(r.verdict, size: 14),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.packName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                if (r.expiry != null) Text('${s.t('expiry')}: ${fmtMonth(r.expiry)}', style: const TextStyle(color: K.muted)),
+              ])),
+            ]),
+          ),
+          SectionTitle(s.t('reminderTimes')),
+          if (r.scheduleSource != null) ...[
+            Text('${s.t('fromLabel')}: “${r.scheduleSource}”', style: const TextStyle(color: K.muted, fontSize: 14, fontStyle: FontStyle.italic)),
+            const SizedBox(height: 10),
+          ],
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final t in _times)
+              InputChip(
+                label: Text(t, style: const TextStyle(fontSize: 16)),
+                onDeleted: () => setState(() => _times.remove(t)),
+                deleteButtonTooltipMessage: 'Remove $t',
+                avatar: const Icon(Icons.alarm, size: 18, color: K.green),
+              ),
+            ActionChip(label: const Text('+'), tooltip: 'Add a time', onPressed: _addTime),
+          ]),
+          const SizedBox(height: 16),
+          if (r.courseType != null)
+            KCard(
+              padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+              child: SwitchListTile(contentPadding: EdgeInsets.zero, value: _checkin, onChanged: (v) => setState(() => _checkin = v), title: Text(s.t('day3'), style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(s.t('day3Body'))),
+            ),
+          const SizedBox(height: 10),
+          KCard(
+            padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+            child: SwitchListTile(contentPadding: EdgeInsets.zero, value: _expiry, onChanged: (v) => setState(() => _expiry = v), title: Text(s.t('expiryReminder'), style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(s.t('expiryReminderBody'))),
+          ),
+          const SizedBox(height: 22),
+          PrimaryButton(s.t('save'), busy: _busy, onPressed: _save),
+        ]),
+      ),
+    );
+  }
+}

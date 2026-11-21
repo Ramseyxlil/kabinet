@@ -1,0 +1,324 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../api/models.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+
+const kConditions = ['Diabetes', 'High blood pressure', 'Asthma', 'Sickle cell', 'Epilepsy', 'Kidney disease', 'Liver disease', 'Heart disease', 'HIV', 'Ulcer'];
+const kAllergySuggestions = ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Ibuprofen', 'Paracetamol'];
+
+class AddPersonScreen extends StatefulWidget {
+  final void Function(Person) onSaved;
+  final Person? editing;
+  const AddPersonScreen({super.key, required this.onSaved, this.editing});
+  @override
+  State<AddPersonScreen> createState() => _AddPersonScreenState();
+}
+
+class _AddPersonScreenState extends State<AddPersonScreen> {
+  late final _name = TextEditingController(text: widget.editing?.displayName ?? '');
+  late final _weight = TextEditingController(text: widget.editing?.health.weightKg?.toStringAsFixed(0) ?? '');
+  late String? _age = widget.editing?.health.ageBand;
+  late String? _sex = widget.editing?.health.sex;
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('addPerson'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: s.t('displayName'))),
+          SectionTitle(s.t('ageBand')),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final b in ageBands) ChoiceChip(label: Text(ageLabel(b, s.lang)), selected: _age == b, onSelected: (_) => setState(() => _age = b))]),
+          SectionTitle(s.t('sex')),
+          Wrap(spacing: 8, children: [
+            ChoiceChip(label: Text(s.t('female')), selected: _sex == 'female', onSelected: (_) => setState(() => _sex = 'female')),
+            ChoiceChip(label: Text(s.t('male')), selected: _sex == 'male', onSelected: (_) => setState(() => _sex = 'male')),
+          ]),
+          const SizedBox(height: 20),
+          TextField(controller: _weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('weight'))),
+          const SizedBox(height: 24),
+          PrimaryButton(s.t('continue'), busy: _busy, onPressed: _name.text.trim().isEmpty && widget.editing == null
+              ? () => setState(() {})
+              : () async {
+                  if (_name.text.trim().isEmpty) return;
+                  setState(() => _busy = true);
+                  try {
+                    final h = (widget.editing?.health ?? Health())
+                      ..ageBand = _age
+                      ..sex = _sex
+                      ..weightKg = double.tryParse(_weight.text.trim());
+                    final p = widget.editing == null ? await s.addPerson(_name.text.trim(), h) : await s.updatePerson(widget.editing!.id, name: _name.text.trim(), health: h);
+                    if (!context.mounted) return;
+                    final done = await Navigator.of(context).push<Person>(MaterialPageRoute(builder: (_) => HealthDetailsScreen(personId: p.id)));
+                    widget.onSaved(done ?? p);
+                  } catch (_) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                }),
+        ]),
+      ),
+    );
+  }
+}
+
+class HealthDetailsScreen extends StatefulWidget {
+  final String personId;
+  const HealthDetailsScreen({super.key, required this.personId});
+  @override
+  State<HealthDetailsScreen> createState() => _HealthDetailsScreenState();
+}
+
+class _HealthDetailsScreenState extends State<HealthDetailsScreen> {
+  late Health _h;
+  final _allergy = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = appOf(context, listen: false).person(widget.personId);
+    final h = p?.health ?? Health();
+    _h = Health(ageBand: h.ageBand, sex: h.sex, weightKg: h.weightKg, pregnant: h.pregnant, breastfeeding: h.breastfeeding, allergies: [...h.allergies], conditions: [...h.conditions]);
+  }
+
+  void _addAllergy(String a) {
+    final v = a.trim();
+    if (v.isEmpty || _h.allergies.contains(v)) return;
+    setState(() => _h.allergies.add(v));
+    _allergy.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final p = s.person(widget.personId);
+    final canBePregnant = _h.sex != 'male' && ['12-17', '18-64'].contains(_h.ageBand);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('healthDetails'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          if (p != null) Text(p.displayName, style: Theme.of(context).textTheme.headlineMedium),
+          SectionTitle(s.t('conditions')),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in kConditions)
+              FilterChip(label: Text(c), selected: _h.conditions.contains(c), onSelected: (v) => setState(() => v ? _h.conditions.add(c) : _h.conditions.remove(c))),
+          ]),
+          SectionTitle(s.t('allergies')),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final a in _h.allergies) InputChip(label: Text(a), selected: true, onDeleted: () => setState(() => _h.allergies.remove(a)), deleteButtonTooltipMessage: 'Remove $a'),
+            for (final a in kAllergySuggestions.where((x) => !_h.allergies.contains(x))) ActionChip(label: Text('+ $a'), onPressed: () => _addAllergy(a)),
+          ]),
+          const SizedBox(height: 10),
+          TextField(controller: _allergy, decoration: InputDecoration(labelText: s.t('addAllergy'), suffixIcon: IconButton(tooltip: s.t('addAllergy'), icon: const Icon(Icons.add), onPressed: () => _addAllergy(_allergy.text))), onSubmitted: _addAllergy),
+          if (canBePregnant) ...[
+            const SizedBox(height: 12),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(s.t('pregnant')), value: _h.pregnant, onChanged: (v) => setState(() => _h.pregnant = v)),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(s.t('breastfeeding')), value: _h.breastfeeding, onChanged: (v) => setState(() => _h.breastfeeding = v)),
+          ],
+          const SizedBox(height: 12),
+          KCard(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SnapDocumentScreen(personId: widget.personId))),
+            child: Row(children: [
+              const Icon(Icons.document_scanner_outlined, color: K.green),
+              const SizedBox(width: 12),
+              Expanded(child: Text(s.t('snapPrescription'), style: const TextStyle(fontWeight: FontWeight.w700, color: K.green))),
+              const Icon(Icons.chevron_right, color: K.muted),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          PrimaryButton(s.t('save'), busy: _busy, onPressed: () async {
+            setState(() => _busy = true);
+            try {
+              final updated = await s.updatePerson(widget.personId, health: _h);
+              if (context.mounted) Navigator.of(context).pop(updated);
+            } catch (_) {
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+            } finally {
+              if (mounted) setState(() => _busy = false);
+            }
+          }),
+        ]),
+      ),
+    );
+  }
+}
+
+class SnapDocumentScreen extends StatefulWidget {
+  final String personId;
+  const SnapDocumentScreen({super.key, required this.personId});
+  @override
+  State<SnapDocumentScreen> createState() => _SnapDocumentScreenState();
+}
+
+class _SnapDocumentScreenState extends State<SnapDocumentScreen> {
+  final List<Uint8List> _pages = [];
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _pick(ImageSource src) async {
+    final f = await ImagePicker().pickImage(source: src, maxWidth: 2000, imageQuality: 85);
+    if (f != null) {
+      final b = await f.readAsBytes();
+      setState(() => _pages.add(b));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('snapPrescription'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          Text(s.t('snapPrescriptionBody'), style: const TextStyle(fontSize: 16, color: K.muted)),
+          const SizedBox(height: 16),
+          Container(
+            height: 220,
+            decoration: BoxDecoration(color: K.card, borderRadius: BorderRadius.circular(K.cardRadius), border: Border.all(color: K.line, width: 2)),
+            child: _pages.isEmpty
+                ? const Center(child: Icon(Icons.description_outlined, size: 72, color: K.line, semanticLabel: 'No pages yet'))
+                : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(10), children: [for (final p in _pages) Padding(padding: const EdgeInsets.only(right: 10), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(p, height: 200, semanticLabel: 'Document page')))]),
+          ),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: SecondaryButton(s.t('takePhoto'), icon: Icons.photo_camera_outlined, onPressed: _pages.length >= 3 ? null : () => _pick(ImageSource.camera))),
+            const SizedBox(width: 10),
+            Expanded(child: SecondaryButton(s.t('fromGallery'), icon: Icons.photo_library_outlined, onPressed: _pages.length >= 3 ? null : () => _pick(ImageSource.gallery))),
+          ]),
+          if (_error != null) ...[const SizedBox(height: 12), ErrorBanner(_error!)],
+          const SizedBox(height: 20),
+          PrimaryButton(s.t('continue'), busy: _busy, onPressed: _pages.isEmpty
+              ? null
+              : () async {
+                  setState(() {
+                    _busy = true;
+                    _error = null;
+                  });
+                  try {
+                    final items = await s.api.document(_pages, personId: widget.personId);
+                    if (context.mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ReviewExtractedScreen(personId: widget.personId, items: items)));
+                  } on ApiException catch (e) {
+                    setState(() => _error = e.offline ? s.t('offline') : e.message);
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                }),
+        ]),
+      ),
+    );
+  }
+}
+
+class ReviewExtractedScreen extends StatefulWidget {
+  final String personId;
+  final DocItems items;
+  const ReviewExtractedScreen({super.key, required this.personId, required this.items});
+  @override
+  State<ReviewExtractedScreen> createState() => _ReviewExtractedScreenState();
+}
+
+class _ReviewExtractedScreenState extends State<ReviewExtractedScreen> {
+  final Set<String> _c = {};
+  final Set<String> _a = {};
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    Widget tick(String label, Set<String> set) => CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: set.contains(label),
+          activeColor: K.green,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(label),
+          onChanged: (v) => setState(() => v == true ? set.add(label) : set.remove(label)),
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('reviewItems'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          Text(s.t('snapPrescriptionBody'), style: const TextStyle(color: K.muted)),
+          if (widget.items.conditions.isNotEmpty) ...[SectionTitle(s.t('conditions')), for (final c in widget.items.conditions) tick(c, _c)],
+          if (widget.items.allergies.isNotEmpty) ...[SectionTitle(s.t('allergies')), for (final a in widget.items.allergies) tick(a, _a)],
+          if (widget.items.medicines.isNotEmpty) ...[
+            SectionTitle(s.t('medicines')),
+            for (final m in widget.items.medicines) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $m')),
+            const SizedBox(height: 6),
+            Text(s.lang == 'pcm' ? 'To add medicine to your cabinet, snap the pack.' : 'To add a medicine to your cabinet, snap its pack.', style: const TextStyle(color: K.muted, fontSize: 14)),
+          ],
+          Align(alignment: Alignment.centerLeft, child: ReportThisButton(kind: 'document', refId: widget.items.documentId, text: [...widget.items.conditions, ...widget.items.allergies, ...widget.items.medicines].join('\n'))),
+          const SizedBox(height: 16),
+          PrimaryButton(s.t('saveTicked'), busy: _busy, onPressed: () async {
+            setState(() => _busy = true);
+            try {
+              await s.api.saveDocument(widget.items.documentId, personId: widget.personId, conditions: _c.toList(), allergies: _a.toList());
+              await s.refreshCabinet();
+              if (context.mounted) Navigator.of(context).pop();
+            } catch (_) {
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+            } finally {
+              if (mounted) setState(() => _busy = false);
+            }
+          }),
+        ]),
+      ),
+    );
+  }
+}
+
+class PersonProfileScreen extends StatelessWidget {
+  final String personId;
+  const PersonProfileScreen({super.key, required this.personId});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final p = s.person(personId);
+    if (p == null) return Scaffold(appBar: AppBar(), body: const SizedBox());
+    final packs = s.packs.where((k) => k.personId == p.id).toList();
+    final h = p.health;
+    return Scaffold(
+      appBar: AppBar(actions: [IconButton(tooltip: s.t('healthDetails'), icon: const Icon(Icons.edit_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HealthDetailsScreen(personId: p.id))))]),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          Row(children: [
+            Avatar(p.displayName, size: 64),
+            const SizedBox(width: 16),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.displayName, style: Theme.of(context).textTheme.headlineMedium),
+              Text([ageLabel(h.ageBand, s.lang), if (h.sex != null) s.t(h.sex!), if (h.weightKg != null) '${h.weightKg!.toStringAsFixed(0)} kg'].join(' · '), style: const TextStyle(color: K.muted)),
+            ])),
+          ]),
+          const SizedBox(height: 16),
+          KCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              InfoRow(s.t('allergies'), h.allergies.isEmpty ? '-' : h.allergies.join(', ')),
+              InfoRow(s.t('conditions'), h.conditions.isEmpty ? '-' : h.conditions.join(', ')),
+              if (h.pregnant) InfoRow(s.t('pregnant'), s.t('yes')),
+              if (h.breastfeeding) InfoRow(s.t('breastfeeding'), s.t('yes')),
+            ]),
+          ),
+          SectionTitle(s.t('medicines')),
+          if (packs.isEmpty) Text(s.t('emptyCabinet'), style: const TextStyle(color: K.muted)),
+          for (final k in packs)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: KCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [VerdictDot(k.verdict), const SizedBox(width: 12), Expanded(child: Text(k.name, style: const TextStyle(fontWeight: FontWeight.w600))), Text(k.status == 'active' ? (k.times.isEmpty ? '' : k.times.join(', ')) : k.status, style: const TextStyle(color: K.muted))]),
+              ),
+            ),
+          SectionTitle(s.t('history')),
+          for (final k in packs) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${fmtDate(k.addedAt)}: ${s.lang == 'pcm' ? 'Add' : 'Added'} ${k.name}', style: const TextStyle(color: K.muted))),
+        ]),
+      ),
+    );
+  }
+}

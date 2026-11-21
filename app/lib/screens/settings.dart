@@ -1,0 +1,131 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'account.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final base = s.links['privacy']?.replaceAll('/privacy', '') ?? 'https://<web-app-host>';
+    Widget tile(IconData icon, String title, {String? subtitle, VoidCallback? onTap, Widget? trailing, Color? color}) => ListTile(
+          minTileHeight: 56,
+          leading: Icon(icon, color: color ?? K.ink),
+          title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: color ?? K.ink)),
+          subtitle: subtitle == null ? null : Text(subtitle),
+          trailing: trailing ?? (onTap == null ? null : const Icon(Icons.chevron_right)),
+          onTap: onTap,
+        );
+    Widget group(List<Widget> children) => Padding(padding: const EdgeInsets.only(bottom: 14), child: KCard(padding: EdgeInsets.zero, child: Column(children: children)));
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('settings'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          SectionTitle(s.t('language')),
+          group([
+            for (final (code, name, active) in [('en', 'English', true), ('pcm', 'Pidgin', true), ('yo', 'Yorùbá', false), ('ha', 'Hausa', false), ('ig', 'Igbo', false)])
+              ListTile(
+                minTileHeight: 52,
+                title: Text(name, style: TextStyle(color: active ? K.ink : K.muted, fontWeight: FontWeight.w600)),
+                trailing: active ? Icon(s.lang == code ? Icons.radio_button_checked : Icons.radio_button_off, color: K.green) : Text(s.t('soon'), style: const TextStyle(color: K.muted)),
+                enabled: active,
+                onTap: active ? () => s.setLang(code) : null,
+              ),
+          ]),
+          SectionTitle(s.t('voice')),
+          group([SwitchListTile(title: Text(s.t('autoplay')), value: s.autoplayVoice, onChanged: s.setAutoplay)]),
+          SectionTitle(s.t('notifications')),
+          group([SwitchListTile(title: Text(s.t('reminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications)]),
+          SectionTitle(s.t('consentStore')),
+          group([
+            tile(Icons.shield_outlined, s.t('consentStore'), subtitle: s.hasConsent ? (s.lang == 'pcm' ? 'You don gree for health details' : 'Health details consent given') : (s.lang == 'pcm' ? 'You never gree' : 'Not given'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConsentDetailScreen()))),
+            if (s.signedIn) tile(Icons.download_outlined, s.t('exportData'), onTap: () => _export(context)),
+            if (s.signedIn) tile(Icons.delete_forever_outlined, s.t('deleteAll'), color: K.red, onTap: () => _delete(context)),
+          ]),
+          group([
+            tile(Icons.privacy_tip_outlined, s.t('privacyPolicy'), onTap: () => launchUrl(Uri.parse('$base/privacy'))),
+            tile(Icons.description_outlined, s.t('terms'), onTap: () => launchUrl(Uri.parse('$base/terms'))),
+          ]),
+          group([
+            if (s.signedIn) tile(Icons.logout, s.t('signOut'), subtitle: s.memberIdentity, onTap: () => s.signOut()) else tile(Icons.login, s.t('signIn'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)))),
+          ]),
+          const Disclaimer(compact: true),
+          const SizedBox(height: 12),
+          Center(child: Text('${s.t('version')} 1.0.0', style: const TextStyle(color: K.muted))),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _export(BuildContext context) async {
+    final s = appOf(context, listen: false);
+    try {
+      final data = await s.api.exportData();
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/kabinet-export.json');
+      await f.writeAsString(s.exportJson(data));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], subject: 'Kabinet data export'));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+    }
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final s = appOf(context, listen: false);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.t('deleteAll')),
+        content: Text(s.t('deleteConfirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: K.red, minimumSize: const Size(88, 44)), onPressed: () => Navigator.pop(c, true), child: Text(s.t('delete'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await s.deleteEverything();
+      if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+    }
+  }
+}
+
+class ConsentDetailScreen extends StatelessWidget {
+  const ConsentDetailScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final pcm = s.lang == 'pcm';
+    final items = pcm
+        ? ['Your email (we lock am)', 'The people you add and their health details (we lock am with separate key)', 'Medicine packs, reminders and check history', 'Pack photos (we delete am after 90 days)', 'Simple usage events, only for our own server']
+        : ['Your email (encrypted)', 'People you add and their health details (encrypted with a separate key)', 'Medicine packs, reminders and check history', 'Pack photos (deleted after 90 days)', 'Simple usage events, sent only to our own server'];
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('consentStore'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          KCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final i in items) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.check, color: K.green, size: 20), const SizedBox(width: 10), Expanded(child: Text(i))]))])),
+          const SizedBox(height: 20),
+          if (s.signedIn && s.hasConsent)
+            SecondaryButton(s.t('withdraw'), onPressed: () async {
+              await s.setConsent(false);
+              if (context.mounted) Navigator.of(context).pop();
+            })
+          else if (s.signedIn)
+            PrimaryButton(s.t('iAgree'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConsentScreen(onDone: (_) => Navigator.of(context).pop())))),
+        ]),
+      ),
+    );
+  }
+}

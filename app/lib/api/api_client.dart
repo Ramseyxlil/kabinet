@@ -1,0 +1,245 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
+import '../services/store.dart';
+import 'models.dart';
+
+const kApiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://<web-app-host>');
+
+/// Everything the app asks of the backend. Tests use a fake implementation.
+abstract class Api {
+  Future<Json> config();
+  Future<({String snapId, PackFields fields})> snap(Uint8List front, Uint8List? side, {String? personId});
+  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang});
+  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang});
+  Future<Explanation> explain(int productId, String lang);
+  Future<void> otpStart(String channel, String identity, String lang);
+  Future<Json> otpVerify(String channel, String identity, String code, String lang);
+  Future<void> logout();
+  Future<void> consent(bool granted);
+  Future<List<Person>> persons();
+  Future<Person> addPerson(String name, Health health);
+  Future<Person> updatePerson(String id, {String? name, Health? health});
+  Future<Json> personDetail(String id);
+  Future<void> deletePerson(String id);
+  Future<Pack> addPack({required String snapId, String? personId, List<String>? times, String? sourceText, required bool checkin, required bool expiryReminder});
+  Future<({List<Pack> packs, List<Person> persons, int unseen})> cabinet();
+  Future<Pack> updatePack(String id, Json patch);
+  Future<List<AlertMatch>> myAlerts({DateTime? since});
+  Future<void> markAlertsSeen(List<String> ids);
+  Future<List<AlertInfo>> recentAlerts();
+  Future<AlertInfo> alert(String id);
+  Future<Json> checkin(String packId, String answer);
+  Future<void> events(List<Json> events);
+  Future<void> reportOutput({required String kind, String? refId, required String lang, required String text, String? reason});
+  Future<Json> nafdacDraft({String? packId, String? alertId, required String text});
+  Future<DocItems> document(List<Uint8List> photos, {String? personId});
+  Future<Person> saveDocument(String id, {required String personId, required List<String> conditions, required List<String> allergies});
+  Future<Uint8List> shareCard({String? packId, String? snapId});
+  Future<Json> exportData();
+  Future<void> deleteAccount();
+}
+
+class HttpApi implements Api {
+  final Store store;
+  final http.Client _http;
+  final String base;
+  HttpApi(this.store, {http.Client? client, this.base = kApiBase}) : _http = client ?? http.Client();
+
+  Future<Map<String, String>> _headers({bool json = true}) async {
+    final h = <String, String>{'X-Device-Id': await store.deviceId(), 'Accept': 'application/json'};
+    if (json) h['Content-Type'] = 'application/json';
+    final t = await store.accessToken();
+    if (t != null) h['Authorization'] = 'Bearer $t';
+    return h;
+  }
+
+  Future<http.Response> _send(Future<http.Response> Function(Map<String, String> h) go, {bool json = true, bool retried = false}) async {
+    http.Response r;
+    try {
+      r = await go(await _headers(json: json)).timeout(const Duration(seconds: 90));
+    } on SocketException {
+      throw const ApiException(0, 'offline', 'offline');
+    } on TimeoutException {
+      throw const ApiException(0, 'offline', 'timeout');
+    } on http.ClientException {
+      throw const ApiException(0, 'offline', 'offline');
+    }
+    if (r.statusCode == 401 && !retried && await _refresh()) return _send(go, json: json, retried: true);
+    if (r.statusCode >= 400) {
+      Json body = {};
+      try {
+        body = jsonDecode(r.body) as Json;
+      } catch (_) {}
+      throw ApiException(r.statusCode, body['code'] as String? ?? 'error', body['message'] as String? ?? 'error');
+    }
+    return r;
+  }
+
+  Future<bool> _refresh() async {
+    final rt = await store.refreshToken();
+    if (rt == null) return false;
+    final r = await _http.post(Uri.parse('$base/api/auth/refresh'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refreshToken': rt}));
+    if (r.statusCode != 200) {
+      await store.clearSession();
+      return false;
+    }
+    final j = jsonDecode(r.body) as Json;
+    await store.saveTokens(j['accessToken'] as String, j['refreshToken'] as String);
+    return true;
+  }
+
+  Uri _u(String path, [Map<String, String>? q]) => Uri.parse('$base$path').replace(queryParameters: q);
+  Future<Json> _get(String path, [Map<String, String>? q]) async => jsonDecode((await _send((h) => _http.get(_u(path, q), headers: h))).body) as Json;
+  Future<Json> _post(String path, [Object? body]) async => jsonDecode((await _send((h) => _http.post(_u(path), headers: h, body: jsonEncode(body ?? {})))).body) as Json;
+  Future<Json> _patch(String path, Object body) async => jsonDecode((await _send((h) => _http.patch(_u(path), headers: h, body: jsonEncode(body)))).body) as Json;
+
+  Future<Json> _multipart(String path, List<(String, Uint8List)> files, Map<String, String> fields) async {
+    final r = await _send((h) async {
+      final req = http.MultipartRequest('POST', _u(path))..headers.addAll(h);
+      fields.forEach((k, v) => req.fields[k] = v);
+      for (final (name, bytes) in files) {
+        req.files.add(http.MultipartFile.fromBytes(name, bytes, filename: '$name.jpg', contentType: http.MediaType('image', _isPng(bytes) ? 'png' : 'jpeg')));
+      }
+      return http.Response.fromStream(await _http.send(req));
+    }, json: false);
+    return jsonDecode(r.body) as Json;
+  }
+
+  static bool _isPng(Uint8List b) => b.length > 4 && b[0] == 0x89 && b[1] == 0x50;
+
+  @override
+  Future<Json> config() => _get('/api/config');
+
+  @override
+  Future<({String snapId, PackFields fields})> snap(Uint8List front, Uint8List? side, {String? personId}) async {
+    final j = await _multipart('/api/snaps', [('front', front), if (side != null) ('side', side)], {if (personId != null) 'personId': personId});
+    return (snapId: j['snapId'] as String, fields: PackFields.fromExtraction(Map<String, dynamic>.from(j['fields'] as Map)));
+  }
+
+  @override
+  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang}) async =>
+      CheckResult.fromJson(await _post('/api/snaps/$snapId/confirm', {'fields': fields.toJson(), 'personId': personId, 'lang': lang}));
+
+  @override
+  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang}) async =>
+      CheckResult.fromJson(await _post('/api/snaps/manual', {'fields': fields.toJson(), 'personId': personId, 'lang': lang}));
+
+  @override
+  Future<Explanation> explain(int productId, String lang) async => Explanation.fromJson(await _post('/api/explain/$productId?lang=$lang'));
+
+  @override
+  Future<void> otpStart(String channel, String identity, String lang) => _post('/api/auth/otp/start', {'channel': channel, 'identity': identity, 'lang': lang});
+
+  @override
+  Future<Json> otpVerify(String channel, String identity, String code, String lang) async {
+    final j = await _post('/api/auth/otp/verify', {'channel': channel, 'identity': identity, 'code': code, 'lang': lang});
+    await store.saveTokens(j['accessToken'] as String, j['refreshToken'] as String);
+    return j;
+  }
+
+  @override
+  Future<void> logout() async {
+    final rt = await store.refreshToken();
+    if (rt != null) await _post('/api/auth/logout', {'refreshToken': rt}).catchError((_) => <String, dynamic>{});
+    await store.clearSession();
+  }
+
+  @override
+  Future<void> consent(bool granted) => _post('/api/consent', {'granted': granted});
+
+  @override
+  Future<List<Person>> persons() async => ((await _get('/api/persons'))['persons'] as List).map((e) => Person.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+
+  @override
+  Future<Person> addPerson(String name, Health health) async => Person.fromJson((await _post('/api/persons', {'displayName': name, 'health': health.toJson()}))['person'] as Json);
+
+  @override
+  Future<Person> updatePerson(String id, {String? name, Health? health}) async =>
+      Person.fromJson((await _patch('/api/persons/$id', {if (name != null) 'displayName': name, if (health != null) 'health': health.toJson()}))['person'] as Json);
+
+  @override
+  Future<Json> personDetail(String id) => _get('/api/persons/$id');
+
+  @override
+  Future<void> deletePerson(String id) => _send((h) => _http.delete(_u('/api/persons/$id'), headers: h));
+
+  @override
+  Future<Pack> addPack({required String snapId, String? personId, List<String>? times, String? sourceText, required bool checkin, required bool expiryReminder}) async {
+    final j = await _post('/api/packs', {
+      'snapId': snapId,
+      'personId': personId,
+      'checkinEnabled': checkin,
+      'expiryReminder': expiryReminder,
+      'schedule': times == null || times.isEmpty ? null : {'times': times, 'sourceText': sourceText},
+    });
+    return Pack.fromJson(j['pack'] as Json);
+  }
+
+  @override
+  Future<({List<Pack> packs, List<Person> persons, int unseen})> cabinet() async {
+    final j = await _get('/api/cabinet');
+    return (
+      packs: (j['packs'] as List).map((e) => Pack.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      persons: (j['persons'] as List).map((e) => Person.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      unseen: j['unseenAlerts'] as int? ?? 0,
+    );
+  }
+
+  @override
+  Future<Pack> updatePack(String id, Json patch) async => Pack.fromJson((await _patch('/api/packs/$id', patch))['pack'] as Json);
+
+  @override
+  Future<List<AlertMatch>> myAlerts({DateTime? since}) async =>
+      ((await _get('/api/alerts/mine', since == null ? null : {'since': since.toUtc().toIso8601String()}))['matches'] as List).map((e) => AlertMatch.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+
+  @override
+  Future<void> markAlertsSeen(List<String> ids) => _post('/api/alerts/mine/seen', {'ids': ids});
+
+  @override
+  Future<List<AlertInfo>> recentAlerts() async => ((await _get('/api/alerts/recent'))['alerts'] as List).map((e) => AlertInfo.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+
+  @override
+  Future<AlertInfo> alert(String id) async => AlertInfo.fromJson((await _get('/api/alerts/$id'))['alert'] as Json);
+
+  @override
+  Future<Json> checkin(String packId, String answer) => _post('/api/checkins', {'packId': packId, 'answer': answer, 'day': 3});
+
+  @override
+  Future<void> events(List<Json> events) => _post('/api/events', {'events': events});
+
+  @override
+  Future<void> reportOutput({required String kind, String? refId, required String lang, required String text, String? reason}) =>
+      _post('/api/output-reports', {'kind': kind, 'refId': refId, 'lang': lang, 'text': text, 'reason': reason});
+
+  @override
+  Future<Json> nafdacDraft({String? packId, String? alertId, required String text}) => _post('/api/nafdac-reports', {'packId': packId, 'alertId': alertId, 'text': text});
+
+  @override
+  Future<DocItems> document(List<Uint8List> photos, {String? personId}) async =>
+      DocItems.fromJson(await _multipart('/api/documents', [for (var i = 0; i < photos.length; i++) ('page$i', photos[i])], {if (personId != null) 'personId': personId}));
+
+  @override
+  Future<Person> saveDocument(String id, {required String personId, required List<String> conditions, required List<String> allergies}) async =>
+      Person.fromJson((await _post('/api/documents/$id/save', {'personId': personId, 'conditions': conditions, 'allergies': allergies}))['person'] as Json);
+
+  @override
+  Future<Uint8List> shareCard({String? packId, String? snapId}) async {
+    final path = packId != null ? '/api/share-card/$packId' : '/api/share-card/snap/$snapId';
+    return (await _send((h) => _http.get(_u(path), headers: h), json: false)).bodyBytes;
+  }
+
+  @override
+  Future<Json> exportData() => _get('/api/account/export');
+
+  @override
+  Future<void> deleteAccount() async {
+    await _post('/api/account/delete');
+    await store.clearSession();
+    await store.clearCache();
+  }
+}
