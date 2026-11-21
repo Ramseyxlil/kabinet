@@ -164,4 +164,15 @@ void main() {
     await tester.pumpWidget(const Directionality(textDirection: TextDirection.ltr, child: Center(child: Logo())));
     expect(find.byType(Logo), findsOneWidget);
   });
+
+  testWidgets('on a 10-inch tablet the screen is a centred 600 dp column; on a phone it is full width', (tester) async {
+    final s = await sampleState();
+    s.clock = () => FakeApi.now;
+    await pumpScreen(tester, s, const HomeShell(initialTab: 1), physical: const Size(1440, 2560), dpr: 1.8);
+    final tablet = tester.getRect(find.byType(Scaffold).last);
+    expect(tablet.width, 600);
+    expect(tablet.left, 100);
+    await pumpScreen(tester, s, const HomeShell(initialTab: 1));
+    expect(tester.getRect(find.byType(Scaffold).last).width, closeTo(411.4, 0.1));
+  });
 }

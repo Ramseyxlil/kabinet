@@ -71,7 +71,9 @@ Medicine reminder, Health information, Pharmacy, Family health, Drug reference
 | --- | --- |
 | App icon, 512 x 512 PNG | `icon-512.png` |
 | Feature graphic, 1024 x 500 | `feature-graphic-1024x500.png` |
-| Phone screenshots, 1080 x 2280 (8) | `phone-screenshots/1-welcome.png` to `8-alert.png` |
+| Phone screenshots, 1080 x 1920, 9:16 (8) | `phone-screenshots/1-welcome.png` to `8-alert.png` |
+| 7-inch tablet screenshots, 1080 x 1920, 9:16 (8) | `tablet-7/1-welcome.png` to `8-alert.png` (screens laid out at 600 x 1067 dp) |
+| 10-inch tablet screenshots, 1440 x 2560, 9:16 (8) | `tablet-10/1-welcome.png` to `8-alert.png` (screens laid out at 800 x 1422 dp) |
 
 Screenshots are rendered from the app's golden tests with sample data (fictional people and a fictional product, "Paramol-K"). The alert screenshot uses the title of a real public NAFDAC alert (Public Alert No. 042/2026).
 

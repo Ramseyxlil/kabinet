@@ -25,3 +25,4 @@ playwright-report/
 app/android/app/google-services.json
 site/.lighthouseci/
 site/.lighthouse/
+app/test/store_renders/

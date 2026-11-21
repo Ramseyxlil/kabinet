@@ -52,6 +52,7 @@ class KabinetApp extends StatelessWidget {
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: kabinetTheme(),
+          builder: (context, child) => TabletFrame(child: child ?? const SizedBox.shrink()),
           home: s.suspended
               ? const SuspendedScreen()
               : s.maintenance
@@ -59,6 +60,30 @@ class KabinetApp extends StatelessWidget {
                   : s.updateRequired
                       ? const ForceUpdateScreen()
                       : home ?? (s.onboarded ? const HomeShell() : const WelcomeScreen()),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps every screen at phone width on tablets: content is at most [maxWidth] dp wide, centred,
+/// with the app background on both sides. Screens also see the narrower width in MediaQuery,
+/// so dialogs, sheets and layouts size themselves to the column, not the whole tablet.
+class TabletFrame extends StatelessWidget {
+  static const double maxWidth = 600;
+  final Widget child;
+  const TabletFrame({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (mq.size.width <= maxWidth) return child;
+    return ColoredBox(
+      color: K.bg,
+      child: Center(
+        child: SizedBox(
+          width: maxWidth,
+          child: MediaQuery(data: mq.copyWith(size: Size(maxWidth, mq.size.height)), child: child),
         ),
       ),
     );

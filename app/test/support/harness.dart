@@ -55,11 +55,11 @@ Future<AppState> sampleState({String lang = 'en', bool signedIn = true, bool con
   return s;
 }
 
-/// Phone screen: 1080 x 1920 pixels at 2.625 density (411 x 731 logical).
-Future<void> pumpScreen(WidgetTester tester, AppState state, Widget screen) async {
+/// Default is a phone screen: 1080 x 1920 pixels at 2.625 density (411 x 731 logical).
+Future<void> pumpScreen(WidgetTester tester, AppState state, Widget screen, {Size physical = const Size(1080, 1920), double dpr = 2.625}) async {
   await loadFonts();
-  tester.view.physicalSize = const Size(1080, 1920);
-  tester.view.devicePixelRatio = 2.625;
+  tester.view.physicalSize = physical;
+  tester.view.devicePixelRatio = dpr;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(KabinetApp(state: state, home: screen));
   await tester.pump();
