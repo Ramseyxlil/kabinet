@@ -54,7 +54,8 @@ def center(n):
 
 
 def labels(n):
-    return [(n.get("text") or ""), (n.get("content-desc") or "")]
+    # Flutter puts a text field's label in the hint attribute; the class lets us find fields by type.
+    return [(n.get("text") or ""), (n.get("content-desc") or ""), (n.get("hint") or ""), (n.get("class") or "")]
 
 
 def find(pattern, root=None):
@@ -200,7 +201,7 @@ def main():
     # Sign in with the reviewer account by adding a family member.
     tap(r"^Family", timeout=30)
     tap(r"^Add a person$", scroll=True)
-    tap(r"EditText|Email address", timeout=30)
+    tap(r"Email address|android\.widget\.EditText", timeout=30)
     type_text("play-reviewer@example.com")
     tap(r"^Send code$")
     wait_for(r"Enter the code", timeout=60)
@@ -210,7 +211,7 @@ def main():
     tap(r"I agree that Kabinet can store", scroll=True)
     tap(r"^I agree$", scroll=True)
     wait_for(r"Age group", timeout=60)
-    n = find(r"Name or nickname")
+    n = find(r"Name or nickname") or find(r"android\.widget\.EditText")
     if n is not None:
         x, y = center(n)
         adb("shell", "input", "tap", str(x), str(y))
