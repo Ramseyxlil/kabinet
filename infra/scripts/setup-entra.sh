@@ -40,7 +40,8 @@ cat > "$body_file" <<JSON
       "adminConsentDescription": "Lets the signed-in admin call the Kabinet admin API.",
       "userConsentDisplayName": "Use the Kabinet admin dashboard",
       "userConsentDescription": "Lets you call the Kabinet admin API."
-    }]
+    }],
+    "preAuthorizedApplications": [{ "appId": "04b07795-8ddb-461a-bbee-02f9e1bf7b46", "delegatedPermissionIds": ["$scope_id"] }]
   },
   "optionalClaims": { "accessToken": [{ "name": "email", "essential": false }] }
 }
@@ -63,7 +64,14 @@ if [ -z "$gh_app" ]; then
 fi
 az ad sp show --id "$gh_app" >/dev/null 2>&1 || az ad sp create --id "$gh_app" >/dev/null
 gh_sp="$(az ad sp show --id "$gh_app" --query id -o tsv)"
-for subject in "repo:$GITHUB_REPO:ref:refs/heads/main" "repo:$GITHUB_REPO:pull_request" "repo:$GITHUB_REPO:environment:production" "repo:$GITHUB_REPO:ref:refs/tags/v1.0.0"; do
+# GitHub may send either "repo:owner/name" or the immutable form "repo:owner@<id>/name@<id>". Register both.
+owner_id="$(gh api "repos/$GITHUB_REPO" --jq .owner.id 2>/dev/null || true)"
+repo_id="$(gh api "repos/$GITHUB_REPO" --jq .id 2>/dev/null || true)"
+prefixes=("repo:$GITHUB_REPO")
+[ -n "$owner_id" ] && [ -n "$repo_id" ] && prefixes+=("repo:${GITHUB_REPO%%/*}@$owner_id/${GITHUB_REPO##*/}@$repo_id")
+subjects=()
+for pfx in "${prefixes[@]}"; do subjects+=("$pfx:ref:refs/heads/main" "$pfx:pull_request" "$pfx:environment:production" "$pfx:ref:refs/tags/v1.0.0"); done
+for subject in "${subjects[@]}"; do
   name="$(echo "$subject" | tr -c 'a-zA-Z0-9-' '-' | cut -c1-120)"
   if ! az ad app federated-credential list --id "$gh_app" --query "[?subject=='$subject'].name" -o tsv | grep -q .; then
     az ad app federated-credential create --id "$gh_app" --parameters "{\"name\":\"$name\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"$subject\",\"audiences\":[\"api://AzureADTokenExchange\"]}" >/dev/null
