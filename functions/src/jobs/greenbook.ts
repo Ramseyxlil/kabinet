@@ -99,9 +99,16 @@ async function detailsAndLeaflets(d: Db, model: ModelClient | null, run: Run<obj
         blobPath = `smpc/${p.id}.pdf`;
         await blobs().put("leaflets", blobPath, r.pdf, "application/pdf").catch(() => (blobPath = null));
       }
-      await d.leafletText.create({
-        data: { productId: p.id, sourceUrl: p.smpcUrl!, blobPath, text: r.text, method: r.method, status: r.status, pages: r.pages, chars: r.text?.length ?? 0, error: r.error ?? null },
-      });
+      try {
+        await d.leafletText.create({
+          data: { productId: p.id, sourceUrl: p.smpcUrl!, blobPath, text: r.text, method: r.method, status: r.status, pages: r.pages, chars: r.text?.length ?? 0, error: r.error ?? null },
+        });
+      } catch (err) {
+        // Another job (nightly sync or hourly backfill) stored this leaflet first.
+        if (!String(err).includes("Unique constraint")) throw err;
+        run.inc("leaflet_overlap");
+        continue;
+      }
       run.inc(`leaflet_${r.status}`);
       if (r.method === "vision") run.inc("leaflet_vision");
     }
