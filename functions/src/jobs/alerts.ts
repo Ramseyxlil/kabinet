@@ -1,5 +1,5 @@
 import type { Db } from "../../../api/src/lib/db.js";
-import { extractAlert, fetchAlertPage, initialStatus, nrnsInText, postToAlert, type AlertExtraction } from "../../../api/src/lib/alerts.js";
+import { extractAlert, fallbackExtraction, fetchAlertPage, initialStatus, nrnsInText, postToAlert, type AlertExtraction } from "../../../api/src/lib/alerts.js";
 import { normalizeBatch, normalizeNrn } from "../../../api/src/lib/nrn.js";
 import type { ModelClient } from "../../../api/src/lib/model.js";
 import { runAlertMatch } from "../../../api/src/lib/match.js";
@@ -50,7 +50,13 @@ export async function alertsPoll(d: Db, model: ModelClient, log: Logger, minutes
           run.inc("seen");
           continue;
         }
-        const { data } = await extractAlert(model, a);
+        let data: AlertExtraction;
+        try {
+          data = (await extractAlert(model, a)).data;
+        } catch (e) {
+          data = fallbackExtraction(String(e));
+          run.inc("extract_failed");
+        }
         const f = reviewFields(data, a.bodyText);
         const st = initialStatus(data);
         await d.alert.create({

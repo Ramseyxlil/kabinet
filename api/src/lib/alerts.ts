@@ -81,7 +81,7 @@ export async function extractAlert(model: ModelClient, a: AlertSource): Promise<
     parts: [{ type: "text", text: `Title: ${a.title}\nPublished: ${a.publishedAt.toISOString().slice(0, 10)}\n\n${a.bodyText.slice(0, 20_000)}` }],
     schemaName: "nafdac_alert",
     schema: ALERT_SCHEMA,
-    maxTokens: 1200,
+    maxTokens: 6000,
   });
   return r;
 }
@@ -95,6 +95,11 @@ export function nrnsInText(text: string): string[] {
     if (n) out.add(n);
   }
   return [...out];
+}
+
+/** Used when extraction fails: keeps the alert for human review with nothing guessed. */
+export function fallbackExtraction(reason: string): AlertExtraction {
+  return { products: [], alertType: "other", isMedicine: true, concernsNigeria: true, reason: `Automatic extraction failed (${reason.slice(0, 120)}). Review by hand.` };
 }
 
 /** Decides the initial status. Nothing is ever auto-approved. */

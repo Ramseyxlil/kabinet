@@ -38,6 +38,11 @@ export async function purgeDeleted(d: Db, log: Logger): Promise<Record<string, n
       await d.deletionRequest.update({ where: { id: r.id }, data: { purgedAt: new Date(), status: "done" } });
       run.inc("requests");
     }
+    // Checks made without an account are kept for 12 months (privacy policy).
+    const yearAgo = new Date(Date.now() - 365 * 86400_000);
+    const oldAnon = await d.snap.findMany({ where: { householdId: null, createdAt: { lt: yearAgo } }, select: { id: true, photoPaths: true }, take: 500 });
+    for (const s of oldAnon) for (const p of pj<string[]>(s.photoPaths, [])) await blobs().remove("pack-photos", p).catch(() => undefined);
+    if (oldAnon.length) run.inc("anonymousSnaps", (await d.snap.deleteMany({ where: { id: { in: oldAnon.map((s) => s.id) } } })).count);
     // Expired OTP challenges are not needed after a day.
     const old = await d.otpChallenge.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86400_000) } } });
     run.inc("otpChallenges", old.count);
