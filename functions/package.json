@@ -6,5 +6,14 @@
   "scripts": {
     "build": "tsc --noEmit && node scripts/build.mjs",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "24",
+    "esbuild": "^0.28.2",
+    "typescript": "5.9",
+    "vitest": "^5.1.1"
   }
 }

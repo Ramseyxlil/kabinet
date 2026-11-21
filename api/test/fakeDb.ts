@@ -39,11 +39,19 @@ function cmp(v: unknown, cond: unknown): boolean {
   return true;
 }
 
+let currentTables: Map<string, Row[]> | undefined;
+
 function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
   for (const [k, cond] of Object.entries(where)) {
     if (k === "OR") {
       if (!(cond as Where[]).some((w) => matches(row, w))) return false;
+      continue;
+    }
+    if (cond && typeof cond === "object" && "is" in (cond as Row) && RELATIONS[k]) {
+      const [table, local, remote] = RELATIONS[k]!;
+      const exists = (currentTables?.get(table) ?? []).some((r) => r[remote] === row[local]);
+      if ((cond as Row).is === null ? exists : !exists) return false;
       continue;
     }
     if (cond && typeof cond === "object" && !(cond instanceof Date) && !Object.keys(cond).some((o) => ["in", "not", "contains", "startsWith", "gt", "gte", "lt", "lte"].includes(o))) {
@@ -78,6 +86,7 @@ function withIncludes(row: Row, include: Record<string, unknown> | undefined, ta
 }
 
 function model(name: string, tables: Map<string, Row[]>) {
+  currentTables = tables;
   const rows = () => {
     if (!tables.has(name)) tables.set(name, []);
     return tables.get(name)!;
@@ -145,10 +154,10 @@ function model(name: string, tables: Map<string, Row[]>) {
 
 export function fakeDb() {
   const tables = new Map<string, Row[]>();
-  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog"];
+  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog"] as const;
   const client: Record<string, unknown> = { tables };
   for (const n of names) client[n] = model(n, tables);
   client.$executeRawUnsafe = async () => 0;
   client.$queryRawUnsafe = async () => [];
-  return client as Record<string, ReturnType<typeof model>> & { tables: Map<string, Row[]> };
+  return client as unknown as { [K in (typeof names)[number]]: ReturnType<typeof model> } & { tables: Map<string, Row[]> };
 }

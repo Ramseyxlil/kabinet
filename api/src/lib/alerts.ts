@@ -89,7 +89,7 @@ export async function extractAlert(model: ModelClient, a: AlertSource): Promise<
 /** NRNs found directly in the alert text. Added to the model's list so none are lost. */
 export function nrnsInText(text: string): string[] {
   const out = new Set<string>();
-  const re = /(?:NAFDAC\s*(?:REG(?:ISTRATION)?\.?\s*)?(?:NO|NUMBER|NRN)\.?\s*:?\s*|NRN\s*:?\s*)([A-Z]{0,2}\d{1,2}\s*[-–/]\s*\d{3,7})/gi;
+  const re = /(?:NAFDAC\s*(?:REG(?:ISTRATION)?\.?\s*)?(?:NO|NUMBER|NRN)\.?\s*:?\s*|NRN\s*:?\s*)([A-Z]{0,2}\d{1,2}(?:\s*[-–/]\s*|\s+)\d{3,7})/gi;
   for (const m of text.matchAll(re)) {
     const n = normalizeNrn(m[1]);
     if (n) out.add(n);
