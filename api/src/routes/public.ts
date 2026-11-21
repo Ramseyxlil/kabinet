@@ -35,6 +35,9 @@ export const NAFDAC_CHANNELS = {
 export async function publicRoutes(app: FastifyInstance) {
   app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));
 
+  /** Public sign-in settings for the admin SPA (not secrets). */
+  app.get("/api/admin-config", async () => ({ tenantId: env.entraTenantId, clientId: env.entraAdminClientId, scope: `api://${env.entraAdminClientId}/admin.access` }));
+
   app.get("/api/config", async () => {
     let paused = false;
     try {

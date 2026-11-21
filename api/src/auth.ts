@@ -63,6 +63,23 @@ export function setAdminVerifier(v: AdminVerifier): void {
   adminVerifier = v;
 }
 
+/**
+ * Email for the admin allow list. External accounts can arrive as "live.com#a@b.com" or as a
+ * guest UPN like "a_b.com#EXT#@tenant.onmicrosoft.com"; both map back to "a@b.com".
+ */
+export function adminEmailFromClaims(p: Record<string, unknown>): string | null {
+  const raw = (p.email ?? p.preferred_username ?? p.upn ?? p.unique_name ?? null) as string | null;
+  if (!raw) return null;
+  let e = raw.toLowerCase().replace(/^live\.com#/, "");
+  const ext = e.match(/^(.+)#ext#@/);
+  if (ext) {
+    const local = ext[1]!;
+    const i = local.lastIndexOf("_");
+    e = i > 0 ? `${local.slice(0, i)}@${local.slice(i + 1)}` : local;
+  }
+  return e;
+}
+
 async function verifyEntra(token: string) {
   jwks ??= createRemoteJWKSet(new URL(`https://login.microsoftonline.com/${env.entraTenantId}/discovery/v2.0/keys`));
   const { payload } = await jwtVerify(token, jwks, {
@@ -71,8 +88,7 @@ async function verifyEntra(token: string) {
   });
   const scopes = String(payload.scp ?? "").split(" ");
   if (!scopes.includes("admin.access")) throw new HttpError(403, "missing_scope");
-  const email = (payload.email ?? payload.preferred_username ?? payload.upn ?? null) as string | null;
-  return { oid: String(payload.oid), email: email ? email.toLowerCase().replace(/^live\.com#/, "") : null, name: (payload.name as string) ?? null };
+  return { oid: String(payload.oid), email: adminEmailFromClaims(payload), name: (payload.name as string) ?? null };
 }
 
 export async function requireAdmin(req: FastifyRequest, _reply: FastifyReply): Promise<void> {
