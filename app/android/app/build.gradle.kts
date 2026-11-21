@@ -16,7 +16,7 @@ plugins {
 
 android {
     namespace = "com.stonfagames.kabinet"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
