@@ -5,6 +5,8 @@ import 'package:kabinet/screens/onboarding.dart';
 import 'package:kabinet/screens/results.dart';
 import 'package:kabinet/screens/settings.dart';
 import 'package:kabinet/screens/snap.dart';
+import 'package:kabinet/screens/tabs.dart';
+import 'dart:ui' show SemanticsFlag;
 import 'package:kabinet/services/notifications.dart';
 import 'package:kabinet/state/app_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +31,17 @@ void main() {
         handle.dispose();
       });
     }
+  });
+
+  testWidgets('primary buttons are their own accessibility node, not merged with nearby text', (tester) async {
+    final s = await sampleState(signedIn: false);
+    s.clock = () => FakeApi.now;
+    final handle = tester.ensureSemantics();
+    await pumpScreen(tester, s, const HomeShell());
+    final node = tester.getSemantics(find.widgetWithText(FilledButton, 'Snap a medicine'));
+    expect(node.label, 'Snap a medicine');
+    expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
+    handle.dispose();
   });
 
   testWidgets('choosing Pidgin on the welcome screen switches the language', (tester) async {

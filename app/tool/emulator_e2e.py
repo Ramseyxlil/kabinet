@@ -150,7 +150,8 @@ def pick_newest_photo():
 
 def snap_from_gallery(photo, person=None):
     push_photo(photo)
-    tap(r"^Snap a medicine$", scroll=True)
+    tap(r"^Snap a medicine$|^Snap\s*
+Tab 3", scroll=True)
     wait_for(r"Snap the front of the pack")
     tap(r"^Choose from gallery$")
     pick_newest_photo()

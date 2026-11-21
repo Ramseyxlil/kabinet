@@ -22,9 +22,12 @@ class PrimaryButton extends StatelessWidget {
         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
         : Row(mainAxisSize: MainAxisSize.min, children: [if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)], Flexible(child: Text(label, textAlign: TextAlign.center))]);
     return Semantics(
+      container: true,
       button: true,
+      enabled: onPressed != null && !busy,
       label: label,
       excludeSemantics: true,
+      onTap: busy ? null : onPressed,
       child: FilledButton(onPressed: busy ? null : onPressed, style: color == null ? null : FilledButton.styleFrom(backgroundColor: color), child: child),
     );
   }
@@ -53,6 +56,7 @@ class KCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = Padding(padding: padding, child: child);
     return Semantics(
+      container: semanticLabel != null || onTap != null,
       label: semanticLabel,
       button: onTap != null,
       child: Material(
