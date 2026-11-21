@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'screens/controls.dart';
 import 'screens/followups.dart';
 import 'screens/onboarding.dart';
 import 'screens/tabs.dart';
@@ -51,7 +52,13 @@ class KabinetApp extends StatelessWidget {
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: kabinetTheme(),
-          home: home ?? (s.onboarded ? const HomeShell() : const WelcomeScreen()),
+          home: s.suspended
+              ? const SuspendedScreen()
+              : s.maintenance
+                  ? const MaintenanceScreen()
+                  : s.updateRequired
+                      ? const ForceUpdateScreen()
+                      : home ?? (s.onboarded ? const HomeShell() : const WelcomeScreen()),
         ),
       ),
     );

@@ -84,7 +84,9 @@ class FakeApi implements Api {
         },
         'nafdac': {'web': 'https://nafdac.medsafety.io/', 'email': 'sf.alert@nafdac.gov.ng', 'phone': '0800-162-3322'},
         'links': {'privacy': 'https://<web-app-host>/privacy'},
+        if (controls != null) 'controls': controls,
       };
+  Json? controls;
 
   @override
   Future<({String snapId, PackFields fields})> snap(Uint8List front, Uint8List? side, {String? personId}) async {
@@ -170,4 +172,25 @@ class FakeApi implements Api {
   Future<Json> exportData() async => {};
   @override
   Future<void> deleteAccount() async => calls.add('delete');
+  @override
+  Future<void> registerDevice({required String token, required String installationId, required String appVersion}) async => calls.add('registerDevice');
+  @override
+  Future<({List<InboxItem> items, int unread})> inbox() async => (items: inboxItems, unread: inboxItems.where((i) => !i.read).length);
+  @override
+  Future<void> markInboxRead(List<String> ids) async => calls.add('markInboxRead');
+  @override
+  Future<NotifyPrefs> notifyPrefs() async => prefs;
+  @override
+  Future<NotifyPrefs> setNotifyPrefs(NotifyPrefs p, {String? phone}) async {
+    calls.add('setNotifyPrefs');
+    return prefs = NotifyPrefs(push: p.push, sms: p.sms, email: p.email, hasPhone: p.hasPhone || phone != null);
+  }
+
+  @override
+  Future<void> requestExport() async => calls.add('requestExport');
+
+  NotifyPrefs prefs = NotifyPrefs(sms: false);
+  List<InboxItem> inboxItems = [
+    InboxItem(id: 'n-1', type: 'alert_match', priority: 'critical', title: {'en': 'NAFDAC alert: stop using a medicine', 'pcm': 'NAFDAC alert: stop to use one medicine'}, body: {'en': "Grandpa Musa's Artemether/Lumefantrine 80/480 is on a NAFDAC alert.", 'pcm': 'Grandpa Musa Artemether/Lumefantrine 80/480 dey NAFDAC alert.'}, createdAt: now),
+  ];
 }

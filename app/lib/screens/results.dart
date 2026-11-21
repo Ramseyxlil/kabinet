@@ -81,12 +81,14 @@ class VerdictScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          if (r.explanation != null) ...[
+          if (r.explanation != null && s.featureOn('explanations')) ...[
             PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HowToTakeScreen()))),
             const SizedBox(height: 10),
           ],
-          SecondaryButton(s.t('share'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, snapId: r.snapId, verdict: v, name: r.packName)),
-          const SizedBox(height: 10),
+          if (s.featureOn('sharing')) ...[
+            SecondaryButton(s.t('share'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, snapId: r.snapId, verdict: v, name: r.packName)),
+            const SizedBox(height: 10),
+          ],
           if (v != 'red') SecondaryButton(s.t('addToCabinet'), icon: Icons.inventory_2_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddToCabinetScreen()))),
           const SizedBox(height: 16),
           const Disclaimer(),

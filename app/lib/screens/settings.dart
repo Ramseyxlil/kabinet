@@ -9,8 +9,18 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => appOf(context, listen: false).loadNotifyPrefs());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +54,15 @@ class SettingsScreen extends StatelessWidget {
           SectionTitle(s.t('voice')),
           group([SwitchListTile(title: Text(s.t('autoplay')), value: s.autoplayVoice, onChanged: s.setAutoplay)]),
           SectionTitle(s.t('notifications')),
-          group([SwitchListTile(title: Text(s.t('reminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications)]),
+          group([
+            SwitchListTile(title: Text(s.t('localReminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications),
+            if (s.signedIn) ...[
+              SwitchListTile(title: Text(s.t('channelPush')), value: s.notifyPrefs.push, onChanged: (v) => s.saveNotifyPrefs(s.notifyPrefs..push = v)),
+              SwitchListTile(title: Text(s.t('channelSms')), subtitle: Text(s.featureOn('notify_sms') ? s.t('smsNotYet') : s.featureMessage('notify_sms')), value: s.notifyPrefs.sms, onChanged: (v) => _toggleSms(context, v)),
+              SwitchListTile(title: Text(s.t('channelEmail')), value: s.notifyPrefs.email, onChanged: (v) => s.saveNotifyPrefs(s.notifyPrefs..email = v)),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(s.t('channelsNote'), style: const TextStyle(color: K.muted, fontSize: 13.5))),
+            ],
+          ]),
           SectionTitle(s.t('consentStore')),
           group([
             tile(Icons.shield_outlined, s.t('consentStore'), subtitle: s.hasConsent ? (s.lang == 'pcm' ? 'You don gree for health details' : 'Health details consent given') : (s.lang == 'pcm' ? 'You never gree' : 'Not given'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConsentDetailScreen()))),
@@ -60,10 +78,33 @@ class SettingsScreen extends StatelessWidget {
           ]),
           const Disclaimer(compact: true),
           const SizedBox(height: 12),
-          Center(child: Text('${s.t('version')} 1.0.0', style: const TextStyle(color: K.muted))),
+          Center(child: Text('${s.t('version')} ${s.appVersion}', style: const TextStyle(color: K.muted))),
         ]),
       ),
     );
+  }
+
+  Future<void> _toggleSms(BuildContext context, bool on) async {
+    final s = appOf(context, listen: false);
+    String? phone;
+    if (on && !s.notifyPrefs.hasPhone) {
+      final c = TextEditingController();
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(s.t('phoneForSms')),
+          content: TextField(controller: c, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s.t('phone'))),
+          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(88, 44)), onPressed: () => Navigator.pop(d, true), child: Text(s.t('save')))],
+        ),
+      );
+      if (ok != true || c.text.trim().isEmpty) return;
+      phone = c.text.trim();
+    }
+    try {
+      await s.saveNotifyPrefs(s.notifyPrefs..sms = on, phone: phone);
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+    }
   }
 
   Future<void> _export(BuildContext context) async {

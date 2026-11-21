@@ -487,6 +487,11 @@ class _CheckingScreenState extends State<CheckingScreen> {
 
 /// Re-exported so other screens can start a snap.
 void startSnap(BuildContext context) {
-  appOf(context, listen: false).newDraft();
+  final s = appOf(context, listen: false);
+  if (!s.featureOn('snaps')) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.featureMessage('snaps'))));
+    return;
+  }
+  s.newDraft();
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SnapCameraScreen(step: SnapStep.front)));
 }

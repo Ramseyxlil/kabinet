@@ -49,6 +49,7 @@ Future<AppState> sampleState({String lang = 'en', bool signedIn = true, bool con
     s.persons = FakeApi.people;
     s.packs = FakeApi.samplePacks;
     s.myAlerts = FakeApi.matches;
+    s.inbox = a.inboxItems;
   }
   s.recentAlerts = FakeApi.recent;
   return s;

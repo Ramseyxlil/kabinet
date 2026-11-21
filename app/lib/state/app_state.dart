@@ -39,7 +39,7 @@ class AppState extends ChangeNotifier {
   DateTime Function() clock = DateTime.now;
 
   final PushService push;
-  final String appVersion;
+  String appVersion;
 
   AppState({required this.api, required this.store, required this.notifier, this.cameraAvailable = true, Future<Directory> Function()? queueDir, PushService? push, this.appVersion = '1.0.2'})
       : queueDir = queueDir ?? getApplicationSupportDirectory,
@@ -63,6 +63,89 @@ class AppState extends ChangeNotifier {
   List<AlertMatch> myAlerts = [];
   List<AlertInfo> recentAlerts = [];
   List<InboxItem> inbox = [];
+  // Operator controls from /api/config.
+  bool maintenance = false;
+  String? maintenanceMessage;
+  DateTime? maintenanceUntil;
+  Map<String, ({bool on, Map<String, String> message})> features = {};
+  String minVersion = '0.0.0';
+  String latestVersion = '0.0.0';
+  ({String level, Map<String, String> text, String? link})? banner;
+  bool suspended = false;
+  bool updateDismissed = false;
+  String? playStoreUrl;
+  Timer? _configTimer;
+
+  bool featureOn(String f) => features[f]?.on ?? true;
+  String featureMessage(String f) => features[f]?.message[lang] ?? features[f]?.message['en'] ?? t('error');
+  bool get updateRequired => compareVersions(appVersion, minVersion) < 0;
+  bool get updateSuggested => !updateRequired && compareVersions(appVersion, latestVersion) < 0;
+  void dismissUpdate() {
+    updateDismissed = true;
+    notifyListeners();
+  }
+
+  /// Checks config every 30 minutes while the app is open (also on open and resume).
+  void startConfigPolling() {
+    _configTimer?.cancel();
+    _configTimer = Timer.periodic(const Duration(minutes: 30), (_) => refreshConfig());
+  }
+
+  @override
+  void dispose() {
+    _configTimer?.cancel();
+    super.dispose();
+  }
+
+  void _applyControls(Map? c) {
+    if (c == null) return;
+    final m = c['maintenance'] as Map? ?? {};
+    maintenance = m['on'] == true;
+    final mm = (m['message'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? {};
+    maintenanceMessage = mm[lang] ?? mm['en'];
+    maintenanceUntil = DateTime.tryParse(m['until'] as String? ?? '')?.toLocal();
+    features = ((c['features'] as Map?) ?? {}).map((k, v) {
+      final f = v as Map;
+      return MapEntry(k.toString(), (on: f['on'] != false, message: ((f['message'] as Map?) ?? {}).map((a, b) => MapEntry(a.toString(), b.toString()))));
+    });
+    minVersion = c['minVersion'] as String? ?? '0.0.0';
+    latestVersion = c['latestVersion'] as String? ?? '0.0.0';
+    final b = c['banner'] as Map?;
+    banner = b == null ? null : (level: b['level'] as String? ?? 'info', text: ((b['text'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString())), link: b['link'] as String?);
+  }
+
+  Future<void> refreshConfig() async {
+    try {
+      final c = await api.config();
+      _applyConfig(c);
+      offline = false;
+    } on ApiException catch (e) {
+      offline = e.offline;
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void _applyConfig(Json c) {
+    checksPaused = c['checksPaused'] == true;
+    familyCareFlag = (c['flags'] as Map?)?['familyCare'] == true;
+    otpChannels = ((c['otpChannels'] as List?) ?? ['email']).map((e) => e.toString()).toList();
+    dangerSigns = ((c['dangerSigns'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), (v as List).map((e) => e.toString()).toList()));
+    nafdac = ((c['nafdac'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
+    links = ((c['links'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
+    playStoreUrl = c['playStoreUrl'] as String?;
+    _applyControls(c['controls'] as Map?);
+  }
+
+  /// Handles answers that change what the whole app shows.
+  void noteApiError(ApiException e) {
+    if (e.code == 'account_suspended') {
+      suspended = true;
+      notifyListeners();
+    } else if (e.code == 'maintenance') {
+      maintenance = true;
+      notifyListeners();
+    }
+  }
   int inboxUnread = 0;
   NotifyPrefs notifyPrefs = NotifyPrefs();
   int queuedSnaps = 0;
@@ -135,13 +218,7 @@ class AppState extends ChangeNotifier {
   /// Pulls config, cabinet and alerts. Failures leave the cached copy in place (offline mode).
   Future<void> refreshAll() async {
     try {
-      final c = await api.config();
-      checksPaused = c['checksPaused'] == true;
-      familyCareFlag = (c['flags'] as Map?)?['familyCare'] == true;
-      otpChannels = ((c['otpChannels'] as List?) ?? ['email']).map((e) => e.toString()).toList();
-      dangerSigns = ((c['dangerSigns'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), (v as List).map((e) => e.toString()).toList()));
-      nafdac = ((c['nafdac'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
-      links = ((c['links'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
+      _applyConfig(await api.config());
       offline = false;
     } on ApiException catch (e) {
       offline = e.offline;
@@ -181,6 +258,7 @@ class AppState extends ChangeNotifier {
       }
       notifyListeners();
     } on ApiException catch (e) {
+      noteApiError(e);
       if (e.status == 401) await _signedOut();
     } catch (_) {}
   }
@@ -427,4 +505,15 @@ class AppState extends ChangeNotifier {
   }
 
   String exportJson(Json data) => const JsonEncoder.withIndent('  ').convert(data);
+}
+
+/// Compares dotted versions: negative if a < b.
+int compareVersions(String a, String b) {
+  final pa = a.split('.').map((x) => int.tryParse(x) ?? 0).toList();
+  final pb = b.split('.').map((x) => int.tryParse(x) ?? 0).toList();
+  for (var i = 0; i < 3; i++) {
+    final d = (i < pa.length ? pa[i] : 0) - (i < pb.length ? pb[i] : 0);
+    if (d != 0) return d;
+  }
+  return 0;
 }

@@ -128,6 +128,8 @@ void main() {
     final s = await sampleState();
     await pumpScreen(tester, s, const SettingsScreen());
     await tester.scrollUntilVisible(find.text('Delete everything'), 300);
+    await tester.ensureVisible(find.text('Delete everything'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete everything'));
     await tester.pumpAndSettle();
     expect(find.textContaining('It cannot be undone'), findsOneWidget);

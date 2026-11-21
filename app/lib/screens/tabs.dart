@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
+import 'controls.dart';
 import 'family_care.dart';
 import 'followups.dart';
 import 'health.dart';
@@ -29,7 +30,7 @@ class HomeShellState extends State<HomeShell> {
     final unseen = s.myAlerts.where((m) => !m.seen).length;
     final pages = [const TodayScreen(), const CabinetScreen(), const SizedBox(), const AlertsScreen(), const FamilyScreen()];
     return Scaffold(
-      body: SafeArea(child: pages[_tab]),
+      body: SafeArea(child: Column(children: [const ControlBanners(), Expanded(child: pages[_tab])])),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => i == 2 ? startSnap(context) : go(i),
@@ -272,7 +273,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => appOf(context, listen: false).markAlertsSeen());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final s = appOf(context, listen: false);
+      s.markAlertsSeen();
+      s.markInboxRead();
+    });
   }
 
   @override
@@ -285,6 +290,27 @@ class _AlertsScreenState extends State<AlertsScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (s.signedIn) ...[
+              SectionTitle(s.t('messages')),
+              if (s.inbox.isEmpty) KCard(child: Text(s.t('noMessages'), style: const TextStyle(color: K.muted))),
+              for (final m in s.inbox.take(10))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: KCard(
+                    color: m.priority == 'critical' && !m.read ? K.redSoft : null,
+                    semanticLabel: '${m.title[s.lang] ?? m.title['en']}. ${m.body[s.lang] ?? m.body['en']}',
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        if (!m.read) Container(width: 8, height: 8, margin: const EdgeInsets.only(right: 8), decoration: const BoxDecoration(color: K.green, shape: BoxShape.circle)),
+                        Expanded(child: Text(m.title[s.lang] ?? m.title['en'] ?? '', style: TextStyle(fontWeight: FontWeight.w800, color: m.priority == 'critical' ? K.red : K.ink))),
+                        Text(fmtDate(m.createdAt), style: const TextStyle(color: K.muted, fontSize: 13)),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text(m.body[s.lang] ?? m.body['en'] ?? ''),
+                    ]),
+                  ),
+                ),
+            ],
             SectionTitle(s.t('inYourHouse')),
             if (s.myAlerts.isEmpty) KCard(child: Row(children: [const Icon(Icons.check_circle_outline, color: K.green), const SizedBox(width: 10), Expanded(child: Text(s.t('noHouseAlerts')))])),
             for (final m in s.myAlerts)

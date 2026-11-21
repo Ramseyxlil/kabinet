@@ -60,6 +60,11 @@ jobs:
           cache: true
       - name: Restore upload keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Write Firebase config for push
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json; else echo "::warning::GOOGLE_SERVICES_JSON is not set; the build has no push"; fi
       - name: Build signed AAB and universal APK
         env:
           KABINET_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
@@ -67,7 +72,7 @@ jobs:
           KABINET_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KABINET_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          # Version name and code come from pubspec.yaml (1.0.0+1). Bump them there for each release.
+          # Version name and code come from pubspec.yaml (for example 1.0.2+3). Bump them there for each release.
           VERSION="${GITHUB_REF_NAME#v}"
           grep -q "^version: $VERSION+" pubspec.yaml || { echo "pubspec version does not match tag $GITHUB_REF_NAME"; exit 1; }
           flutter build appbundle --release

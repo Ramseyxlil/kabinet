@@ -125,7 +125,9 @@ class _HealthDetailsScreenState extends State<HealthDetailsScreen> {
           ],
           const SizedBox(height: 12),
           KCard(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SnapDocumentScreen(personId: widget.personId))),
+            onTap: s.featureOn('documents')
+                ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SnapDocumentScreen(personId: widget.personId)))
+                : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.featureMessage('documents')))),
             child: Row(children: [
               const Icon(Icons.document_scanner_outlined, color: K.green),
               const SizedBox(width: 12),

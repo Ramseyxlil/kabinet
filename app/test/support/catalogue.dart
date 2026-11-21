@@ -1,4 +1,5 @@
 import 'package:kabinet/screens/account.dart';
+import 'package:kabinet/screens/controls.dart';
 import 'package:kabinet/screens/family_care.dart';
 import 'package:kabinet/screens/followups.dart';
 import 'package:kabinet/screens/health.dart';
@@ -70,4 +71,8 @@ final screens = <ScreenCase>[
   ScreenCase('35_caregiver_weekly', () => const CaregiverWeeklyScreen(), 'This week', familyCare: true),
   ScreenCase('36_settings', () => const SettingsScreen(), 'Play voice notes by themselves'),
   ScreenCase('37_consent_detail', () => const ConsentDetailScreen(), 'Withdraw consent'),
+  ScreenCase('38_maintenance', () => const MaintenanceScreen(), 'Kabinet is being updated'),
+  ScreenCase('39_update_required', () => const ForceUpdateScreen(), 'Please update Kabinet'),
+  ScreenCase('40_account_paused', () => const SuspendedScreen(), 'Contact abdulrafiu@izusoft.tech'),
+  ScreenCase('41_banner', () => const HomeShell(), 'Checks may be slow this evening', setup: (s) => s.banner = (level: 'warning', text: {'en': 'Checks may be slow this evening.', 'pcm': 'Check fit slow this evening.'}, link: null)),
 ];
