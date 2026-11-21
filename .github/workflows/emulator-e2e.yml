@@ -1,13 +1,14 @@
 name: emulator-e2e
 # Installs the signed release APK from a GitHub Release on an Android emulator and drives it
-# against the live API: reviewer sign-in, gallery snaps of the fixture packs, a screenshot of each verdict.
+# against the live API: reviewer sign-in, gallery snaps of the fixture packs, a screenshot of each verdict,
+# and a real push to the reviewer's device.
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: Release tag whose APK to test
         required: true
-        default: v1.0.0
+        default: v1.0.2
 
 permissions:
   id-token: write
@@ -38,6 +39,10 @@ jobs:
           code=$(az keyvault secret show --vault-name kv-<web-app> -n reviewer-otp-code --query value -o tsv)
           echo "::add-mask::$code"
           echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
+          key=$(az keyvault secret show --vault-name kv-<web-app> -n functions-key --query value -o tsv)
+          echo "::add-mask::$key"
+          echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
+          echo "FUNC_URL=https://<function-app-host>" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

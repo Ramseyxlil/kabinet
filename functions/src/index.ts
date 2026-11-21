@@ -19,6 +19,7 @@ import { opsTick, uptimeProbe } from "./agents/ops.js";
 import { privacyTick } from "./agents/privacy.js";
 import { sendWeeklyDigest } from "./agents/digest.js";
 import { flushDeferredPushes } from "./agents/deferredPush.js";
+import { sendReviewerTestPush } from "./agents/testPush.js";
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
 const logger = (ctx: InvocationContext) => (msg: string, data?: Record<string, unknown>) => ctx.log(JSON.stringify({ msg, ...data }));
@@ -116,6 +117,7 @@ app.http("agent-trigger", {
       const ids = (body as { ids?: string[] }).ids ?? [];
       return { jsonBody: await triageAlerts(d, ids) };
     }
+    if (body.agent === "test-push") return { jsonBody: await sendReviewerTestPush(d) };
     return { status: 400, jsonBody: { error: "unknown agent" } };
   },
 });

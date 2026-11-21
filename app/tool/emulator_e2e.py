@@ -9,9 +9,11 @@ Usage: python emulator_e2e.py <fixtures dir> <output dir>   (env REVIEWER_CODE)
 """
 import os
 import re
+import json
 import subprocess
 import sys
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 
 PKG = "com.stonfagames.kabinet"
@@ -180,6 +182,33 @@ def snap_from_gallery(photo, person=None):
     return wait_for(r"^(GREEN|AMBER|RED)\b|Registered and in date|We could not confirm this one|Do not take this", timeout=120)
 
 
+def push_test():
+    """Asks the backend to push to the reviewer's devices and waits for it in the notification shade."""
+    url, key = os.environ.get("FUNC_URL"), os.environ.get("FUNC_KEY")
+    if not url or not key:
+        note("push test skipped: FUNC_URL or FUNC_KEY not set")
+        return None
+    req = urllib.request.Request(f"{url}/api/agent-trigger", data=json.dumps({"agent": "test-push"}).encode(),
+                                 headers={"x-functions-key": key, "content-type": "application/json"}, method="POST")
+    t0 = time.time()
+    with urllib.request.urlopen(req, timeout=60) as r:
+        res = json.loads(r.read())
+    note(f"test push requested: {res}")
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    end = t0 + 90
+    while time.time() < end:
+        if find(r"Kabinet test notification|Push works") is not None:
+            secs = round(time.time() - t0, 1)
+            note(f"push arrived on the emulator in {secs}s")
+            screenshot("08-push")
+            adb("shell", "cmd", "statusbar", "collapse")
+            return secs
+        time.sleep(1)
+    screenshot("fail-push")
+    adb("shell", "cmd", "statusbar", "collapse")
+    return None
+
+
 def verdict_of(node):
     text = " ".join(labels(node)).upper()
     return "green" if "GREEN" in text or "REGISTERED AND IN DATE" in text else "red" if "RED" in text or "DO NOT TAKE" in text else "amber"
@@ -251,10 +280,12 @@ def main():
     wait_for(r"already has a medicine with paracetamol", timeout=20, scroll=True)
     screenshot("07-verdict-red-reason")
 
+    results["push_seconds"] = push_test()
+
     note(f"results {results}")
     with open(os.path.join(OUT, "results.txt"), "w") as f:
         f.write("\n".join(log) + "\n" + str(results) + "\n")
-    if results != {"green": "green", "amber": "amber", "red": "red"}:
+    if {k: results[k] for k in ("green", "amber", "red")} != {"green": "green", "amber": "amber", "red": "red"} or results["push_seconds"] is None:
         sys.exit(1)
 
 
