@@ -1,4 +1,4 @@
-import { EmailClient } from "@azure/communication-email";
+import { mail, type Mail } from "./mailer.js";
 import { SmsClient } from "@azure/communication-sms";
 import { azureCredential, getSecret } from "./azure.js";
 import { env } from "./config.js";
@@ -11,22 +11,20 @@ export interface OtpProvider {
   send(to: string, code: string, lang: "en" | "pcm"): Promise<void>;
 }
 
+/** The sign-in code email, sent through the shared mailer like every other email. */
+export function otpEmail(to: string, code: string, lang: "en" | "pcm"): Mail {
+  const subject = lang === "pcm" ? `Your Kabinet code na ${code}` : `Your Kabinet code is ${code}`;
+  const text =
+    lang === "pcm"
+      ? `Your Kabinet sign-in code na ${code}. E go expire after 5 minutes. If no be you ask for am, just ignore this email.`
+      : `Your Kabinet sign-in code is ${code}. It expires in 5 minutes. If you did not ask for it, you can ignore this email.`;
+  return { to, subject, text };
+}
+
 export class AcsEmailOtpProvider implements OtpProvider {
   channel = "email" as const;
-  private client = new EmailClient(env.acsEndpoint, azureCredential());
   async send(to: string, code: string, lang: "en" | "pcm") {
-    const subject = lang === "pcm" ? `Your Kabinet code na ${code}` : `Your Kabinet code is ${code}`;
-    const body =
-      lang === "pcm"
-        ? `Your Kabinet sign-in code na ${code}. E go expire after 5 minutes. If no be you ask for am, just ignore this email.`
-        : `Your Kabinet sign-in code is ${code}. It expires in 5 minutes. If you did not ask for it, you can ignore this email.`;
-    const poller = await this.client.beginSend({
-      senderAddress: env.acsEmailSender,
-      recipients: { to: [{ address: to }] },
-      content: { subject, plainText: body },
-    });
-    const r = await poller.pollUntilDone();
-    if (r.status !== "Succeeded") throw new Error(`email send ${r.status}`);
+    await mail().send(otpEmail(to, code, lang));
   }
 }
 

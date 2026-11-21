@@ -57,7 +57,7 @@ export const privacy = () => `
 <ul>
 <li>Database, photo storage, encryption keys, voice notes and the app server: Azure region <strong>South Africa North</strong> (Johannesburg).</li>
 <li>Azure OpenAI: the service is set up in South Africa North with a "Global" deployment. Microsoft may process a request in another Azure region to answer it. Microsoft does not use this data to train its models.</li>
-<li>Sign-in emails: Azure Communication Services, with data location <strong>Africa</strong>.</li>
+<li>Emails (sign-in codes, alerts and account messages): Azure Communication Services, with data location <strong>Africa</strong>. They come from kabinet@izusoft.tech; replies go to ${SITE.contact}.</li>
 </ul>
 <p>Some of these locations are outside Nigeria. We rely on Microsoft's contractual safeguards for these transfers, as the NDPA allows.</p>
 <p>When you choose to share a card on WhatsApp, or open NAFDAC's reporting page, that information goes to WhatsApp or NAFDAC under their own policies. The share card shows only the product name, the verdict, the expiry date and a link. It never shows a person's name or health details.</p>

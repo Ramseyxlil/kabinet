@@ -15,6 +15,8 @@ export const env = {
   speechResourceId: process.env.SPEECH_RESOURCE_ID ?? "",
   acsEndpoint: process.env.ACS_ENDPOINT ?? "",
   acsEmailSender: process.env.ACS_EMAIL_SENDER ?? "",
+  /** Every email carries this Reply-To, so replies reach the owner rather than the sending address. */
+  emailReplyTo: process.env.EMAIL_REPLY_TO ?? "abdulrafiu@izusoft.tech",
   entraTenantId: process.env.ENTRA_TENANT_ID ?? "",
   entraAdminClientId: process.env.ENTRA_ADMIN_CLIENT_ID ?? "",
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:8080",

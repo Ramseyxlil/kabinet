@@ -109,6 +109,7 @@ module comms 'modules/comms.bicep' = {
   name: 'comms'
   params: {
     suffix: suffix
+    keyVaultName: keyVault.outputs.name
     tags: tags
   }
 }
@@ -143,6 +144,7 @@ module web 'modules/web.bicep' = {
       SPEECH_RESOURCE_ID: ai.outputs.speechId
       ACS_ENDPOINT: comms.outputs.endpoint
       ACS_EMAIL_SENDER: comms.outputs.sender
+      EMAIL_REPLY_TO: ownerEmail
       ENTRA_TENANT_ID: tenant().tenantId
       ENTRA_ADMIN_CLIENT_ID: adminClientId
       PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
@@ -177,6 +179,7 @@ module functions 'modules/functions.bicep' = {
       PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
       ACS_ENDPOINT: comms.outputs.endpoint
       ACS_EMAIL_SENDER: comms.outputs.sender
+      EMAIL_REPLY_TO: ownerEmail
       SPEECH_ENDPOINT: ai.outputs.speechEndpoint
       SPEECH_REGION: location
       SPEECH_RESOURCE_ID: ai.outputs.speechId

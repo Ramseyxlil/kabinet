@@ -10,14 +10,22 @@ export interface Mailer {
   send(m: Mail): Promise<{ id: string }>;
 }
 
+/** The one sending path for every email: sign-in codes, alerts, approvals, digests, privacy and broadcasts. */
+export function emailMessage(m: Mail, sender = env.acsEmailSender, replyTo = env.emailReplyTo) {
+  if (!sender) throw new Error("ACS_EMAIL_SENDER is not set");
+  if (/azurecomm\.net$/i.test(sender)) throw new Error("refusing to send from the Azure managed domain; use the izusoft.tech sender");
+  return {
+    senderAddress: sender,
+    recipients: { to: [{ address: m.to }] },
+    replyTo: [{ address: replyTo }],
+    content: { subject: m.subject, plainText: m.text, ...(m.html ? { html: m.html } : {}) },
+  };
+}
+
 class AcsMailer implements Mailer {
   private client = new EmailClient(env.acsEndpoint, azureCredential());
   async send(m: Mail) {
-    const poller = await this.client.beginSend({
-      senderAddress: env.acsEmailSender,
-      recipients: { to: [{ address: m.to }] },
-      content: { subject: m.subject, plainText: m.text, ...(m.html ? { html: m.html } : {}) },
-    });
+    const poller = await this.client.beginSend(emailMessage(m));
     const r = await poller.pollUntilDone();
     if (r.status !== "Succeeded") throw new Error(`email ${r.status}: ${r.error?.message ?? ""}`);
     return { id: r.id };
