@@ -12,7 +12,7 @@ const S = `stroke="${INK}" stroke-width="6" stroke-linecap="round" stroke-linejo
 const eyes = (lx, ly, rx, ry) =>
   `<g class="blink"><ellipse cx="${lx}" cy="${ly}" rx="5" ry="6.5" fill="${INK}"/><ellipse cx="${rx}" cy="${ry}" rx="5" ry="6.5" fill="${INK}"/></g>`;
 
-export const SYMBOLS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+export const SYMBOLS = `<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
 <defs>
   <mask id="check-mask" maskUnits="userSpaceOnUse" x="80" y="120" width="52" height="46"><rect class="check-wipe" x="82" y="122" width="48" height="42" fill="#fff"/></mask>
   <symbol id="c-pack" viewBox="0 0 200 230">

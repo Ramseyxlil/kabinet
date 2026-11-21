@@ -1,4 +1,5 @@
 // Pre-renders the public site to site/dist. No framework, no trackers, no third-party requests.
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -122,13 +123,24 @@ const pages = [
   { file: "404.html", path: "/404", title: "Not found | Kabinet", description: "Page not found.", body: notFound() },
 ];
 
+// Content Security Policy: every inline <script> and <style> is allowed by its SHA-256 hash, per page.
+// The API reads csp.json and sends each page a policy listing exactly its own hashes.
+const sha = (text) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
+const inlineHashes = (html, tag) => [...html.matchAll(new RegExp(`<${tag}(\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "g"))].filter((m) => !/\ssrc=/.test(m[1] ?? "")).map((m) => sha(m[2]));
+const csp = {};
+
 for (const p of pages) {
   const html = page(p);
+  if (/\sstyle="/.test(html)) throw new Error(`${p.file} has a style attribute; use a class so the policy can forbid inline style attributes`);
+  if (/\son[a-z]+="/.test(html)) throw new Error(`${p.file} has an inline event handler`);
+  csp[p.file] = { script: inlineHashes(html, "script"), style: inlineHashes(html, "style") };
   if (/—/.test(html)) throw new Error(`${p.file} contains an em dash`);
   if (/\[[A-Z][A-Z _]{3,}\]/.test(html)) throw new Error(`${p.file} contains a placeholder`);
   if ((html.match(/<h1[\s>]/g) ?? []).length !== 1) throw new Error(`${p.file} must have exactly one h1`);
   writeFileSync(join(out, p.file), html);
 }
+
+writeFileSync(join(out, "csp.json"), JSON.stringify(csp, null, 1) + "\n");
 
 for (const f of ["site.js", "delete.js", "icon.svg"]) cpSync(join(root, "src", f), join(out, "assets", f));
 for (const w of ["Regular", "SemiBold", "Bold", "ExtraBold"]) cpSync(join(root, "src", "fonts", `PlusJakartaSans-${w}.woff2`), join(out, "assets", "fonts", `PlusJakartaSans-${w}.woff2`));

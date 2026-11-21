@@ -16,6 +16,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+.sprite { position: absolute; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 "Plus Jakarta Sans", "Jakarta Fallback", system-ui, sans-serif; overflow-x: hidden; }
 img, svg { max-width: 100%; }
 a { color: var(--green); text-underline-offset: .2em; }

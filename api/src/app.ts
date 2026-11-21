@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import helmet from "@fastify/helmet";
+import { BASE_DIRECTIVES, loadSitePolicies } from "./lib/sitePolicy.js";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
@@ -34,23 +35,12 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   });
 
   await app.register(helmet, {
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:", "https://*.blob.core.windows.net"],
-        mediaSrc: ["'self'", "https://*.blob.core.windows.net"],
-        connectSrc: ["'self'", "https://login.microsoftonline.com"],
-        frameSrc: ["https://login.microsoftonline.com"],
-        fontSrc: ["'self'"],
-        objectSrc: ["'none'"],
-        frameAncestors: ["'none'"],
-      },
-    },
+    contentSecurityPolicy: { useDefaults: false, directives: BASE_DIRECTIVES },
     crossOriginEmbedderPolicy: false,
   });
-  await app.register(rateLimit, { global: true, max: 120, timeWindow: "1 minute" });
+  // Per-IP limit on the API only. Site pages and their assets are static and cheap, and many Nigerian
+  // mobile users share one IP address, so limiting them would block real visitors.
+  await app.register(rateLimit, { global: true, max: 120, timeWindow: "1 minute", allowList: (req) => !req.url.startsWith("/api/") });
   await app.register(multipart, { limits: { fileSize: fixedLimits.maxPhotoBytes, files: 3, fieldSize: 2000 } });
 
   app.addHook("onRequest", async (req) => readIdentity(req));
@@ -89,6 +79,19 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   const root = opts.staticRoot;
   if (root && existsSync(join(root, "site"))) {
     await app.register(fastifyStatic, { root: join(root, "site"), prefix: "/", index: ["index.html"], wildcard: false, decorateReply: true, maxAge: "1h" });
+    // Site pages get their own stricter policy: inline code is allowed only by the hashes the build computed.
+    const sitePolicies = loadSitePolicies(join(root, "site"));
+    // Chosen by path, not by content type: a 304 revalidation has no content type, and its headers
+    // replace the cached page's, so it must carry the page policy too.
+    app.addHook("onSend", async (req, reply, payload) => {
+      const type = String(reply.getHeader("content-type") ?? "");
+      if (type && !type.startsWith("text/html")) return payload;
+      const path = req.url.split("?")[0]!;
+      if (path.startsWith("/api/") || path.startsWith("/admin") || path.startsWith("/approve")) return payload;
+      const policy = sitePolicies.get(path) ?? (reply.statusCode === 404 ? sitePolicies.get("404.html") : undefined);
+      if (policy) reply.header("Content-Security-Policy", policy);
+      return payload;
+    });
     for (const page of SITE_PAGES) app.get(`/${page}`, (_req, reply) => reply.sendFile(`${page}.html`));
     if (existsSync(join(root, "admin"))) {
       await app.register(fastifyStatic, { root: join(root, "admin"), prefix: "/admin/", decorateReply: false, maxAge: "1h" });

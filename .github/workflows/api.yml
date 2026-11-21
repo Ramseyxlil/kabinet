@@ -55,10 +55,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build site
         run: pnpm --filter @kabinet/site build
+      - name: Generate the database client (the site is served through the API server, with production headers)
+        run: pnpm --filter @kabinet/api generate
       - name: Install Chromium for Playwright
         working-directory: site
         run: npx playwright install --with-deps chromium
-      - name: axe-core WCAG 2.2 AA and behaviour tests (all four pages, mobile and desktop)
+      - name: axe-core WCAG 2.2 AA, behaviour and Content Security Policy tests (all pages, mobile and desktop)
         working-directory: site
         run: npx playwright test
       - name: Lighthouse CI (accessibility 100, mobile performance 90 or more)
