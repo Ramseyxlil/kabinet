@@ -7,6 +7,7 @@ param storageAccountName string
 param openAiName string
 param speechName string
 param acsName string
+param workspaceName string
 
 var role = {
   kvSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
@@ -19,6 +20,8 @@ var role = {
   openAiUser: '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
   speechUser: 'f2dc8367-1007-4938-bd23-fe263f013447'
   contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
+  logAnalyticsReader: '73c42c96-874c-492b-b04d-ab87d138a893'
+  costReader: '72fafb9e-0641-4937-9268-a91bfd8191a3'
 }
 
 resource kv 'Microsoft.KeyVault/vaults@2023-07-01' existing = { name: keyVaultName }
@@ -26,6 +29,7 @@ resource sa 'Microsoft.Storage/storageAccounts@2023-05-01' existing = { name: st
 resource oai 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = { name: openAiName }
 resource speech 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = { name: speechName }
 resource acs 'Microsoft.Communication/communicationServices@2023-04-01' existing = { name: acsName }
+resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = { name: workspaceName }
 
 resource kvSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in principalIds: {
   name: guid(kv.id, p, role.kvSecretsUser)
@@ -93,4 +97,34 @@ resource acsWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(acs.id, webPrincipalId, role.contributor)
   scope: acs
   properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.contributor) }
+}
+
+// Agents on the Function App: email (ACS), runtime config writes (snap cap), logs and cost reads.
+resource acsFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(acs.id, functionPrincipalId, role.contributor)
+  scope: acs
+  properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.contributor) }
+}
+
+resource kvFnOfficer 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(kv.id, functionPrincipalId, role.kvSecretsOfficer)
+  scope: kv
+  properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.kvSecretsOfficer) }
+}
+
+resource lawFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(law.id, functionPrincipalId, role.logAnalyticsReader)
+  scope: law
+  properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.logAnalyticsReader) }
+}
+
+resource costFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, functionPrincipalId, role.costReader)
+  properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.costReader) }
+}
+
+resource speechFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(speech.id, functionPrincipalId, role.speechUser)
+  scope: speech
+  properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.speechUser) }
 }

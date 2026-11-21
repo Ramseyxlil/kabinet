@@ -1,11 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { decryptField, decryptJson } from "../lib/crypto.js";
 import { db, type Db } from "../lib/db.js";
-import { pj } from "../lib/json.js";
+import { exportHousehold } from "../lib/export.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { checkOtp } from "./auth.js";
-import { toPersonOut } from "../services/persons.js";
 
 /** Soft-deletes a household now. The purge job removes rows and photos within 24 hours. */
 export async function softDeleteHousehold(d: Db, householdId: string): Promise<void> {
@@ -47,28 +45,13 @@ export async function accountRoutes(app: FastifyInstance) {
     return { ok: true, requestId: r.id, message: "Your account and household data are deleted now and fully erased within 24 hours." };
   });
 
-  app.get("/api/account/export", { preHandler: requireMember }, async (req) => {
+  app.get("/api/account/export", { preHandler: requireMember }, async (req) => exportHousehold(db(), member(req).hh));
+
+  /** Queues a zip export. The privacy agent builds it within the hour and emails a 72-hour link. */
+  app.post("/api/account/export-request", { preHandler: requireMember }, async (req) => {
     const c = member(req);
-    const d = db();
-    const members = await d.member.findMany({ where: { householdId: c.hh, deletedAt: null } });
-    const persons = await d.person.findMany({ where: { householdId: c.hh, deletedAt: null } });
-    const packs = await d.pack.findMany({ where: { householdId: c.hh, deletedAt: null } });
-    const schedules = await d.schedule.findMany({ where: { packId: { in: packs.map((p) => p.id) } } });
-    const events = await d.event.findMany({ where: { householdId: c.hh }, orderBy: { createdAt: "desc" }, take: 5000 });
-    const consents = await d.consent.findMany({ where: { householdId: c.hh } });
-    const snaps = await d.snap.findMany({ where: { householdId: c.hh }, orderBy: { createdAt: "desc" }, take: 1000 });
-    const docs = await d.document.findMany({ where: { householdId: c.hh, deletedAt: null } });
-    return {
-      exportedAt: new Date().toISOString(),
-      householdId: c.hh,
-      members: await Promise.all(members.map(async (m) => ({ id: m.id, identity: await decryptField(m.identityEnc), channel: m.channel, role: m.role, lang: m.lang, createdAt: m.createdAt }))),
-      persons: await Promise.all(persons.map(toPersonOut)),
-      packs: packs.map((p) => ({ ...p, ingredients: pj(p.ingredients, []), verdictReasons: pj(p.verdictReasons, []), photoPaths: undefined })),
-      schedules: schedules.map((s) => ({ ...s, times: pj(s.times, []) })),
-      consents,
-      checks: snaps.map((s) => ({ id: s.id, createdAt: s.createdAt, fields: pj(s.confirmed ?? s.extracted, null), verdict: s.verdict })),
-      documents: await Promise.all(docs.map(async (x) => ({ id: x.id, createdAt: x.createdAt, items: x.extractedEnc ? await decryptJson(x.extractedEnc) : null }))),
-      events: events.map((e) => ({ type: e.type, props: pj(e.props, {}), at: e.createdAt })),
-    };
+    const pending = await db().exportRequest.findFirst({ where: { householdId: c.hh, status: "pending" } });
+    const r = pending ?? (await db().exportRequest.create({ data: { householdId: c.hh, memberId: c.sub } }));
+    return { ok: true, requestId: r.id, message: "We will email you a download link within the hour." };
   });
 }

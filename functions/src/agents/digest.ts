@@ -1,0 +1,59 @@
+import type { Db } from "../../../api/src/lib/db.js";
+import { emailHtml, mail, OWNER_EMAIL } from "../../../api/src/lib/mailer.js";
+import { topUnresolvedAmber } from "./amberResolver.js";
+import { monthToDateCost } from "./ops.js";
+
+const days = (n: number) => new Date(Date.now() - n * 86400_000);
+
+export async function weeklyMetrics(d: Db) {
+  const [snaps7, events7, verdicts, shares, newHouseholds] = await Promise.all([
+    d.snap.findMany({ where: { createdAt: { gte: days(7) } }, select: { householdId: true, verdict: true } }),
+    d.event.findMany({ where: { createdAt: { gte: days(7) }, householdId: { not: null } }, select: { householdId: true }, distinct: ["householdId"] }),
+    d.snap.groupBy({ by: ["verdict"], where: { createdAt: { gte: days(7) }, status: "confirmed" }, _count: { _all: true } }),
+    d.event.count({ where: { createdAt: { gte: days(7) }, type: "share" } }),
+    d.household.count({ where: { createdAt: { gte: days(7) } } }),
+  ]);
+  const wah = new Set([...snaps7.map((s) => s.householdId).filter(Boolean), ...events7.map((e) => e.householdId)]).size;
+  const cohort = await d.household.findMany({ where: { createdAt: { gte: days(35), lt: days(28) } }, select: { id: true } });
+  let retention4w: number | null = null;
+  if (cohort.length) {
+    const active = await d.snap.findMany({ where: { householdId: { in: cohort.map((c) => c.id) }, createdAt: { gte: days(7) } }, select: { householdId: true }, distinct: ["householdId"] });
+    retention4w = active.length / cohort.length;
+  }
+  return {
+    weeklyActiveHouseholds: wah,
+    newHouseholds,
+    snaps: snaps7.length,
+    verdicts: Object.fromEntries(verdicts.map((v) => [v.verdict ?? "none", v._count._all])),
+    shares,
+    retention4w,
+  };
+}
+
+/** Monday 08:00 WAT. FYI only. */
+export async function sendWeeklyDigest(d: Db): Promise<Record<string, unknown>> {
+  const m = await weeklyMetrics(d);
+  const runs = await d.agentRun.groupBy({ by: ["agent", "decision"], where: { startedAt: { gte: days(7) } }, _count: { _all: true } });
+  const pending = await d.approval.count({ where: { status: "pending" } });
+  const products = await d.product.count();
+  const newest = await d.alert.findFirst({ where: { status: { in: ["approved", "pending_review"] } }, orderBy: { publishedAt: "desc" } });
+  const ageDays = newest ? Math.floor((Date.now() - newest.publishedAt.getTime()) / 86400_000) : null;
+  const cost = await monthToDateCost().catch(() => null);
+  const amber = await topUnresolvedAmber(d, 20);
+  const reveals = await d.auditLog.findMany({ where: { action: "health_reveal", createdAt: { gte: days(7) } }, orderBy: { createdAt: "desc" } });
+  const pct = (n: number | null) => (n === null ? "not enough data" : `${Math.round(n * 100)}%`);
+
+  const paragraphs = [
+    `Weekly active households: ${m.weeklyActiveHouseholds} (${m.newHouseholds} new).`,
+    `Snaps: ${m.snaps}. Green ${m.verdicts.green ?? 0}, amber ${m.verdicts.amber ?? 0}, red ${m.verdicts.red ?? 0}.`,
+    `Shares: ${m.shares}. 4-week retention: ${pct(m.retention4w)}.`,
+    `Agent actions this week: ${runs.map((r) => `${r.agent} ${r.decision ?? "running"} x${r._count._all}`).join(", ") || "none"}.`,
+    `Approvals waiting for you: ${pending}.`,
+    `Azure cost this month so far: ${cost === null ? "not available" : `$${cost.toFixed(2)}`}.`,
+    `Greenbook products: ${products}. Newest NAFDAC alert: ${ageDays === null ? "none" : `${ageDays} days old`}.`,
+    `Top unresolved amber NAFDAC numbers (no action needed): ${amber.map((a) => `${a.nrn} (${a.checks}${a.name ? `, ${a.name}` : ""})`).join("; ") || "none"}.`,
+    `Health detail reveals in admin this week: ${reveals.length ? reveals.map((r) => `${r.actor} on ${r.createdAt.toISOString().slice(0, 10)} (${r.target}): ${r.reason}`).join("; ") : "none"}.`,
+  ];
+  await mail().send({ to: OWNER_EMAIL, subject: "Kabinet weekly digest", text: paragraphs.join("\n"), html: emailHtml({ heading: "Kabinet weekly digest", paragraphs, footer: "FYI only. No action needed." }) });
+  return { ...m, pending, products, ageDays, cost };
+}

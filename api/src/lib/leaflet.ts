@@ -24,7 +24,7 @@ const OCR_SYSTEM = `You transcribe scanned medicine leaflets (SmPC or patient le
 Copy the printed text exactly, in reading order, keeping section headings. Do not summarise, correct or add anything.`;
 
 /** Downloads a leaflet PDF and extracts its text. Falls back to the vision model for scanned pages. */
-export async function fetchLeafletText(url: string, model: ModelClient | null): Promise<LeafletResult> {
+export async function fetchLeafletText(url: string, model: ModelClient | null, opts: { forceVision?: boolean } = {}): Promise<LeafletResult> {
   let pdf: Buffer;
   try {
     const res = await politeFetch(url);
@@ -36,7 +36,7 @@ export async function fetchLeafletText(url: string, model: ModelClient | null): 
   if (pdf.subarray(0, 4).toString() !== "%PDF") return { text: null, method: "none", status: "failed", pages: null, pdf: null, error: "not a PDF" };
 
   let pages: number | null = null;
-  try {
+  if (!opts.forceVision) try {
     const r = await pdfText(pdf);
     pages = r.pages;
     if (r.text.length >= MIN_CHARS) return { text: r.text, method: "pdf-text", status: "ok", pages, pdf };

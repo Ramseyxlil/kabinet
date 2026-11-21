@@ -5,7 +5,7 @@ import type { ModelClient, Usage } from "./model.js";
 export const NAFDAC_BASE = "https://nafdac.gov.ng";
 export const ALERTS_CATEGORY_ID = 29; // "Recalls and Safety Alerts"
 
-export type WpPost = { id: number; date: string; link: string; title: { rendered: string }; content: { rendered: string } };
+export type WpPost = { id: number; date: string; modified?: string; link: string; title: { rendered: string }; content: { rendered: string } };
 export type AlertSource = { wpId: number; sourceUrl: string; title: string; publishedAt: Date; bodyText: string };
 
 export function postToAlert(p: WpPost): AlertSource {
@@ -20,16 +20,20 @@ export function postToAlert(p: WpPost): AlertSource {
 }
 
 /** One page of alert posts, newest first. `after` limits to posts published after that date. */
-export async function fetchAlertPage(page: number, perPage = 50, after?: Date): Promise<{ posts: WpPost[]; totalPages: number }> {
+export async function fetchAlertPage(page: number, perPage = 50, after?: Date, modifiedAfter?: Date): Promise<{ posts: WpPost[]; totalPages: number }> {
   const q = new URLSearchParams({
     categories: String(ALERTS_CATEGORY_ID),
     per_page: String(perPage),
     page: String(page),
     orderby: "date",
     order: "desc",
-    _fields: "id,date,link,title,content",
+    _fields: "id,date,modified,link,title,content",
   });
   if (after) q.set("after", after.toISOString().slice(0, 19));
+  if (modifiedAfter) {
+    q.set("modified_after", modifiedAfter.toISOString().slice(0, 19));
+    q.set("orderby", "modified");
+  }
   const res = await politeFetch(`${NAFDAC_BASE}/wp-json/wp/v2/posts?${q}`, { headers: { Accept: "application/json" } });
   if (res.status === 400 && page > 1) return { posts: [], totalPages: page - 1 };
   if (!res.ok) throw new Error(`NAFDAC alerts HTTP ${res.status}`);
@@ -39,7 +43,7 @@ export async function fetchAlertPage(page: number, perPage = 50, after?: Date): 
 export const ALERT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["products", "alertType", "isMedicine", "concernsNigeria", "reason"],
+  required: ["products", "alertType", "isMedicine", "concernsNigeria", "reason", "confidence"],
   properties: {
     products: {
       type: "array",
@@ -59,6 +63,7 @@ export const ALERT_SCHEMA = {
     isMedicine: { type: "boolean", description: "True for medicines, vaccines, medical devices, test kits and other health products. False for food, drinks, cosmetics, soaps, toothpaste, chemicals." },
     concernsNigeria: { type: "boolean", description: "True if the product is or may be sold in Nigeria. False if NAFDAC only relays a foreign recall for a product not registered or marketed in Nigeria." },
     reason: { type: "string", description: "One short sentence on why, taken from the alert." },
+    confidence: { type: "number", description: "0 to 1: how sure you are that every NAFDAC number and batch above was copied exactly from the notice." },
   },
 };
 
@@ -68,6 +73,7 @@ export type AlertExtraction = {
   isMedicine: boolean;
   concernsNigeria: boolean;
   reason: string;
+  confidence?: number;
 };
 
 const ALERT_SYSTEM = `You extract facts from NAFDAC (Nigeria) public alert notices.

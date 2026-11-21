@@ -57,3 +57,18 @@ pre.body { white-space: pre-wrap; background: var(--bg); padding: 10px; border-r
 .err { color: var(--red); }
 .center { max-width: 420px; margin: 18vh auto; text-align: center; }
 @media (max-width: 800px) { .shell { grid-template-columns: 1fr; } aside { position: static; height: auto; } .two { grid-template-columns: 1fr; } }
+
+.approve { max-width: 680px; margin: 0 auto; padding: 24px 18px 60px; }
+.brand-line { color: var(--green); font-weight: 700; margin: 0 0 8px; }
+.ev { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+.ev-warn { background: var(--amber-soft); border-color: #E0A84B; }
+.ev-value { font-weight: 700; font-size: 16px; word-break: break-word; }
+.ev blockquote { margin: 6px 0 0; padding-left: 8px; border-left: 3px solid var(--green); }
+.ev-why { margin: 6px 0 0; color: var(--amber); }
+.choices { border: 0; padding: 0; margin: 16px 0 8px; display: grid; gap: 8px; }
+.choices legend { font-weight: 700; margin-bottom: 6px; }
+.choices label { flex-direction: row; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 15px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; min-height: 44px; }
+.choices label.on { border-color: var(--green); background: var(--green-soft); }
+.choices input { width: 20px; height: 20px; min-height: 0; margin-top: 2px; }
+.link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--green); font-weight: 700; }
+.done { background: var(--green-soft); color: var(--green); padding: 12px; border-radius: 12px; font-weight: 700; }

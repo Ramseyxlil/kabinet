@@ -1,0 +1,164 @@
+import { decryptField } from "./crypto.js";
+import type { Db } from "./db.js";
+import { pj } from "./json.js";
+import { emailHtml, mail } from "./mailer.js";
+
+// One NotificationService for push, SMS, email and the in-app inbox.
+// Routing: CRITICAL goes to every channel the user has, at once, and ignores quiet hours.
+// NORMAL goes to push and in-app only, and waits outside quiet hours (21:00 to 07:00 WAT).
+// Dose reminders, check-ins and expiry reminders stay local on the phone.
+
+export type Priority = "critical" | "normal";
+export type Channel = "push" | "sms" | "email" | "inapp";
+export type Message = {
+  householdId: string;
+  type: string;
+  priority: Priority;
+  title: { en: string; pcm: string };
+  body: { en: string; pcm: string };
+  deepLink?: string;
+  /** Same household and key are sent once (per alert, per pack...). */
+  dedupeKey: string;
+};
+
+export interface PushSender {
+  enabled(): Promise<boolean>;
+  send(installationIds: string[], m: { title: string; body: string; deepLink?: string; priority: Priority }): Promise<{ id: string }>;
+}
+export interface SmsSender {
+  enabled(): Promise<boolean>;
+  send(to: string, text: string): Promise<{ id: string }>;
+}
+
+const disabled = { enabled: async () => false, send: async () => ({ id: "" }) };
+let pushSender: PushSender = disabled;
+let smsSender: SmsSender = disabled;
+export function setPushSender(p: PushSender) {
+  pushSender = p;
+}
+export function setSmsSender(s: SmsSender) {
+  smsSender = s;
+}
+
+const WAT_OFFSET_H = 1;
+export function inQuietHours(now = new Date()): boolean {
+  const h = (now.getUTCHours() + WAT_OFFSET_H) % 24;
+  return h >= 21 || h < 7;
+}
+
+/** Earliest send time for a normal message: now, or 07:00 WAT if inside quiet hours. */
+export function nextAllowed(now = new Date()): Date {
+  if (!inQuietHours(now)) return now;
+  const wat = new Date(now.getTime() + WAT_OFFSET_H * 3600_000);
+  const d = new Date(Date.UTC(wat.getUTCFullYear(), wat.getUTCMonth(), wat.getUTCDate(), 7 - WAT_OFFSET_H, 0, 0));
+  if (wat.getUTCHours() >= 21) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+
+type Prefs = { push: boolean; sms: boolean; email: boolean };
+const MAX_PER_DAY: Record<Priority, number> = { critical: 20, normal: 3 };
+
+/** Sends a message to every member of a household. Returns the channels used per member. */
+export async function notifyHousehold(d: Db, m: Message, now = new Date()): Promise<{ notificationId: string | null; sends: { channel: Channel; status: string }[] }> {
+  // Dedupe per household and key.
+  const dup = await d.notification.findFirst({ where: { householdId: m.householdId, dedupeKey: m.dedupeKey } });
+  if (dup) return { notificationId: dup.id, sends: [] };
+  // Rate limit per household.
+  const today = await d.notification.count({ where: { householdId: m.householdId, priority: m.priority, createdAt: { gt: new Date(now.getTime() - 86_400_000) } } });
+  if (today >= MAX_PER_DAY[m.priority]) return { notificationId: null, sends: [{ channel: "inapp", status: "rate_limited" }] };
+
+  const n = await d.notification.create({
+    data: { householdId: m.householdId, type: m.type, priority: m.priority, titleEn: m.title.en, titlePcm: m.title.pcm, bodyEn: m.body.en, bodyPcm: m.body.pcm, deepLink: m.deepLink ?? null, dedupeKey: m.dedupeKey },
+  });
+  const sends: { channel: Channel; status: string }[] = [];
+  const log = async (channel: Channel, status: string, providerId?: string, error?: string) => {
+    sends.push({ channel, status });
+    await d.notificationSend.create({ data: { notificationId: n.id, channel, status, providerId: providerId ?? null, error: error?.slice(0, 1000) ?? null } });
+  };
+  await log("inapp", "delivered");
+
+  const members = await d.member.findMany({ where: { householdId: m.householdId, deletedAt: null } });
+  const quiet = m.priority === "normal" && inQuietHours(now);
+  let outsideDelivered = false;
+
+  for (const mem of members) {
+    const prefs = pj<Prefs>(mem.notifyPrefs, { push: true, sms: true, email: true });
+    const lang = mem.lang === "pcm" ? "pcm" : "en";
+    const title = m.title[lang];
+    const body = m.body[lang];
+
+    // Push (both priorities)
+    if (prefs.push && !quiet) {
+      const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null } });
+      if (devices.length && (await pushSender.enabled())) {
+        try {
+          const r = await pushSender.send(devices.map((x) => x.installationId), { title, body, deepLink: m.deepLink, priority: m.priority });
+          await log("push", "sent", r.id);
+          outsideDelivered = true;
+        } catch (e) {
+          await log("push", "failed", undefined, String(e));
+        }
+      } else await log("push", devices.length ? "disabled" : "no_device");
+    } else if (quiet && prefs.push) await log("push", "deferred_quiet_hours", `member:${mem.id}`);
+
+    if (m.priority !== "critical") continue;
+
+    // SMS
+    if (prefs.sms && mem.phoneEnc) {
+      if (await smsSender.enabled()) {
+        try {
+          const r = await smsSender.send(await decryptField(mem.phoneEnc), `Kabinet: ${title}. ${body}`.slice(0, 300));
+          await log("sms", "sent", r.id);
+          outsideDelivered = true;
+        } catch (e) {
+          await log("sms", "failed", undefined, String(e));
+        }
+      } else await log("sms", "disabled");
+    }
+
+    // Email (critical). Also the fallback when push and SMS could not deliver.
+    const emailAllowed = prefs.email || !outsideDelivered;
+    if (emailAllowed && mem.channel === "email" && !mem.isReviewer) {
+      try {
+        const to = await decryptField(mem.identityEnc);
+        const r = await mail().send({
+          to,
+          subject: `Kabinet: ${title}`,
+          text: `${title}\n\n${body}\n\nOpen the Kabinet app to see what to do.\n\nKabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.`,
+          html: emailHtml({ heading: title, intro: body, paragraphs: ["Open the Kabinet app to see what to do."], footer: "Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor." }),
+        });
+        await log("email", "sent", r.id);
+        outsideDelivered = true;
+      } catch (e) {
+        await log("email", "failed", undefined, String(e));
+      }
+    }
+  }
+  return { notificationId: n.id, sends };
+}
+
+/** Sends one push that quiet hours held back. Returns true if it was sent now. */
+export async function sendDeferredPush(d: Db, sendId: string): Promise<boolean> {
+  const row = await d.notificationSend.findUnique({ where: { id: sendId } });
+  if (!row || row.status !== "deferred_quiet_hours" || !row.providerId?.startsWith("member:")) return false;
+  const n = await d.notification.findUnique({ where: { id: row.notificationId } });
+  const mem = await d.member.findUnique({ where: { id: row.providerId.slice(7) } });
+  if (!n || !mem || mem.deletedAt) {
+    await d.notificationSend.update({ where: { id: sendId }, data: { status: "dropped" } });
+    return false;
+  }
+  const lang = mem.lang === "pcm" ? "pcm" : "en";
+  const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null } });
+  if (!devices.length || !(await pushSender.enabled())) {
+    await d.notificationSend.update({ where: { id: sendId }, data: { status: devices.length ? "disabled" : "no_device" } });
+    return false;
+  }
+  try {
+    const r = await pushSender.send(devices.map((x) => x.installationId), { title: lang === "pcm" ? n.titlePcm : n.titleEn, body: lang === "pcm" ? n.bodyPcm : n.bodyEn, deepLink: n.deepLink ?? undefined, priority: "normal" });
+    await d.notificationSend.update({ where: { id: sendId }, data: { status: "sent", providerId: r.id } });
+    return true;
+  } catch (e) {
+    await d.notificationSend.update({ where: { id: sendId }, data: { status: "failed", error: String(e).slice(0, 1000) } });
+    return false;
+  }
+}

@@ -2,7 +2,7 @@ import { BlobSASPermissions, BlobServiceClient, generateBlobSASQueryParameters, 
 import { azureCredential } from "./azure.js";
 import { env } from "./config.js";
 
-export type Container = "pack-photos" | "doc-photos" | "voice" | "share-cards" | "leaflets";
+export type Container = "pack-photos" | "doc-photos" | "voice" | "share-cards" | "leaflets" | "exports";
 
 export interface BlobStore {
   put(container: Container, path: string, data: Buffer, contentType: string): Promise<void>;
@@ -37,17 +37,18 @@ class AzureBlobStore implements BlobStore {
   async remove(c: Container, p: string) {
     await this.client(c, p).deleteIfExists();
   }
-  private async delegationKey(): Promise<UserDelegationKey> {
+  private async delegationKey(minMs = 60 * 60 * 1000): Promise<UserDelegationKey> {
     const now = Date.now();
-    if (this.udk && this.udk.until - now > 60 * 60 * 1000) return this.udk.key;
+    if (this.udk && this.udk.until - now > minMs) return this.udk.key;
     const starts = new Date(now - 5 * 60 * 1000);
-    const expires = new Date(now + 24 * 60 * 60 * 1000);
+    // A SAS cannot outlive its delegation key, so long links get a key that lasts long enough (max 7 days).
+    const expires = new Date(now + Math.min(7 * 24 * 60 * 60 * 1000, Math.max(24 * 60 * 60 * 1000, minMs + 60 * 60 * 1000)));
     const key = await this.svc.getUserDelegationKey(starts, expires);
     this.udk = { key, until: expires.getTime() };
     return key;
   }
   async readUrl(c: Container, p: string, minutes = 15) {
-    const key = await this.delegationKey();
+    const key = await this.delegationKey(minutes * 60 * 1000 + 5 * 60 * 1000);
     const sas = generateBlobSASQueryParameters(
       {
         containerName: c,

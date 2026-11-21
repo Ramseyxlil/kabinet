@@ -49,6 +49,10 @@ export async function explainProduct(d: Db, productId: number | null, lang: Lang
   }
   const textHash = sha256(`${EXPLAIN_PROMPT_VERSION}|${lang}|${text}`);
   const cached = await d.explainCache.findUnique({ where: { productId_lang_textHash: { productId: productId!, lang, textHash } } });
+  if (cached?.hidden) {
+    const text = lang === "pcm" ? "We dey check this explanation again. For now, follow the dose wey dey the pack, and ask your pharmacist." : "We are checking this explanation again. For now, follow the dose printed on the pack, and ask your pharmacist.";
+    return { productId, lang, text, quotes: pj<string[]>(cached.quotes, []), hasLeaflet: true, audioUrl: null, durationMs: null, generated: false, cacheHit: true, paused: false, usage: zero };
+  }
   if (cached) {
     const url = cached.audioPath ? await blobs().readUrl("voice", cached.audioPath, 60).catch(() => null) : null;
     return { productId, lang, text: cached.text, quotes: pj<string[]>(cached.quotes, []), hasLeaflet: true, audioUrl: url, durationMs: cached.durationMs, generated: true, cacheHit: true, paused: false, usage: zero };

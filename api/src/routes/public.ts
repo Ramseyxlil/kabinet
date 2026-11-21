@@ -9,6 +9,7 @@ import { renderShareCard } from "../lib/sharecard.js";
 import { DISCLAIMER, type Verdict } from "../lib/verdict.js";
 import { actor, HttpError, member, requireMember } from "../auth.js";
 import { explainProduct } from "../services/explain.js";
+import { triggerAgent } from "../lib/functionsClient.js";
 
 export const DANGER_SIGNS = {
   en: [
@@ -75,6 +76,7 @@ export async function publicRoutes(app: FastifyInstance) {
   app.get("/api/alerts/recent", async (req) => {
     const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }).parse(req.query);
     const rows = await db().alert.findMany({ where: { status: "approved" }, orderBy: { publishedAt: "desc" }, take: limit });
+    // Retracted alerts have status "retracted", so they drop out of this list.
     return { alerts: rows.map((a) => ({ id: a.id, title: a.title, publishedAt: a.publishedAt, alertType: a.alertType, sourceUrl: a.sourceUrl, products: pj(a.products, []) })) };
   });
 
@@ -92,7 +94,7 @@ export async function publicRoutes(app: FastifyInstance) {
     const c = member(req);
     const { since } = z.object({ since: z.string().datetime().optional() }).parse(req.query);
     const rows = await db().alertMatch.findMany({
-      where: { householdId: c.hh, ...(since ? { createdAt: { gt: new Date(since) } } : {}) },
+      where: { householdId: c.hh, alert: { status: "approved" }, ...(since ? { createdAt: { gt: new Date(since) } } : {}) },
       include: { alert: true },
       orderBy: { createdAt: "desc" },
       take: 100,
@@ -141,7 +143,13 @@ export async function publicRoutes(app: FastifyInstance) {
   app.post("/api/output-reports", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
     const a = actor(req);
     const body = z.object({ kind: z.enum(["explanation", "verdict", "document", "alert", "other"]), refId: z.string().max(80).nullable().optional(), lang: z.enum(["en", "pcm"]).optional(), text: z.string().min(1).max(8000), reason: z.string().max(1000).optional() }).parse(req.body);
-    const r = await db().outputReport.create({ data: { householdId: a.householdId, deviceId: a.deviceId, kind: body.kind, refId: body.refId ?? null, lang: body.lang ?? null, text: body.text, reason: body.reason ?? null } });
+    const d = db();
+    const r = await d.outputReport.create({ data: { householdId: a.householdId, deviceId: a.deviceId, kind: body.kind, refId: body.refId ?? null, lang: body.lang ?? null, text: body.text, reason: body.reason ?? null } });
+    // Hide the reported explanation at once. The output report agent regenerates it.
+    if (body.kind === "explanation" && body.refId && /^\d+$/.test(body.refId)) {
+      await d.explainCache.updateMany({ where: { productId: Number(body.refId), lang: body.lang ?? "en" }, data: { hidden: true, hiddenReason: `reported ${r.id}` } });
+    }
+    triggerAgent({ agent: "output-report" });
     return { ok: true, id: r.id };
   });
 

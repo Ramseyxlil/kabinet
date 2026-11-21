@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# Branch runs may cancel older branch runs. Tag (release) runs are never cancelled.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   test:
     name: android test
@@ -38,6 +43,7 @@ jobs:
     needs: test
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: app

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderSvg } from "../src/lib/sharecard.js";
+// @ts-expect-error plain JS module from the site package
 import { heroStandalone } from "../../site/src/art.mjs";
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site", "src", "img");

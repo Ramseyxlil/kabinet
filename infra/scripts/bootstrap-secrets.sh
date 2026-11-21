@@ -23,6 +23,7 @@ rand_digits() { python -c "import secrets;print(''.join(secrets.choice('01234567
 
 put_if_missing field-encryption-key "$(rand_b64 32)"
 put_if_missing otp-pepper "$(rand_b64 32)"
+put_if_missing approval-signing-key "$(rand_b64 32)"
 put_if_missing refresh-pepper "$(rand_b64 32)"
 put_if_missing admin-emails "$ADMIN_EMAILS"
 put_if_missing admin-oids "$ADMIN_OIDS"
@@ -32,3 +33,9 @@ put_if_missing config-daily-token-ceiling "2000000"
 put_if_missing reviewer-email "play-reviewer@example.com"
 put_if_missing reviewer-phone "+2348000000000"
 put_if_missing reviewer-otp-code "$(rand_digits 6)"
+
+# Function key the API uses to call agent triggers (read from the deployed Function App).
+if [ -n "${FUNC_APP:-}" ]; then
+  key="$(az functionapp keys list -g "${RG:-<resource-group>}" -n "$FUNC_APP" --query functionKeys.default -o tsv 2>/dev/null)"
+  [ -n "$key" ] && az keyvault secret set --vault-name "$KV" -n functions-key --value "$key" -o none && echo "set    functions-key"
+fi

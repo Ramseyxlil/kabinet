@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, signOut } from "./auth";
 
-type Tab = "overview" | "alerts" | "greenbook" | "snaps" | "reports" | "amber" | "rules" | "deletions" | "config";
+type Tab = "overview" | "agents" | "alerts" | "greenbook" | "snaps" | "reports" | "amber" | "rules" | "deletions" | "config";
 const TABS: [Tab, string][] = [
   ["overview", "Overview"],
+  ["agents", "Agents"],
   ["alerts", "Alerts queue"],
   ["greenbook", "Greenbook"],
   ["snaps", "Snaps"],
@@ -43,6 +44,80 @@ function Status({ error, loading }: { error: string | null; loading: boolean }) 
   if (error) return <p className="err" role="alert">{error}</p>;
   if (loading) return <p className="muted">Loading…</p>;
   return null;
+}
+
+type Ev = { label: string; value: string; source?: string | null; uncertain?: string | null };
+type Appr = { id: string; kind: string; title: string; summary: string; evidence: Ev[]; onApprove: string; onReject: string; safeDefault: string; deadline: string; status: string; createdAt: string; decidedAt: string | null; decidedBy: string | null; editPath: string | null };
+type RunRow = { id: string; agent: string; trigger: string; decision: string | null; reason: string | null; confidence: number | null; outcome: string; startedAt: string; durationMs: number | null; refId: string | null };
+
+function ApprovalCard({ a, onDone }: { a: Appr; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const fyi = a.kind === "alert_retract";
+  async function act(decision: "approve" | "reject") {
+    if (!confirm(`${decision === "approve" ? (fyi ? "Retract" : "Approve") : fyi ? "Keep" : "Reject"}: ${decision === "approve" ? a.onApprove : a.onReject}`)) return;
+    setBusy(true);
+    try {
+      const r = await api<{ effect: string }>("/api/approvals/decide", { method: "POST", body: JSON.stringify({ approvalId: a.id, decision }) });
+      setMsg(r.effect);
+      onDone();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card>
+      <div className="alert-head"><strong>{a.title}</strong><span className="muted small">due {fmt(a.deadline)}</span></div>
+      <p>{a.summary}</p>
+      {a.evidence.map((e, i) => (
+        <div key={i} className={`ev ${e.uncertain ? "ev-warn" : ""}`}>
+          <div className="muted small">{e.label}</div>
+          <div className="ev-value">{e.value || "(none)"}</div>
+          {e.source && <blockquote>From the notice: “{e.source}”</blockquote>}
+          {e.uncertain && <p className="ev-why"><strong>Check this:</strong> {e.uncertain}</p>}
+        </div>
+      ))}
+      <p className="muted small">If nobody answers: {a.safeDefault === "approve" ? a.onApprove : a.onReject}</p>
+      <div className="row">
+        <button className={fyi ? "danger" : "primary"} disabled={busy} onClick={() => act("approve")}>{fyi ? "Retract" : "Approve"}</button>
+        <button disabled={busy} onClick={() => act("reject")}>{fyi ? "Keep" : "Reject"}</button>
+        {a.editPath && <a className="link-btn" href={a.editPath} onClick={() => setTimeout(() => location.reload(), 50)}>Edit</a>}
+      </div>
+      {msg && <p role="status">{msg}</p>}
+    </Card>
+  );
+}
+
+function Agents() {
+  const { data, error, reload } = useLoad<{ runs: RunRow[]; pending: Appr[]; decided: Appr[]; week: { agent: string; decision: string | null; count: number }[] }>("/api/admin/agents");
+  return (
+    <>
+      <Status error={error} loading={!data} />
+      {data && (
+        <>
+          <div className="stats">
+            <div className="stat"><span>Waiting for you</span><strong>{data.pending.length}</strong></div>
+            {Object.entries(data.week.reduce<Record<string, number>>((m, w) => ((m[w.agent] = (m[w.agent] ?? 0) + w.count), m), {})).map(([k, v]) => (
+              <div className="stat" key={k}><span>{k} (7 days)</span><strong>{v}</strong></div>
+            ))}
+          </div>
+          <h2>Pending approvals</h2>
+          {!data.pending.length && <p className="muted">Nothing waiting.</p>}
+          {data.pending.map((a) => <ApprovalCard key={a.id} a={a} onDone={reload} />)}
+          <Card title="Recent decisions">
+            <table><thead><tr><th>Decided</th><th>What</th><th>Outcome</th><th>By</th></tr></thead>
+              <tbody>{data.decided.map((a) => <tr key={a.id}><td>{fmt(a.decidedAt)}</td><td>{a.title}</td><td>{a.status}</td><td>{a.decidedBy}</td></tr>)}</tbody></table>
+          </Card>
+          <Card title="Agent runs (read only)">
+            <table><thead><tr><th>When</th><th>Agent</th><th>Trigger</th><th>Decision</th><th>Reason</th><th>Confidence</th><th>Outcome</th><th>ms</th></tr></thead>
+              <tbody>{data.runs.map((r) => <tr key={r.id}><td>{fmt(r.startedAt)}</td><td>{r.agent}</td><td>{r.trigger}</td><td>{r.decision}</td><td className="small">{r.reason}</td><td>{r.confidence ?? ""}</td><td>{r.outcome}</td><td>{r.durationMs}</td></tr>)}</tbody></table>
+          </Card>
+        </>
+      )}
+    </>
+  );
 }
 
 function Overview() {
@@ -150,9 +225,22 @@ function AlertEditor({ a, onDone }: { a: AlertRow; onDone: () => void }) {
   );
 }
 
+const hashParam = (k: string) => new URLSearchParams(location.hash.split("?")[1] ?? "").get(k);
+
 function Alerts() {
   const [status, setStatus] = useState("pending_review");
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => hashParam("edit"));
+  useEffect(() => {
+    // Opened from an approval email's Edit link: find the alert in whichever list holds it.
+    const id = hashParam("edit");
+    if (!id) return;
+    (async () => {
+      for (const st of ["pending_review", "approved", "skipped", "rejected"]) {
+        const r = await api<{ alerts: { id: string }[] }>(`/api/admin/alerts?status=${st}`);
+        if (r.alerts.some((a) => a.id === id)) return setStatus(st);
+      }
+    })().catch(() => undefined);
+  }, []);
   const { data, error, reload } = useLoad<{ alerts: AlertRow[] }>(`/api/admin/alerts?status=${status}`, [status]);
   return (
     <>
@@ -341,11 +429,11 @@ function Config() {
 }
 
 export default function App({ name }: { name: string }) {
-  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) as Tab) || "overview");
+  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1).split("?")[0] as Tab) || "overview");
   useEffect(() => {
-    location.hash = tab;
+    if (location.hash.slice(1).split("?")[0] !== tab) location.hash = tab;
   }, [tab]);
-  const views: Record<Tab, ReactNode> = { overview: <Overview />, alerts: <Alerts />, greenbook: <Greenbook />, snaps: <Snaps />, reports: <Reports />, amber: <Amber />, rules: <Rules />, deletions: <Deletions />, config: <Config /> };
+  const views: Record<Tab, ReactNode> = { overview: <Overview />, agents: <Agents />, alerts: <Alerts />, greenbook: <Greenbook />, snaps: <Snaps />, reports: <Reports />, amber: <Amber />, rules: <Rules />, deletions: <Deletions />, config: <Config /> };
   return (
     <div className="shell">
       <aside>

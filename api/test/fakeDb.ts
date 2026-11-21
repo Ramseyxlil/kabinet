@@ -2,22 +2,28 @@
 // API uses (equality, in, not, contains, startsWith, gt/gte/lt/lte, OR, orderBy, take).
 import { randomUUID } from "node:crypto";
 
-type Row = Record<string, unknown>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 type Where = Record<string, unknown>;
 
 const DEFAULTS: Record<string, Row> = {
   snap: { photoPaths: "[]", timings: "{}", promptTokens: 0, completionTokens: 0, modelCalls: 0, cacheHit: false, source: "photo", status: "extracted", householdId: null, deviceId: null, personId: null, productId: null, nrn: null, verdict: null, confirmed: null, extracted: null, reasons: null },
   pack: { status: "active", photoPaths: "[]", verdictReasons: "[]", checkinEnabled: false, expiryReminder: true, deletedAt: null, personId: null },
-  alert: { status: "pending_review", products: "[]", nrns: "[]", batches: "[]", manufacturers: "[]" },
+  alert: { status: "pending_review", products: "[]", nrns: "[]", batches: "[]", manufacturers: "[]", triageDecision: null, extracted: null, isMedicine: true, concernsNigeria: true, alertType: "other" },
   person: { deletedAt: null },
-  member: { deletedAt: null, role: "owner", lang: "en", isReviewer: false },
+  member: { deletedAt: null, role: "owner", lang: "en", isReviewer: false, notifyPrefs: '{"push":true,"sms":true,"email":true}', phoneEnc: null, suspendedAt: null, sessionVersion: 0 },
   household: { deletedAt: null },
   consent: { withdrawnAt: null },
   otpChallenge: { attempts: 0, consumedAt: null, purpose: "signin" },
   refreshToken: { revokedAt: null },
   event: { props: "{}" },
+  approval: { status: "pending", instanceId: null, remindedAt: null, emailSentAt: null, decidedAt: null, decidedBy: null },
+  notification: { readAt: null, deepLink: null },
+  exportRequest: { status: "pending" },
+  agentRun: { outcome: "running" },
 };
 const INT_IDS = new Set(["product", "leafletText", "explainCache", "event", "auditLog"]);
+const KEY_IDS: Record<string, string> = { systemState: "key", usageDay: "day" };
 
 function cmp(v: unknown, cond: unknown): boolean {
   if (cond === null) return v === null || v === undefined;
@@ -46,6 +52,12 @@ function matches(row: Row, where: Where | undefined): boolean {
   for (const [k, cond] of Object.entries(where)) {
     if (k === "OR") {
       if (!(cond as Where[]).some((w) => matches(row, w))) return false;
+      continue;
+    }
+    if (cond && typeof cond === "object" && !(cond instanceof Date) && RELATIONS[k] && !("is" in (cond as Row))) {
+      const [table, local, remote] = RELATIONS[k]!;
+      const rel = (currentTables?.get(table) ?? []).find((r) => r[remote] === row[local]);
+      if (!rel || !matches(rel, cond as Where)) return false;
       continue;
     }
     if (cond && typeof cond === "object" && "is" in (cond as Row) && RELATIONS[k]) {
@@ -113,9 +125,17 @@ function model(name: string, tables: Map<string, Row[]>) {
     async create({ data }: { data: Row }) {
       const now = new Date();
       const row: Row = { ...(DEFAULTS[name] ?? {}), createdAt: now, addedAt: now, grantedAt: now, requestedAt: now, fetchedAt: now, firstSeenAt: now, lastSeenAt: now, startedAt: now, ...data };
-      if (row.id === undefined) row.id = INT_IDS.has(name) ? ++seq : randomUUID();
+      if (row.id === undefined && !KEY_IDS[name]) row.id = INT_IDS.has(name) ? ++seq : randomUUID();
       rows().push(row);
       return { ...row };
+    },
+    async findUniqueOrThrow(args: { where: Where; include?: Record<string, unknown> }) {
+      const r = rows().find((x) => matches(x, args.where));
+      if (!r) throw new Error(`${name} not found`);
+      return withIncludes(r, args.include, tables);
+    },
+    async groupBy() {
+      return [];
     },
     async findUnique({ where, include }: { where: Where; include?: Record<string, unknown> }) {
       const r = rows().find((x) => matches(x, where));
@@ -154,7 +174,7 @@ function model(name: string, tables: Map<string, Row[]>) {
 
 export function fakeDb() {
   const tables = new Map<string, Row[]>();
-  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog"] as const;
+  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast"] as const;
   const client: Record<string, unknown> = { tables };
   for (const n of names) client[n] = model(n, tables);
   client.$executeRawUnsafe = async () => 0;

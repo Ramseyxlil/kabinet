@@ -5,7 +5,8 @@ import { blobs } from "../lib/blob.js";
 import { db } from "../lib/db.js";
 import { watDayKey } from "../lib/dates.js";
 import { js, pj } from "../lib/json.js";
-import { previewMatches, runAlertMatch } from "../lib/match.js";
+import { previewMatches } from "../lib/match.js";
+import { approveAlert, retractAlert } from "../lib/alertActions.js";
 import { normalizeBatch, normalizeNrn } from "../lib/nrn.js";
 import { RULES, RULES_VERSION } from "../rules/engine.js";
 import { HttpError, requireAdmin } from "../auth.js";
@@ -108,10 +109,13 @@ export async function adminRoutes(app: FastifyInstance) {
   app.post("/api/admin/alerts/:id/approve", async (req) => {
     const { id } = req.params as { id: string };
     const d = db();
-    const a = await d.alert.update({ where: { id }, data: { status: "approved", reviewedBy: req.admin!.email ?? req.admin!.oid, reviewedAt: new Date() } });
-    await d.auditLog.create({ data: { actor: req.admin!.email ?? req.admin!.oid, action: "alert_approve", target: id } });
-    const r = await runAlertMatch(d, [a.id]);
-    return { ok: true, ...r };
+    const by = req.admin!.email ?? req.admin!.oid;
+    const r = await approveAlert(d, id, by);
+    await d.auditLog.create({ data: { actor: by, action: "alert_approve", target: id, reason: `${r.newMatches} matches, ${r.notified} notified` } });
+    // A pending approval email for this alert is now settled.
+    const pending = await d.approval.findFirst({ where: { refId: id, kind: "alert_approve", status: "pending" } });
+    if (pending) await d.approval.update({ where: { id: pending.id }, data: { status: "approved", decidedAt: new Date(), decidedBy: by, decisionNote: "approved in admin" } });
+    return { ok: true, alerts: 1, ...r };
   });
 
   app.post("/api/admin/alerts/:id/reject", async (req) => {
@@ -119,6 +123,15 @@ export async function adminRoutes(app: FastifyInstance) {
     await db().alert.update({ where: { id }, data: { status: "rejected", reviewedBy: req.admin!.email ?? req.admin!.oid, reviewedAt: new Date() } });
     await db().auditLog.create({ data: { actor: req.admin!.email ?? req.admin!.oid, action: "alert_reject", target: id } });
     return { ok: true };
+  });
+
+  app.post("/api/admin/alerts/:id/retract", async (req) => {
+    const { id } = req.params as { id: string };
+    const { reason } = z.object({ reason: z.string().min(3).max(500) }).parse(req.body);
+    const by = req.admin!.email ?? req.admin!.oid;
+    const r = await retractAlert(db(), id, by, reason);
+    await db().auditLog.create({ data: { actor: by, action: "alert_retract", target: id, reason } });
+    return { ok: true, ...r };
   });
 
   app.post("/api/admin/alerts/:id/reopen", async (req) => {

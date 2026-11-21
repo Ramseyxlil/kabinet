@@ -8,6 +8,7 @@ var containers = [
   'voice'
   'share-cards'
   'leaflets'
+  'exports'
   'deploy-functions'
 ]
 
@@ -55,7 +56,7 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
           enabled: true
           type: 'Lifecycle'
           definition: {
-            filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'pack-photos/', 'doc-photos/', 'share-cards/' ] }
+            filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'pack-photos/', 'doc-photos/', 'share-cards/', 'exports/' ] }
             actions: { baseBlob: { delete: { daysAfterModificationGreaterThan: 90 } } }
           }
         }

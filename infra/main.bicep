@@ -35,6 +35,18 @@ param speechSku string = 'F0'
 @description('Optional public IP allowed through the SQL firewall for admin scripts.')
 param adminClientIp string = ''
 
+@description('Owner email for approvals, alerts and the weekly digest.')
+param ownerEmail string = 'abdulrafiu@izusoft.tech'
+
+@description('Monthly budget in USD used by the ops agent.')
+param monthlyBudgetUsd int = 70
+
+@description('Notification Hubs tier: Free (500 devices) or Basic.')
+param notificationHubSku string = 'Free'
+
+@description('Set to true once the SMS partner (Messaging Connect) is set up.')
+param smsAlertsEnabled bool = false
+
 var webAppName = 'kabinet-${suffix}'
 var tags = {
   app: 'kabinet'
@@ -101,6 +113,17 @@ module comms 'modules/comms.bicep' = {
   }
 }
 
+module notifications 'modules/notifications.bicep' = {
+  name: 'notifications'
+  params: {
+    location: location
+    suffix: suffix
+    keyVaultName: keyVault.outputs.name
+    sku: notificationHubSku
+    tags: tags
+  }
+}
+
 module web 'modules/web.bicep' = {
   name: 'web'
   params: {
@@ -124,6 +147,10 @@ module web 'modules/web.bicep' = {
       ENTRA_ADMIN_CLIENT_ID: adminClientId
       PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
       OTP_SMS_ENABLED: 'false'
+      SMS_ALERTS_ENABLED: string(smsAlertsEnabled)
+      NOTIFICATION_HUB_NAME: notifications.outputs.hubName
+      FUNCTIONS_BASE_URL: 'https://func-kabinet-${suffix}.azurewebsites.net'
+      OWNER_EMAIL: ownerEmail
       NODE_ENV: 'production'
       SCM_DO_BUILD_DURING_DEPLOYMENT: 'false'
       WEBSITE_RUN_FROM_PACKAGE: '1'
@@ -148,6 +175,18 @@ module functions 'modules/functions.bicep' = {
       OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
       OPENAI_DEPLOYMENT: openAiDeploymentName
       PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
+      ACS_ENDPOINT: comms.outputs.endpoint
+      ACS_EMAIL_SENDER: comms.outputs.sender
+      SPEECH_ENDPOINT: ai.outputs.speechEndpoint
+      SPEECH_REGION: location
+      SPEECH_RESOURCE_ID: ai.outputs.speechId
+      NOTIFICATION_HUB_NAME: notifications.outputs.hubName
+      SMS_ALERTS_ENABLED: string(smsAlertsEnabled)
+      OWNER_EMAIL: ownerEmail
+      MONTHLY_BUDGET_USD: string(monthlyBudgetUsd)
+      AZURE_SUBSCRIPTION_ID: subscription().subscriptionId
+      AZURE_RESOURCE_GROUP: resourceGroup().name
+      LOG_WORKSPACE_ID: monitoring.outputs.workspaceCustomerId
     }
   }
 }
@@ -167,6 +206,7 @@ module roles 'modules/roles.bicep' = {
     openAiName: ai.outputs.openAiName
     speechName: ai.outputs.speechName
     acsName: comms.outputs.name
+    workspaceName: monitoring.outputs.workspaceName
   }
 }
 

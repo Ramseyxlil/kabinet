@@ -34,6 +34,18 @@ model Member {
   role         String         @default("owner") @db.NVarChar(20)
   lang         String         @default("en") @db.NVarChar(5)
   isReviewer   Boolean        @default(false)
+  /// JSON: { push, sms, email } channel switches. Critical alerts always use at least one channel.
+  notifyPrefs  String         @default("{\"push\":true,\"sms\":true,\"email\":true}") @db.NVarChar(300)
+  /// Optional phone number for SMS alerts, encrypted.
+  phoneEnc     String?        @db.NVarChar(500)
+  suspendedAt   DateTime?
+  suspendReason String?       @db.NVarChar(500)
+  /// Raised to sign the member out everywhere: tokens carry it and are rejected if it changed.
+  sessionVersion Int          @default(0)
+  appVersion    String?       @db.NVarChar(20)
+  /// Nigerian state, only if the user allowed location.
+  state         String?       @db.NVarChar(40)
+  snapCapResetAt DateTime?
   createdAt    DateTime       @default(now())
   lastSeenAt   DateTime       @default(now())
   deletedAt    DateTime?
@@ -117,6 +129,9 @@ model LeafletText {
   pages     Int?
   chars     Int       @default(0)
   error     String?   @db.NVarChar(1000)
+  /// JSON quality check: { english, length, hasDosing, ok }
+  quality   String?   @db.NVarChar(500)
+  textHash  String?   @db.NVarChar(64)
   fetchedAt DateTime  @default(now())
 }
 
@@ -145,6 +160,7 @@ model Pack {
   addedAt         DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   deletedAt       DateTime?
+  verdictUpdatedAt DateTime?
   schedules       Schedule[]
 
   @@index([householdId])
@@ -186,6 +202,11 @@ model Alert {
   isMedicine      Boolean       @default(true)
   status          String        @default("pending_review") @db.NVarChar(20)
   skipReason      String?       @db.NVarChar(300)
+  confidence      Float?
+  triageDecision  String?       @db.NVarChar(30)
+  triageReason    String?       @db.NVarChar(1000)
+  retractedAt     DateTime?
+  retractReason   String?       @db.NVarChar(500)
   reviewedBy      String?       @db.NVarChar(200)
   reviewedAt      DateTime?
   createdAt       DateTime      @default(now())
@@ -259,6 +280,8 @@ model ExplainCache {
   quotes     String    @default("[]") @db.NVarChar(Max)
   audioPath  String?   @db.NVarChar(300)
   durationMs Int?
+  hidden     Boolean   @default(false)
+  hiddenReason String? @db.NVarChar(300)
   createdAt  DateTime  @default(now())
 
   @@unique([productId, lang, textHash])
@@ -287,6 +310,9 @@ model OutputReport {
   text        String    @db.NVarChar(Max)
   reason      String?   @db.NVarChar(1000)
   status      String    @default("open") @db.NVarChar(20)
+  category    String?   @db.NVarChar(30)
+  critical    Boolean   @default(false)
+  triagedAt   DateTime?
   createdAt   DateTime  @default(now())
 
   @@index([status, createdAt])
@@ -362,12 +388,151 @@ model UsageDay {
   calls            Int    @default(0)
 }
 
+/// Append-only: the API never updates or deletes rows here.
 model AuditLog {
   id        BigInt   @id @default(autoincrement())
   actor     String   @db.NVarChar(200)
   action    String   @db.NVarChar(60)
   target    String?  @db.NVarChar(200)
+  reason    String?  @db.NVarChar(1000)
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// One run of an automated agent: what it saw, what it decided and why.
+model AgentRun {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  agent      String    @db.NVarChar(40)
+  trigger    String    @db.NVarChar(60)
+  inputs     String    @default("{}") @db.NVarChar(Max)
+  decision   String?   @db.NVarChar(60)
+  reason     String?   @db.NVarChar(2000)
+  confidence Float?
+  outcome    String    @default("running") @db.NVarChar(30)
+  refId      String?   @db.NVarChar(80)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  durationMs Int?
+
+  @@index([agent, startedAt])
+  @@index([startedAt])
+}
+
+/// A critical decision sent to the owner by email. Decided once, by a signed single-use link.
+model Approval {
+  id            String    @id @default(uuid()) @db.UniqueIdentifier
+  kind          String    @db.NVarChar(40)
+  title         String    @db.NVarChar(300)
+  summary       String    @db.NVarChar(2000)
+  evidence      String    @default("[]") @db.NVarChar(Max)
+  onApprove     String    @db.NVarChar(1000)
+  onReject      String    @db.NVarChar(1000)
+  safeDefault   String    @db.NVarChar(10)
+  refType       String?   @db.NVarChar(30)
+  refId         String?   @db.NVarChar(80)
+  dedupeKey     String    @unique @db.NVarChar(200)
+  status        String    @default("pending") @db.NVarChar(20)
+  tokenNonce    String    @db.NVarChar(64)
+  instanceId    String?   @db.NVarChar(100)
+  deadline      DateTime
+  remindAt      DateTime?
+  remindedAt    DateTime?
+  emailSentAt   DateTime?
+  decidedAt     DateTime?
+  decidedBy     String?   @db.NVarChar(200)
+  decisionNote  String?   @db.NVarChar(500)
+  createdAt     DateTime  @default(now())
+
+  @@index([status, createdAt])
+}
+
+/// Small key-value store for agent state (freeze flags, last alert times, dedupe of ops emails).
+model SystemState {
+  key       String   @id @db.NVarChar(100)
+  value     String   @db.NVarChar(Max)
+  updatedAt DateTime @updatedAt
+}
+
+/// In-app inbox item. Also the source record for push, SMS and email sends.
+model Notification {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  memberId    String?   @db.UniqueIdentifier
+  type        String    @db.NVarChar(40)
+  priority    String    @db.NVarChar(10)
+  titleEn     String    @db.NVarChar(200)
+  titlePcm    String    @db.NVarChar(200)
+  bodyEn      String    @db.NVarChar(1000)
+  bodyPcm     String    @db.NVarChar(1000)
+  deepLink    String?   @db.NVarChar(300)
+  dedupeKey   String    @db.NVarChar(200)
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+  sends       NotificationSend[]
+
+  @@unique([householdId, dedupeKey])
+  @@index([householdId, createdAt])
+}
+
+model NotificationSend {
+  id             String       @id @default(uuid()) @db.UniqueIdentifier
+  notificationId String       @db.UniqueIdentifier
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  channel        String       @db.NVarChar(10)
+  status         String       @db.NVarChar(20)
+  providerId     String?      @db.NVarChar(200)
+  error          String?      @db.NVarChar(1000)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([notificationId])
+  @@index([channel, createdAt])
+}
+
+model PushDevice {
+  id             String    @id @default(uuid()) @db.UniqueIdentifier
+  memberId       String    @db.UniqueIdentifier
+  householdId    String    @db.UniqueIdentifier
+  platform       String    @db.NVarChar(10)
+  tokenHash      String    @unique @db.NVarChar(100)
+  installationId String    @db.NVarChar(100)
+  appVersion     String?   @db.NVarChar(20)
+  createdAt      DateTime  @default(now())
+  lastSeenAt     DateTime  @default(now())
+  disabledAt     DateTime?
+
+  @@index([memberId])
+  @@index([householdId])
+}
+
+model ExportRequest {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  memberId    String    @db.UniqueIdentifier
+  status      String    @default("pending") @db.NVarChar(20)
+  blobPath    String?   @db.NVarChar(300)
+  expiresAt   DateTime?
+  error       String?   @db.NVarChar(500)
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([status, createdAt])
+}
+
+model Broadcast {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  createdBy   String    @db.NVarChar(200)
+  segment     String    @default("{}") @db.NVarChar(1000)
+  channels    String    @default("[]") @db.NVarChar(200)
+  priority    String    @default("normal") @db.NVarChar(10)
+  titleEn     String    @db.NVarChar(200)
+  titlePcm    String    @db.NVarChar(200)
+  bodyEn      String    @db.NVarChar(1000)
+  bodyPcm     String    @db.NVarChar(1000)
+  audience    Int       @default(0)
+  status      String    @default("draft") @db.NVarChar(20)
+  sentCount   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  sentAt      DateTime?
 }

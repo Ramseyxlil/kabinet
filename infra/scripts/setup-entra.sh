@@ -31,7 +31,7 @@ body_file="$(mktemp)"
 cat > "$body_file" <<JSON
 {
   "identifierUris": ["api://$admin_app"],
-  "spa": { "redirectUris": ["https://$WEB_APP_NAME.azurewebsites.net/admin/", "http://localhost:5173/admin/"] },
+  "spa": { "redirectUris": ["https://$WEB_APP_NAME.azurewebsites.net/admin/", "https://$WEB_APP_NAME.azurewebsites.net/approve/", "http://localhost:5173/admin/"] },
   "api": {
     "requestedAccessTokenVersion": 2,
     "oauth2PermissionScopes": [{
@@ -43,7 +43,7 @@ cat > "$body_file" <<JSON
     }],
     "preAuthorizedApplications": [{ "appId": "04b07795-8ddb-461a-bbee-02f9e1bf7b46", "delegatedPermissionIds": ["$scope_id"] }]
   },
-  "optionalClaims": { "accessToken": [{ "name": "email", "essential": false }] }
+  "optionalClaims": { "accessToken": [{ "name": "email", "essential": false }], "idToken": [{ "name": "auth_time", "essential": false }, { "name": "email", "essential": false }] }
 }
 JSON
 az rest --method PATCH --url "https://graph.microsoft.com/v1.0/applications/$admin_obj" \

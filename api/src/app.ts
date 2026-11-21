@@ -17,6 +17,8 @@ import { packRoutes } from "./routes/packs.js";
 import { personRoutes } from "./routes/persons.js";
 import { publicRoutes } from "./routes/public.js";
 import { snapRoutes } from "./routes/snaps.js";
+import { agentRoutes } from "./routes/agents.js";
+import { notificationRoutes } from "./routes/notifications.js";
 
 export const SITE_PAGES = ["privacy", "terms", "delete-account"];
 
@@ -25,6 +27,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
     logger: opts.logger ? { level: "info", redact: ["req.headers.authorization"] } : false,
     bodyLimit: 1024 * 1024,
     trustProxy: true,
+    routerOptions: { maxParamLength: 500 },
   });
 
   await app.register(helmet, {
@@ -67,6 +70,8 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(async (s) => packRoutes(s));
   await app.register(async (s) => documentRoutes(s));
   await app.register(async (s) => adminRoutes(s));
+  await app.register(async (s) => agentRoutes(s));
+  await app.register(async (s) => notificationRoutes(s));
 
   const root = opts.staticRoot;
   if (root && existsSync(join(root, "site"))) {
@@ -75,6 +80,15 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
     if (existsSync(join(root, "admin"))) {
       await app.register(fastifyStatic, { root: join(root, "admin"), prefix: "/admin/", decorateReply: false, maxAge: "1h" });
       app.get("/admin", (_req, reply) => reply.redirect("/admin/"));
+      // Approval links from email open a confirmation page; it never decides on GET.
+      const approvePage = (_req: unknown, reply: { header(k: string, v: string): unknown; sendFile(f: string, r: string): unknown }) => {
+        reply.header("Cache-Control", "no-store");
+        reply.header("Referrer-Policy", "no-referrer");
+        reply.header("X-Robots-Tag", "noindex");
+        return reply.sendFile("approve.html", join(root, "admin"));
+      };
+      app.get("/approve/", approvePage as never);
+      app.get("/approve/:token", approvePage as never);
     }
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith("/api/")) return reply.code(404).send({ code: "not_found", message: "Not found" });

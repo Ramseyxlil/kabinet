@@ -1,0 +1,119 @@
+import type { Db } from "../../../api/src/lib/db.js";
+import { agentRun } from "../../../api/src/lib/agents.js";
+import { approveAlert, triageAlert } from "../../../api/src/lib/alertActions.js";
+import { requestApproval, sourceSentence, type Evidence, type NewApproval } from "../../../api/src/lib/approvals.js";
+import { pj } from "../../../api/src/lib/json.js";
+import { normalizeNrn } from "../../../api/src/lib/nrn.js";
+
+type ExtractionLike = { confidence?: number; products?: { name: string; nrn: string | null; batches: string[]; manufacturer: string | null }[] };
+
+/** Every extracted field next to the sentence it came from, with a reason when it may be wrong. */
+export function alertEvidence(a: { title: string; bodyText: string; alertType: string; sourceUrl: string; publishedAt: Date; nrns: string; batches: string; extracted: string | null }, inGreenbook: (nrn: string) => boolean): Evidence[] {
+  const text = `${a.title}
+${a.bodyText}`;
+  const ex = pj<ExtractionLike>(a.extracted, {});
+  const items: Evidence[] = [];
+  const falsified = /falsified|fake|counterfeit/i;
+  for (const p of ex.products ?? []) {
+    const src = sourceSentence(text, p.name);
+    items.push({ label: "Product", value: p.name, source: src, uncertain: src ? null : "This name does not appear word for word in the notice." });
+    if (p.manufacturer) {
+      const m = sourceSentence(text, p.manufacturer);
+      items.push({ label: "Manufacturer", value: p.manufacturer, source: m, uncertain: m ? null : "Not found word for word in the notice." });
+    }
+  }
+  for (const n of pj<string[]>(a.nrns, [])) {
+    const src = sourceSentence(text, n);
+    let uncertain: string | null = null;
+    if (!src) uncertain = "This NAFDAC number does not appear word for word in the notice.";
+    else if (!inGreenbook(normalizeNrn(n) ?? n) && !falsified.test(src)) uncertain = "Not in the Greenbook, and the sentence does not call it fake or falsified.";
+    items.push({ label: "NAFDAC number", value: n, source: src, uncertain });
+  }
+  if (!pj<string[]>(a.nrns, []).length) items.push({ label: "NAFDAC number", value: "", source: null, uncertain: "No NAFDAC number was found, so no pack can be matched." });
+  for (const b of pj<string[]>(a.batches, [])) {
+    const src = sourceSentence(text, b);
+    items.push({ label: "Batch", value: b, source: src, uncertain: src ? null : "This batch does not appear word for word in the notice." });
+  }
+  items.push({ label: "Alert type", value: a.alertType, source: a.title, uncertain: a.alertType === "other" ? "The type could not be classified." : null });
+  const conf = ex.confidence ?? null;
+  items.push({ label: "Reading confidence", value: conf === null ? "not given" : conf.toFixed(2), source: null, uncertain: conf !== null && conf < 0.85 ? "Below 0.85, so the numbers above deserve a second look." : null });
+  items.push({ label: "Published", value: a.publishedAt.toISOString().slice(0, 10), source: null });
+  items.push({ label: "Source", value: a.sourceUrl, source: null });
+  return items;
+}
+
+/**
+ * Alert triage agent. Code rules decide:
+ *   auto-approve: official source, qualifying type, exact NRN in the text, NRN in the Greenbook or named as falsified, high confidence
+ *   auto-skip:    not a medicine, or foreign only (logged, no email)
+ *   otherwise:    one approval email; safe default is to notify nobody.
+ * Alerts that existed before the agent started (`backlog`) never trigger one email each:
+ * they get silent approvals listed in admin and one summary email.
+ */
+export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: boolean; requested?: (a: NewApproval) => void } = {}): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  const inc = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
+  const silent: string[] = [];
+  for (const id of alertIds) {
+    const a = await d.alert.findUnique({ where: { id } });
+    if (!a || a.triageDecision) continue;
+    const nrns = pj<string[]>(a.nrns, []);
+    const greenbook = new Set((await d.product.findMany({ where: { nrn: { in: nrns.map((n) => normalizeNrn(n) ?? n) } }, select: { nrn: true } })).map((p) => p.nrn));
+    const modelConfidence = pj<ExtractionLike>(a.extracted, {}).confidence ?? null;
+    const t = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, concernsNigeria: a.concernsNigeria, nrns, modelConfidence }, (n) => greenbook.has(n));
+
+    await agentRun(d, "alert-triage", opts.backlog ? "backlog" : "alerts-poll", { alertId: a.id, title: a.title, nrns, alertType: a.alertType, modelConfidence }, async () => {
+      await d.alert.update({ where: { id: a.id }, data: { triageDecision: t.decision, triageReason: t.reasons.join("; ").slice(0, 1000), confidence: t.confidence } });
+      if (t.decision === "auto_skip") {
+        if (a.status !== "skipped") await d.alert.update({ where: { id: a.id }, data: { status: "skipped", skipReason: t.reasons.join("; ") } });
+        inc("auto_skip");
+        return { decision: "auto_skip", reason: t.reasons.join("; "), confidence: t.confidence, refId: a.id };
+      }
+      if (t.decision === "auto_approve") {
+        const r = await approveAlert(d, a.id, "agent:alert-triage");
+        const fyi: NewApproval = {
+          kind: "alert_retract",
+          title: `Auto-approved NAFDAC alert: ${a.title}`.slice(0, 280),
+          summary: `The alert met every auto-approval rule, so it was approved. ${r.newMatches} packs matched and ${r.notified} households were told. You only need to act if this was wrong.`,
+          evidence: alertEvidence(a, (n) => greenbook.has(n)),
+          editPath: `/admin/#alerts?edit=${a.id}`,
+          onApprove: "Retract: mark the alert retracted, remove the red verdict from matched packs, and send affected users an update.",
+          onReject: "Keep the alert. Nothing changes.",
+          safeDefault: "reject",
+          refType: "alert",
+          refId: a.id,
+          dedupeKey: `alert_retract:${a.id}`,
+          fyi: true,
+        };
+        if (!opts.backlog) {
+          await requestApproval(d, fyi);
+          opts.requested?.(fyi);
+        }
+        inc("auto_approve");
+        return { decision: "auto_approve", reason: t.reasons.join("; "), confidence: t.confidence, outcome: `${r.newMatches} matches, ${r.notified} notified`, refId: a.id };
+      }
+      const ask: NewApproval = {
+        kind: "alert_approve",
+        title: `Approve NAFDAC alert? ${a.title}`.slice(0, 280),
+        summary: `This alert did not meet every auto-approval rule: ${t.reasons.join("; ")}.`,
+        evidence: alertEvidence(a, (n) => greenbook.has(n)),
+        editPath: `/admin/#alerts?edit=${a.id}`,
+        onApprove: "Approve the alert, match it to packs, turn those packs red and notify the households at once.",
+        onReject: "Reject the alert. Nobody is notified.",
+        safeDefault: "reject",
+        refType: "alert",
+        refId: a.id,
+        dedupeKey: `alert_approve:${a.id}`,
+        remindAfterMs: 12 * 60 * 60 * 1000,
+      };
+      // Older alerts (backlog) get a silent approval listed in admin, not one email each.
+      await requestApproval(d, { ...ask, silent: !!opts.backlog, ttlMs: opts.backlog ? 30 * 24 * 60 * 60 * 1000 : undefined });
+      if (opts.backlog) silent.push(a.id);
+      else opts.requested?.(ask);
+      inc("needs_approval");
+      return { decision: "needs_approval", reason: t.reasons.join("; "), confidence: t.confidence, refId: a.id };
+    });
+  }
+  counts.silentBacklog = silent.length;
+  return counts;
+}
