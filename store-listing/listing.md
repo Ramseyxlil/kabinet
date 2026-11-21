@@ -1,0 +1,80 @@
+# Play Store listing
+
+Paste these into Play Console > Grow > Store presence > Main store listing.
+
+## App name (max 30)
+
+Kabinet: Medicine Checker
+
+## Short description (max 80)
+
+Snap a medicine pack. Check NAFDAC registration, alerts and expiry in seconds.
+
+## Full description (max 4000)
+
+Kabinet helps Nigerian families check medicines before anyone takes them.
+
+Snap the pack. Kabinet reads the name, the NAFDAC number, the batch and the expiry date. You check what it read and fix anything that is wrong. Then you get a clear answer:
+
+Green: the NAFDAC number is in NAFDAC's Greenbook, the pack is not on any NAFDAC alert we have checked, it is in date, and there is no clash for the person taking it.
+
+Amber: we could not confirm something. Some real products are missing from the Greenbook, so amber never means fake. Ask your pharmacist.
+
+Red: the pack is on a NAFDAC alert, it has expired, or there is a clash for this person, such as the same ingredient in two medicines, or a stated allergy. Red always tells you to talk to a pharmacist or doctor today, and says why.
+
+HOW TO TAKE IT
+Kabinet explains the medicine in plain English or Nigerian Pidgin, as text and a voice note. The explanation uses only the medicine's own leaflet. Dose lines are quoted word for word from the leaflet. Kabinet never makes up a dose.
+
+YOUR FAMILY'S CABINET
+Add the people you care for, with their age group and allergies. Save packs to your cabinet. Get dose reminders, a day-3 check-in for malaria and antibiotic courses, and a reminder before a pack expires. If NAFDAC later issues an alert that matches a pack in your cabinet, Kabinet tells you.
+
+SHARE WITH FAMILY
+Share a check on WhatsApp. The share card shows the product, the result and the expiry date. It never shows anyone's name or health details.
+
+YOUR DATA
+Your first check works without an account. Health details are stored only with your consent, and are encrypted. You can export or delete everything at any time, in the app or on our website. No ads. No selling of data.
+
+LANGUAGES
+English and Nigerian Pidgin. Yoruba, Hausa and Igbo are coming soon.
+
+IMPORTANT
+Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor. If someone is very ill, go to a clinic or hospital at once.
+
+Kabinet uses public information from NAFDAC's Greenbook and NAFDAC's public alerts. Kabinet is not made by or connected to NAFDAC.
+
+## Category
+
+**Medical.**
+
+Why: Kabinet's job is checking medicines and giving medication information and reminders. Google Play's Medical category covers drug and treatment references and medication management. Health & Fitness is aimed at fitness, workouts and wellness tracking, which Kabinet does not do. Choosing Medical also matches the Health apps declaration (medication and treatment management).
+
+## Tags (choose up to 5 in Play Console)
+
+Medicine reminder, Health information, Pharmacy, Family health, Drug reference
+
+## Contact details
+
+- Developer name: Stonfa Games
+- Email: [CONTACT EMAIL]
+- Website: https://<web-app-host>
+- Phone: optional, leave blank
+
+## Links
+
+- Privacy policy: https://<web-app-host>/privacy
+- Account deletion (Data safety > Data deletion): https://<web-app-host>/delete-account
+- Terms: https://<web-app-host>/terms
+
+## Graphics
+
+| Asset | File |
+| --- | --- |
+| App icon, 512 x 512 PNG | `icon-512.png` |
+| Feature graphic, 1024 x 500 | `feature-graphic-1024x500.png` |
+| Phone screenshots, 1080 x 2280 (8) | `phone-screenshots/1-welcome.png` to `8-alert.png` |
+
+Screenshots are rendered from the app's golden tests with sample data (fictional people and a fictional product, "Paramol-K"). The alert screenshot uses the title of a real public NAFDAC alert (Public Alert No. 042/2026).
+
+## Release notes for 1.0.0
+
+First release. Snap a medicine pack to check NAFDAC registration, alerts and expiry. Hear how to take it in English or Pidgin. Save your family's medicines and get reminders.

@@ -45,7 +45,7 @@ class FakeApi implements Api {
   static PackFields get greenFields => PackFields(name: 'Paramol-K Tablets', activeIngredients: ['Paracetamol'], strength: '500 mg', form: 'Tablet', nrn: 'A4-0000', batch: 'PK25118', manufactureDate: '03/2025', expiryDate: '02/2028', confidence: {'name': 0.97, 'activeIngredients': 0.95, 'strength': 0.96, 'nrn': 0.93, 'batch': 0.62, 'expiryDate': 0.9, 'manufactureDate': 0.88});
 
   static const explanationEn =
-      'Paracetamol treats mild to moderate pain and fever. Swallow the tablets with a glass of water. You can take it with or without food. Do not take other medicines that also contain paracetamol. Stop and see a doctor if you get a rash or yellow eyes. Store it in a dry place below thirty degrees.';
+      'Paracetamol treats mild to moderate pain and fever. Swallow the tablets with a glass of water. You can take it with or without food. Do not take other medicines that also contain paracetamol. Stop and see a doctor if you get a rash or yellow eyes. Keep it in a cool, dry place, away from children.';
 
   static CheckResult result(String verdict, {String? personId}) {
     final reasons = switch (verdict) {

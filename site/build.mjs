@@ -9,7 +9,7 @@ const out = join(root, "dist");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets", "fonts"), { recursive: true });
 
-const logo = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0E6B4C"/><path d="M14 8h20a3 3 0 0 1 3 3v26a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M11 24h26" stroke="#fff" stroke-width="2.6"/><path d="M17 34.5l4 4 9-9" fill="none" stroke="#fff" stroke-width="0"/><path d="M18.5 15.5l3.5 3.5 7.5-7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="31" r="2" fill="#fff"/></svg>`;
+const logo = `<img class="logo" src="/assets/icon.svg" alt="" width="36" height="36">`;
 
 function page({ title, description, body, path, scripts = [] }) {
   return `<!doctype html>
@@ -57,7 +57,7 @@ for (const p of pages) {
 
 cpSync(join(root, "src", "site.css"), join(out, "assets", "site.css"));
 cpSync(join(root, "src", "delete.js"), join(out, "assets", "delete.js"));
-writeFileSync(join(out, "assets", "icon.svg"), logo.replace('class="logo" ', 'xmlns="http://www.w3.org/2000/svg" '));
+cpSync(join(root, "src", "icon.svg"), join(out, "assets", "icon.svg"));
 for (const w of ["Regular", "SemiBold", "Bold", "ExtraBold"]) cpSync(join(root, "..", "api", "assets", "fonts", `PlusJakartaSans-${w}.ttf`), join(out, "assets", "fonts", `PlusJakartaSans-${w}.ttf`));
 writeFileSync(join(out, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n");
 console.log(`site built: ${pages.length} pages`);
