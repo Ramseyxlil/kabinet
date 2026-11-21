@@ -258,10 +258,14 @@ def main():
     tap(r"^Send code$")
     wait_for(r"Enter the code", timeout=60)
     type_text(CODE)
-    wait_for(r"Your health details", timeout=60)
-    screenshot("04-consent")
-    tap(r"I agree that Kabinet can store", scroll=True)
-    tap(r"^I agree$", scroll=True)
+    # Consent is asked once per account; a repeat run on the same account goes straight to the form.
+    n = wait_for(r"Your health details|^Age group$", timeout=60)
+    if re.search(r"Your health details", " ".join(labels(n))):
+        screenshot("04-consent")
+        tap(r"I agree that Kabinet can store", scroll=True)
+        tap(r"^I agree$", scroll=True)
+    else:
+        note("consent already given on this account")
     wait_for(r"Age group", timeout=60)
     n = find(r"Name or nickname") or find(r"android\.widget\.EditText")
     if n is not None:
