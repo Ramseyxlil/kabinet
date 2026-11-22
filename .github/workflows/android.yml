@@ -125,16 +125,16 @@ jobs:
         include:
           - { name: api26 phone, api: 26, target: google_apis, profile: pixel_4, mode: full }
           - { name: api30 phone, api: 30, target: google_apis, profile: pixel_4, mode: full }
-          - { name: api33 phone notifications denied, api: 33, target: google_apis, profile: pixel_6, mode: full, notif: deny }
+          - { name: api33 phone notifications denied, api: 33, target: default, profile: pixel_6, mode: full, notif: deny }
           - { name: api35 phone, api: 35, target: google_apis, profile: pixel_6, mode: full }
           - { name: api30 low-RAM, api: 30, target: google_apis, profile: pixel_4, mode: full, ram: 1024, heap: 128 }
-          - { name: api33 360x640dp phone, api: 33, target: google_apis, profile: pixel_4, mode: full, skin: 720x1280, density: 320 }
+          - { name: api33 360x640dp phone, api: 33, target: default, push: skip, profile: pixel_4, mode: full, skin: 720x1280, density: 320 }
           - { name: api34 7-inch tablet, api: 34, target: google_apis, profile: Nexus 7 2013, mode: full }
           - { name: api34 10-inch tablet, api: 34, target: google_apis, profile: pixel_tablet, mode: full }
-          - { name: api33 200% font largest display landscape, api: 33, target: google_apis, profile: pixel_6, mode: full, font: "2.0", wmdensity: "560", rotate: "1" }
-          - { name: api33 camera both photos, api: 33, target: google_apis, profile: pixel_6, mode: camera }
-          - { name: api33 camera with Don't keep activities, api: 33, target: google_apis, profile: pixel_6, mode: camera, dontkeep: "1" }
-          - { name: api33 airplane mode, api: 33, target: google_apis, profile: pixel_6, mode: offline }
+          - { name: api33 200% font largest display landscape, api: 33, target: default, push: skip, profile: pixel_6, mode: full, font: "2.0", wmdensity: "560", rotate: "1" }
+          - { name: api33 camera both photos, api: 33, target: default, profile: pixel_6, mode: camera }
+          - { name: api33 camera with Don't keep activities, api: 33, target: default, profile: pixel_6, mode: camera, dontkeep: "1" }
+          - { name: api33 airplane mode, api: 33, target: default, profile: pixel_6, mode: offline }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -169,7 +169,9 @@ jobs:
           DENSITY: ${{ matrix.wmdensity }}
           ROTATE: ${{ matrix.rotate }}
           DONT_KEEP: ${{ matrix.dontkeep }}
+          PUSH: ${{ matrix.push }}
         with:
+          emulator-boot-timeout: 900
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
@@ -213,9 +215,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Build the profile app with the performance test (before the emulator starts, to keep memory free)
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build apk --profile -t integration_test/perf_test.dart
       - name: Frame timings and cold start on API 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
+          emulator-boot-timeout: 900
           api-level: 30
           target: google_apis
           arch: x86_64
@@ -225,7 +233,7 @@ jobs:
           script: |
             adb install -r release/*-universal.apk
             for i in 1 2 3 4 5; do adb shell am force-stop com.stonfagames.kabinet; sleep 2; adb shell am start -W -n com.stonfagames.kabinet/.MainActivity | grep -E "TotalTime|WaitTime" | tee -a cold-start.txt; sleep 4; done
-            cd app && flutter pub get && flutter drive --profile --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
+            cd app && flutter drive --profile --use-application-binary=build/app/outputs/flutter-apk/app-profile.apk --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
       - name: Summarise
         if: always()
         run: |

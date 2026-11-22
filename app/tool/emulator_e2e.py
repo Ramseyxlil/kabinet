@@ -108,8 +108,26 @@ def handle_system_dialogs(root):
     return False
 
 
+_size = None
+
+
+def screen_size():
+    global _size
+    if _size is None:
+        out = adb("shell", "wm", "size").decode(errors="ignore")
+        m = re.findall(r"(\d+)x(\d+)", out)
+        w, h = map(int, m[-1]) if m else (1080, 2280)
+        rot = adb("shell", "dumpsys", "input").decode(errors="ignore")
+        if re.search(r"SurfaceOrientation: [13]", rot):
+            w, h = h, w
+        _size = (w, h)
+    return _size
+
+
 def swipe_up():
-    adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+    w, h = screen_size()
+    x = str(w // 2)
+    adb("shell", "input", "swipe", x, str(int(h * 0.75)), x, str(int(h * 0.3)), "300")
     time.sleep(0.8)
 
 
@@ -160,7 +178,11 @@ def pick_newest_photo():
     n = None
     while time.time() < end and n is None:
         root = dump()
-        n = find(r"^Photo taken|^Image taken", root)
+        if handle_system_dialogs(root):
+            continue
+        # Android 13+ photo picker labels items "Photo taken on ..."; the older file chooser shows
+        # the file name, which push_photo starts with a timestamp.
+        n = find(r"^Photo taken|^Image taken|^\d{9,}-", root)
         if n is None:
             tab = find(r"^Photos$", root)
             if tab is not None:
@@ -346,7 +368,7 @@ def main():
         sys.exit(1)
     if MODE == "full":
         verdicts = {k: results.get(k) for k in ("green", "amber", "red")}
-        push_needed = os.environ.get("NOTIF") != "deny"
+        push_needed = os.environ.get("NOTIF") != "deny" and os.environ.get("PUSH") != "skip"
         if verdicts != {"green": "green", "amber": "amber", "red": "red"} or (push_needed and results.get("push_seconds") is None):
             sys.exit(1)
 
@@ -419,7 +441,7 @@ def full_mode():
     wait_for(r"already has a medicine with paracetamol", timeout=20, scroll=True)
     screenshot("07-verdict-red-reason")
 
-    results["push_seconds"] = push_test() if os.environ.get("NOTIF") != "deny" else None
+    results["push_seconds"] = push_test() if os.environ.get("NOTIF") != "deny" and os.environ.get("PUSH") != "skip" else None
     return results
 
 

@@ -20,15 +20,28 @@ Future<void> main() async {
   final push = FirebasePush();
   final info = await PackageInfo.fromPlatform();
   final state = AppState(api: HttpApi(store), store: store, notifier: notifier, push: push, appVersion: info.version);
-  await notifier.init((payload) => openPayload(state, payload));
-  await push.init((payload) => openPayload(state, payload));
-  unawaited(registerBackgroundWork().catchError((_) {}));
+  // Only what is stored on the phone is loaded before the first frame. Notifications, push
+  // and background work start afterwards with time limits, so a slow or missing service
+  // (for example no Google Play services) can never leave the app on a blank screen.
   await state.init();
-  unawaited(state.registerPush());
+  runApp(KabinetApp(state: state));
   state.startConfigPolling();
   // Alerts, inbox and config are checked again whenever the app comes back to the front.
   AppLifecycleListener(onResume: () => unawaited(state.refreshAll()));
-  runApp(KabinetApp(state: state));
+  unawaited(() async {
+    try {
+      await notifier.init((payload) => openPayload(state, payload)).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // Reminders still work once the plugin is ready; nothing to show the user here.
+    }
+    try {
+      await push.init((payload) => openPayload(state, payload)).timeout(const Duration(seconds: 10));
+      await state.registerPush();
+    } catch (_) {
+      // No push on this phone right now: in-app alerts and the 3-hourly check still run.
+    }
+    await registerBackgroundWork().catchError((_) {});
+  }());
   // Android may close the app while the camera is open on the side photo. On the next start,
   // go straight back to the side photo with the front photo kept.
   if (state.onboarded && await state.restoreCapture() != null) {
