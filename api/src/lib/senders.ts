@@ -43,23 +43,30 @@ export class NotificationHubsPush implements PushSender {
   async enabled() {
     return (process.env.PUSH_ENABLED ?? "true") === "true" && !!(await this.conn());
   }
-  /** Sends to specific app installations by their installation tags. */
+  /**
+   * Sends to specific app installations by their installation tags. Notification Hubs allows 20
+   * tags in one expression, so larger sets go in batches of 20 (newest devices first).
+   */
   async send(installationIds: string[], m: { title: string; body: string; deepLink?: string; priority: Priority }) {
     const c = (await this.conn())!;
     const uri = `${c.endpoint}${NH_HUB}/messages/?api-version=2020-06`;
-    const tags = installationIds.slice(0, 20).map((i) => `$InstallationId:{${i}}`).join(" || ");
-    const r = await fetch(uri, {
-      method: "POST",
-      headers: {
-        Authorization: sasToken(`${c.endpoint}${NH_HUB}`, c.keyName, c.key),
-        "Content-Type": "application/json;charset=utf-8",
-        "ServiceBusNotification-Format": "fcmv1",
-        "ServiceBusNotification-Tags": tags,
-      },
-      body: JSON.stringify(fcmV1Payload(m)),
-    });
-    if (r.status >= 300) throw new Error(`notification hubs ${r.status}: ${(await r.text()).slice(0, 300)}`);
-    return { id: r.headers.get("location")?.split("/").pop()?.split("?")[0] ?? `nh-${Date.now()}` };
+    const ids: string[] = [];
+    for (let i = 0; i < installationIds.length; i += 20) {
+      const tags = installationIds.slice(i, i + 20).map((x) => `$InstallationId:{${x}}`).join(" || ");
+      const r = await fetch(uri, {
+        method: "POST",
+        headers: {
+          Authorization: sasToken(`${c.endpoint}${NH_HUB}`, c.keyName, c.key),
+          "Content-Type": "application/json;charset=utf-8",
+          "ServiceBusNotification-Format": "fcmv1",
+          "ServiceBusNotification-Tags": tags,
+        },
+        body: JSON.stringify(fcmV1Payload(m)),
+      });
+      if (r.status >= 300) throw new Error(`notification hubs ${r.status}: ${(await r.text()).slice(0, 300)}`);
+      ids.push(r.headers.get("location")?.split("/").pop()?.split("?")[0] ?? `nh-${Date.now()}`);
+    }
+    return { id: ids.join(",").slice(0, 200) };
   }
   /** Creates or updates the hub installation for a device's FCM token. */
   async upsertInstallation(installationId: string, fcmToken: string, tags: string[]): Promise<void> {

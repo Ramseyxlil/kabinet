@@ -115,7 +115,7 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
     if (!want("push") || !featureOn("notify_push")) {
       if (want("push")) await log("push", "switched_off");
     } else if (prefs.push && !quiet) {
-      const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null } });
+      const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null }, orderBy: { createdAt: "desc" } });
       if (devices.length && (await pushSender.enabled())) {
         try {
           const lock = lockScreenText(m.type, lang);
@@ -175,7 +175,7 @@ export async function sendDeferredPush(d: Db, sendId: string): Promise<boolean> 
     return false;
   }
   const lang = mem.lang === "pcm" ? "pcm" : "en";
-  const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null } });
+  const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null }, orderBy: { createdAt: "desc" } });
   if (!devices.length || !(await pushSender.enabled())) {
     await d.notificationSend.update({ where: { id: sendId }, data: { status: devices.length ? "disabled" : "no_device" } });
     return false;
