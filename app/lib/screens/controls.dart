@@ -153,8 +153,15 @@ class StorageErrorScreen extends StatelessWidget {
       bg: K.amberSoft,
       doodle: DoodleKind.bottleThinking,
       title: s.t('storageTitle'),
-      body: '${s.t('errStorage')}\n\n${s.t('errorCode')} ${s.storageError?.code ?? 'K-STORE-READ'}',
-      action: PrimaryButton(s.t('retry'), icon: Icons.refresh, onPressed: s.retryStorage),
+      body: '${s.t(s.storageFailures > 1 ? 'errStorageStill' : 'errStorage')}\n\n${s.t('errorCode')} ${s.storageError?.code ?? 'K-STORE-READ'}',
+      action: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        PrimaryButton(s.t('retry'), icon: Icons.refresh, onPressed: s.retryStorage),
+        // After a retry has also failed: sign in again. Nothing on the phone is deleted.
+        if (s.storageFailures > 1) ...[
+          const SizedBox(height: 10),
+          SecondaryButton(s.t('signInAgain'), icon: Icons.login, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AccountGate(next: AccountNext.reauth, prefill: s.memberIdentity)))),
+        ],
+      ]),
     );
   }
 }

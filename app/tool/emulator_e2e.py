@@ -438,6 +438,11 @@ def tap_dose_notification(pack_id, label):
         screenshot(f"fail-dose-{label}")
         raise TimeoutError(f"{label}: the dose screen did not open")
     screenshot(f"30-dose-{label}")
+    acts = adb("shell", "dumpsys", "activity", "activities").decode(errors="ignore")
+    records = set(re.findall(r"ActivityRecord\{(\w+) u0 " + re.escape(PKG) + r"/\.MainActivity", acts))
+    note(f"{label}: {len(records)} MainActivity instance(s)")
+    if len(records) != 1:
+        raise AssertionError(f"{label}: expected one activity after a notification tap, found {len(records)}")
     wait_for(r"^Taken$", timeout=10)
     wait_for(r"^In 30 min$", timeout=10)
     adb("shell", "input", "keyevent", "4")

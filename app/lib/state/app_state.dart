@@ -191,7 +191,8 @@ class AppState extends ChangeNotifier {
     try {
       await _loadSaved(markers);
     } on StorageReadError catch (e) {
-      storageError = const UserError('errStorage', 'K-STORE-READ');
+      storageFailures++;
+      storageError = UserError('errStorage', 'K-STORE-READ', unexpected: true);
       _report(storageError!, 'startup', UserAction.load);
       debugPrint('$e');
       notifyListeners();
@@ -205,6 +206,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     unawaited(refreshAll());
   }
+
+  /// How many launches or retries in a row could not read saved data.
+  int storageFailures = 0;
 
   /// Tries reading saved data again after a storage error.
   Future<void> retryStorage() => init();
@@ -425,6 +429,9 @@ class AppState extends ChangeNotifier {
     signedIn = true;
     sessionExpired = false;
     hadAccount = true;
+    // Signing in again after a storage error writes fresh tokens; the cabinet comes from the server.
+    storageError = null;
+    storageFailures = 0;
     hasConsent = j['hasConsent'] == true;
     memberIdentity = identity;
     await store.writeJson('member', {'hasConsent': hasConsent, 'identity': identity});

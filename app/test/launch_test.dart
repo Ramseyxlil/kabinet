@@ -181,4 +181,42 @@ void main() {
     final markers = await t.runAsync(() => store.readMarkers()) as Map;
     expect(markers['onboarded'], isTrue, reason: 'markers written on the first start after the update');
   });
+
+  testWidgets('if retry also fails: Sign in again with the email filled in, the cabinet kept, the error logged', (t) async {
+    final api = FakeApi();
+    final store = await t.runAsync(() => usedPhone(api)) as MemoryStore;
+    store.failReads['prefs'] = 2;
+    final s = await t.runAsync(() => coldStart(api, store)) as AppState;
+    await t.runAsync(() => s.retryStorage());
+    expect(s.storageFailures, 2);
+    expect(api.clientErrors, contains('K-STORE-READ@startup'));
+    await launch(t, s);
+    expect(find.textContaining("We still can't open"), findsOneWidget);
+    await t.tap(find.text('Sign in again'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('amina@example.com'), findsWidgets, reason: 'email filled in');
+    expect(store.data['cabinet'], isNotNull, reason: 'the cabinet on the phone is kept');
+    await t.runAsync(() => s.verifyCode('email', 'amina@example.com', '123456'));
+    expect(s.storageError, isNull);
+    expect(s.signedIn, isTrue);
+  });
+
+  test('sign out and delete account remove the email kept outside the encrypted store; nothing else personal is there', () async {
+    for (final deleteAccount in [false, true]) {
+      final api = FakeApi();
+      final store = await usedPhone(api);
+      final s = await coldStart(api, store);
+      expect((await store.readMarkers())['identity'], 'amina@example.com');
+      if (deleteAccount) {
+        await s.deleteEverything();
+      } else {
+        await s.signOut();
+      }
+      final m = await store.readMarkers();
+      expect(m['identity'], isNull);
+      expect(m['hadAccount'], isFalse);
+      expect(m.keys.toSet().difference({'onboarded', 'lang', 'hadAccount', 'identity'}), isEmpty, reason: 'only these markers exist');
+    }
+  });
 }

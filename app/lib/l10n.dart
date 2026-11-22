@@ -248,6 +248,7 @@ class Strings {
     'signInAgainBody': {'en': 'For your security, sign in again as {email}. Your cabinet is still on this phone and on our server.', 'pcm': 'For your safety, sign in again as {email}. Your cabinet still dey this phone and our server.'},
     'signInAgain': {'en': 'Sign in again', 'pcm': 'Sign in again'},
     'packNotFound': {'en': 'This medicine is no longer in your cabinet on this phone. Pull down on Today to refresh.', 'pcm': 'This medicine no dey your cabinet for this phone again. Pull Today down to refresh.'},
+    'errStorageStill': {'en': "We still can't open your saved data. Sign in again to get your cabinet back from our server. Nothing on this phone has been deleted.", 'pcm': 'We still no fit open the data wey you save. Sign in again make your cabinet come back from our server. We no delete anything for this phone.'},
     'saving': {'en': 'Saving...', 'pcm': 'We dey save...'},
     'savedOffline': {'en': "Saved on this phone. We'll add it to your cabinet when you're back online.", 'pcm': 'We don keep am for this phone. We go add am to your cabinet when network come back.'},
     'retry': {'en': 'Try again', 'pcm': 'Try again'},

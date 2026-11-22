@@ -13,10 +13,13 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- singleTask: a notification tap (its intent carries FLAG_ACTIVITY_NEW_TASK) reaches the
+             one existing activity through onNewIntent instead of starting a second activity and a
+             second Flutter engine. The empty taskAffinity stays, to prevent task hijacking. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
