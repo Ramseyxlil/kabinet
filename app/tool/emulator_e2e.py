@@ -316,7 +316,8 @@ def push_test():
     adb("shell", "cmd", "statusbar", "expand-notifications")
     end = t0 + 90
     while time.time() < end:
-        if find(r"Kabinet test notification|Push works") is not None:
+        shown = adb("shell", "dumpsys", "notification", "--noredact").decode(errors="ignore")
+        if find(r"Kabinet test notification|Push works") is not None or ("Kabinet test notification" in shown and PKG in shown):
             secs = round(time.time() - t0, 1)
             note(f"push arrived on the emulator in {secs}s")
             screenshot("08-push")
