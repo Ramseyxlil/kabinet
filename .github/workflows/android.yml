@@ -99,7 +99,7 @@ jobs:
             VERSION="${GITHUB_REF_NAME#v}"
             grep -q "^version: $VERSION+" pubspec.yaml || { echo "pubspec version does not match tag $GITHUB_REF_NAME"; exit 1; }
           else
-            VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*//p' pubspec.yaml)-check"
+            VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)-check"
           fi
           flutter build appbundle --release
           flutter build apk --release
