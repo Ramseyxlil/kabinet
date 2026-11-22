@@ -23,29 +23,130 @@ class HomeShell extends StatefulWidget {
 
 class HomeShellState extends State<HomeShell> {
   late int _tab = widget.initialTab;
-  void go(int i) => setState(() => _tab = i);
+
+  /// Tabs are built the first time they are opened and then kept, so switching back never
+  /// reloads, re-scrolls or flickers.
+  late final Set<int> _built = {widget.initialTab};
+  void go(int i) => setState(() {
+        _tab = i;
+        _built.add(i);
+      });
 
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
     final unseen = s.myAlerts.where((m) => !m.seen).length;
-    final pages = [const TodayScreen(), const CabinetScreen(), const SizedBox(), const AlertsScreen(), const FamilyScreen()];
+    const pages = [TodayScreen(), CabinetScreen(), SizedBox(), AlertsScreen(), FamilyScreen()];
     return Scaffold(
-      body: SafeArea(child: Column(children: [const ControlBanners(), Expanded(child: pages[_tab])])),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => i == 2 ? startSnap(context) : go(i),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.today_outlined), selectedIcon: const Icon(Icons.today), label: s.t('today')),
-          NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), selectedIcon: const Icon(Icons.inventory_2), label: s.t('cabinet')),
-          NavigationDestination(
-            icon: Container(width: 56, height: 40, decoration: BoxDecoration(color: K.green, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.photo_camera, color: Colors.white)),
-            label: s.t('snap'),
-            tooltip: s.t('snapNow'),
+      body: SafeArea(
+        child: Column(children: [
+          const ControlBanners(),
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              sizing: StackFit.expand,
+              children: [for (var i = 0; i < pages.length; i++) _built.contains(i) ? TickerMode(enabled: i == _tab, child: pages[i]) : const SizedBox()],
+            ),
           ),
-          NavigationDestination(icon: Badge(isLabelVisible: unseen > 0, label: Text('$unseen'), backgroundColor: K.red, child: const Icon(Icons.notifications_none)), selectedIcon: const Icon(Icons.notifications), label: s.t('alerts')),
-          NavigationDestination(icon: const Icon(Icons.people_outline), selectedIcon: const Icon(Icons.people), label: s.t('family')),
+        ]),
+      ),
+      bottomNavigationBar: KabinetNavBar(
+        selected: _tab,
+        onSelect: (i) => i == 2 ? startSnap(context) : go(i),
+        items: [
+          NavItem(Icons.today_outlined, Icons.today, s.t('today')),
+          NavItem(Icons.inventory_2_outlined, Icons.inventory_2, s.t('cabinet')),
+          NavItem(Icons.photo_camera, Icons.photo_camera, s.t('snap'), action: true, tooltip: s.t('snapNow')),
+          NavItem(Icons.notifications_none, Icons.notifications, s.t('alerts'), badge: unseen),
+          NavItem(Icons.people_outline, Icons.people, s.t('family')),
         ],
+      ),
+    );
+  }
+}
+
+class NavItem {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool action;
+  final int badge;
+  final String? tooltip;
+  const NavItem(this.icon, this.selectedIcon, this.label, {this.action = false, this.badge = 0, this.tooltip});
+}
+
+/// The bottom bar. Every slot has the same fixed size, so nothing moves when the selection
+/// changes; the selected tab turns bold and green in the same frame as the tap, with no
+/// animation. The Snap button is an action, not a tab, and sits in the same place always.
+class KabinetNavBar extends StatelessWidget {
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final List<NavItem> items;
+  const KabinetNavBar({super.key, required this.selected, required this.onSelect, required this.items});
+
+  static const double height = 72;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    return Material(
+      color: K.card,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: K.line))),
+          height: height * text.scale(1).clamp(1.0, 1.3),
+          child: Row(children: [
+            for (var i = 0; i < items.length; i++) Expanded(child: _NavButton(item: items[i], selected: i == selected && !items[i].action, onTap: () => onSelect(i), textScaler: text)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  final NavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+  final TextScaler textScaler;
+  const _NavButton({required this.item, required this.selected, required this.onTap, required this.textScaler});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = item.action ? K.green : selected ? K.green : K.muted;
+    Widget icon = item.action
+        ? Container(width: 52, height: 34, decoration: BoxDecoration(color: K.green, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.photo_camera, color: Colors.white, size: 22))
+        : Container(
+            width: 56,
+            height: 34,
+            decoration: BoxDecoration(color: selected ? K.greenSoft : Colors.transparent, borderRadius: BorderRadius.circular(17)),
+            child: Icon(selected ? item.selectedIcon : item.icon, color: color, size: 24),
+          );
+    if (item.badge > 0) icon = Badge(label: Text('${item.badge}'), backgroundColor: K.red, child: icon);
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: item.label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: item.tooltip ?? item.label,
+        excludeFromSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            icon,
+            const SizedBox(height: 4),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textScaler: textScaler,
+              style: TextStyle(fontFamily: K.font, fontSize: 12, color: color, fontWeight: selected || item.action ? FontWeight.w800 : FontWeight.w600),
+            ),
+          ]),
+        ),
       ),
     );
   }
