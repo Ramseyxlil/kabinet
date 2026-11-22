@@ -202,7 +202,8 @@ def pick_newest_photo():
     """System photo picker: tap the first (newest) photo. The file chooser on some Android
     versions does not pick from its grid with a tap; then switch to list view and tap the row."""
     def chooser_open():
-        return any("documentsui" in (e.get("package") or "") for e in dump().iter("node"))
+        # The file chooser (documentsui) or the Android 13+ photo picker (photopicker, media provider).
+        return any(k in (e.get("package") or "") for e in dump().iter("node") for k in ("documentsui", "photopicker", "providers.media"))
 
     def find_photo(root):
         # Android 13+ photo picker labels items "Photo taken on ..."; the file chooser shows the
@@ -226,7 +227,9 @@ def pick_newest_photo():
     if n is None:
         screenshot("fail-photo-picker")
         raise TimeoutError("no photo in the picker")
-    x, y = center(n)
+    # Let the picker sheet finish sliding in, so the first tap lands on the photo.
+    time.sleep(1.5)
+    x, y = center(find_photo(dump()) or n)
     switched = False
     for attempt in range(5):
         adb("shell", "input", "tap", str(x), str(y))
@@ -684,6 +687,9 @@ def main():
 def sign_in_and_add_child():
     # Sign in with the reviewer account by adding a family member.
     cleanup_old_children()
+    # The 1.0.3 first-check screen has its own "Not now" before the tabs appear.
+    if find(r"^Family", dump()) is None and find(r"Check your first medicine", dump()) is not None:
+        tap(r"^Not now$", scroll=True)
     tap(r"^Family", timeout=30)
     tap(r"^Add a person$", scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
