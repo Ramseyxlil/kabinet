@@ -536,3 +536,36 @@ model Broadcast {
   createdAt   DateTime  @default(now())
   sentAt      DateTime?
 }
+
+/// One row per reminder slot of a pack: taken, missed or snoozed. Unique per slot, so repeated
+/// taps and offline replays never double count.
+model DoseLog {
+  id           String   @id @default(uuid()) @db.UniqueIdentifier
+  packId       String   @db.UniqueIdentifier
+  householdId  String   @db.UniqueIdentifier
+  /// The reminder time this entry answers, in UTC.
+  scheduledFor DateTime
+  action       String   @db.NVarChar(10)
+  byMemberId   String?  @db.UniqueIdentifier
+  at           DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([packId, scheduledFor])
+  @@index([householdId, scheduledFor])
+}
+
+/// Unexpected app errors, for support lookups by the code shown on screen. No message text,
+/// no field values, nothing about health.
+model ClientError {
+  id          String   @id @default(uuid()) @db.UniqueIdentifier
+  code        String   @db.NVarChar(40)
+  screen      String   @db.NVarChar(60)
+  action      String   @db.NVarChar(30)
+  status      Int?
+  appVersion  String?  @db.NVarChar(20)
+  householdId String?  @db.UniqueIdentifier
+  createdAt   DateTime @default(now())
+
+  @@index([code, createdAt])
+  @@index([createdAt])
+}

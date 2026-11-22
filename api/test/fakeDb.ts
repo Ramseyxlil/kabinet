@@ -158,6 +158,15 @@ function model(name: string, tables: Map<string, Row[]>) {
       if (!r) throw new Error(`${name} not found`);
       return { ...applyData(r, data) };
     },
+    async upsert({ where, create, update }: { where: Where; create: Row; update: Row }) {
+      const r = rows().find((x) => matches(x, where));
+      if (r) return { ...applyData(r, update) };
+      const now = new Date();
+      const row: Row = { ...(DEFAULTS[name] ?? {}), createdAt: now, at: now, updatedAt: now, ...create };
+      if (row.id === undefined && !KEY_IDS[name]) row.id = randomUUID();
+      rows().push(row);
+      return { ...row };
+    },
     async updateMany({ where, data }: { where?: Where; data: Row }) {
       const list = rows().filter((x) => matches(x, where));
       list.forEach((r) => applyData(r, data));
@@ -174,7 +183,7 @@ function model(name: string, tables: Map<string, Row[]>) {
 
 export function fakeDb() {
   const tables = new Map<string, Row[]>();
-  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast"] as const;
+  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast", "doseLog", "clientError"] as const;
   const client: Record<string, unknown> = { tables };
   for (const n of names) client[n] = model(n, tables);
   client.$executeRawUnsafe = async () => 0;

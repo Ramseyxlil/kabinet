@@ -64,6 +64,9 @@ export async function packRoutes(app: FastifyInstance) {
       const p = await d.person.findFirst({ where: { id: body.personId, householdId: c.hh, deletedAt: null } });
       if (!p) throw new HttpError(404, "person_not_found");
     }
+    // One snap makes one pack: a retry or an offline replay returns the pack already saved.
+    const existing = await d.pack.findFirst({ where: { householdId: c.hh, snapId: snap.id, deletedAt: null } });
+    if (existing) return { pack: packOut(existing, await d.schedule.findMany({ where: { packId: existing.id } })), existing: true };
     if (!snap.householdId) await d.snap.update({ where: { id: snap.id }, data: { householdId: c.hh, memberId: c.sub } });
     const f = pj<{ name: string | null; activeIngredients: string[]; strength: string | null; form: string | null; nrn: string | null; batch: string | null; expiryDate: string | null; manufactureDate: string | null }>(snap.confirmed, {} as never);
     const pack = await d.pack.create({
@@ -168,6 +171,39 @@ export async function packRoutes(app: FastifyInstance) {
     }
     const schedules = await d.schedule.findMany({ where: { packId: id } });
     return { pack: packOut(updated, schedules) };
+  });
+
+  // ---- Dose log: taken, missed or snoozed, one row per reminder slot ----
+  const DoseIn = z.object({ scheduledFor: z.string().datetime({ offset: true }), action: z.enum(["taken", "missed", "snoozed", "undo"]) });
+
+  app.post("/api/packs/:id/doses", async (req) => {
+    const c = member(req);
+    const { id } = req.params as { id: string };
+    const body = DoseIn.parse(req.body);
+    const d = db();
+    const p = await d.pack.findFirst({ where: { id, householdId: c.hh, deletedAt: null }, select: { id: true } });
+    if (!p) throw new HttpError(404, "pack_not_found");
+    const scheduledFor = new Date(body.scheduledFor);
+    if (Math.abs(scheduledFor.getTime() - Date.now()) > 8 * 86_400_000) throw new HttpError(422, "invalid_time", "That dose time is too far from today.");
+    if (body.action === "undo") {
+      await d.doseLog.deleteMany({ where: { packId: id, scheduledFor } });
+      return { dose: null };
+    }
+    const dose = await d.doseLog.upsert({
+      where: { packId_scheduledFor: { packId: id, scheduledFor } },
+      create: { packId: id, householdId: c.hh, scheduledFor, action: body.action, byMemberId: c.sub },
+      // A dose already marked taken stays taken; snooze or missed never overwrite it.
+      update: body.action === "taken" ? { action: "taken", byMemberId: c.sub, at: new Date() } : {},
+    });
+    return { dose: { packId: dose.packId, scheduledFor: dose.scheduledFor, action: dose.action, at: dose.at } };
+  });
+
+  app.get("/api/doses", async (req) => {
+    const c = member(req);
+    const q = z.object({ since: z.string().datetime({ offset: true }).optional() }).parse(req.query);
+    const since = q.since ? new Date(q.since) : new Date(Date.now() - 2 * 86_400_000);
+    const rows = await db().doseLog.findMany({ where: { householdId: c.hh, scheduledFor: { gte: since } }, orderBy: { scheduledFor: "asc" }, take: 2000 });
+    return { doses: rows.map((r) => ({ packId: r.packId, scheduledFor: r.scheduledFor, action: r.action, at: r.at })) };
   });
 
   app.delete("/api/packs/:id", async (req) => {

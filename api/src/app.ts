@@ -61,7 +61,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ code: (err as { code?: string }).code ?? "bad_request", message: (err as Error).message });
     req.log.error(err);
-    return reply.code(500).send({ code: "server_error", message: "Something went wrong. Please try again." });
+    return reply.code(500).send({ code: "server_error", message: "Our server had a problem. Try again in a moment." });
   });
 
   await app.register(publicRoutes);

@@ -136,6 +136,23 @@ export async function publicRoutes(app: FastifyInstance) {
     return { ok: true, count: events.length };
   });
 
+  // Unexpected app errors: short codes only, so support can look up the code a user reads out.
+  // The pattern checks keep out free text, field values and anything about health.
+  const ClientErrorIn = z.object({
+    code: z.string().regex(/^K-[A-Z]{2,8}-[A-Z0-9]{1,12}$/),
+    screen: z.string().regex(/^[a-z_]{2,40}$/),
+    action: z.string().regex(/^[A-Z]{2,10}$/),
+    status: z.number().int().min(0).max(999).optional(),
+    appVersion: z.string().regex(/^\d+\.\d+\.\d+$/).optional(),
+  });
+  app.post("/api/client-errors", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
+    const a = actor(req);
+    const e = ClientErrorIn.parse(req.body);
+    await db().clientError.create({ data: { code: e.code, screen: e.screen, action: e.action, status: e.status ?? null, appVersion: e.appVersion ?? null, householdId: a.householdId ?? null } });
+    req.log.warn({ clientError: e.code, screen: e.screen }, "client error");
+    return { ok: true };
+  });
+
   app.post("/api/checkins", { preHandler: requireMember }, async (req) => {
     const c = member(req);
     const body = z.object({ packId: z.string().uuid(), day: z.number().int().min(1).max(30).default(3), answer: z.enum(["yes", "no", "not_sure"]) }).parse(req.body);

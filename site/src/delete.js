@@ -17,7 +17,7 @@
     var r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     var data = {};
     try { data = await r.json(); } catch (e) { /* empty */ }
-    if (!r.ok) throw new Error(data.message || "Something went wrong. Please try again.");
+    if (!r.ok) throw new Error(data.message || (r.status === 429 ? "Too many tries at once. Wait a minute, then try again." : r.status >= 500 ? "Our server had a problem. Try again in a moment." : "That request did not go through. Check the details and try again."));
     return data;
   }
 
