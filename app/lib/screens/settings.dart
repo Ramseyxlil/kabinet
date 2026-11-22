@@ -54,7 +54,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
           ]),
           SectionTitle(s.t('voice')),
-          group([SwitchListTile(title: Text(s.t('autoplay')), value: s.autoplayVoice, onChanged: s.setAutoplay)]),
+          group([
+            SwitchListTile(title: Text(s.t('autoplay')), value: s.autoplayVoice, onChanged: s.setAutoplay),
+            SwitchListTile(title: Text(s.t('reduceMotion')), subtitle: Text(s.t('reduceMotionBody')), value: s.reduceMotion, onChanged: s.setReduceMotion),
+          ]),
           SectionTitle(s.t('notifications')),
           group([
             SwitchListTile(title: Text(s.t('localReminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications),

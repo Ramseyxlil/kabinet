@@ -9,6 +9,7 @@ import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/doodle.dart';
 import 'account.dart';
 import 'results.dart';
 
@@ -397,6 +398,8 @@ class _ReadingScreenState extends State<ReadingScreen> {
           child: _error == null
               ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(color: K.green), const SizedBox(height: 20), Text(s.t('readingPack'), style: const TextStyle(fontSize: 17))]))
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Center(child: Doodle(DoodleKind.bottleThinking, size: 96, motion: DoodleMotion.sway)),
+                  const SizedBox(height: 16),
                   ErrorPanel(_error!),
                   const Spacer(),
                   if (_paused) PrimaryButton(s.t('typeNrn'), onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ManualEntryScreen()))) else PrimaryButton(s.t('retry'), onPressed: _go),
@@ -614,17 +617,30 @@ class _CheckingScreenState extends State<CheckingScreen> {
     return Scaffold(
       appBar: AppBar(automaticallyImplyLeading: _error != null),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Semantics(header: true, liveRegion: true, child: Text(s.t('checking'), style: Theme.of(context).textTheme.headlineMedium)),
-            const SizedBox(height: 6),
-            Text(s.draft.fields.name ?? s.draft.fields.nrn ?? '', style: const TextStyle(color: K.muted, fontSize: 17)),
+        // Fills the screen, and scrolls instead of overflowing on small phones or large text.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 24),
+              child: IntrinsicHeight(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Semantics(header: true, liveRegion: true, child: Text(s.t('checking'), style: Theme.of(context).textTheme.headlineMedium)),
+                  const SizedBox(height: 6),
+                  Text(s.draft.fields.name ?? s.draft.fields.nrn ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.muted, fontSize: 17)),
+                ]),
+              ),
+              const Doodle(DoodleKind.phoneSearch, size: 76),
+            ]),
             const SizedBox(height: 24),
             for (var i = 0; i < steps.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: KCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(children: [
                     SizedBox(
                       width: 28,
@@ -642,8 +658,12 @@ class _CheckingScreenState extends State<CheckingScreen> {
               ),
             if (_error != null) ...[const SizedBox(height: 12), ErrorBanner(_error!), const SizedBox(height: 12), PrimaryButton(s.t('retry'), onPressed: () { setState(() => _error = null); _run(); })],
             const Spacer(),
+            const SizedBox(height: 12),
             const Disclaimer(compact: true),
           ]),
+              ),
+            ),
+          ),
         ),
       ),
     );

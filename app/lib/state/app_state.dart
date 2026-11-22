@@ -49,6 +49,9 @@ class AppState extends ChangeNotifier {
   String lang = 'en';
   bool onboarded = false;
   bool autoplayVoice = false;
+
+  /// The app's own reduce motion switch (the phone's remove animations setting is also honoured).
+  bool reduceMotion = false;
   bool notificationsOn = true;
   bool signedIn = false;
   bool hasConsent = false;
@@ -168,6 +171,7 @@ class AppState extends ChangeNotifier {
     lang = prefs['lang'] as String? ?? 'en';
     onboarded = prefs['onboarded'] == true;
     autoplayVoice = prefs['autoplay'] == true;
+    reduceMotion = prefs['reduceMotion'] == true;
     notificationsOn = prefs['notifications'] != false;
     signedIn = await store.refreshToken() != null;
     final member = await store.readJson('member');
@@ -193,7 +197,13 @@ class AppState extends ChangeNotifier {
     unawaited(refreshAll());
   }
 
-  Future<void> _savePrefs() => store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn});
+  Future<void> _savePrefs() => store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'reduceMotion': reduceMotion});
+
+  Future<void> setReduceMotion(bool v) async {
+    reduceMotion = v;
+    await _savePrefs();
+    notifyListeners();
+  }
 
   Future<void> setLang(String l) async {
     lang = l;

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../errors.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'doodle.dart';
 
 AppState appOf(BuildContext c, {bool listen = true}) => Provider.of<AppState>(c, listen: listen);
 
@@ -391,4 +392,19 @@ Future<bool> runUserAction(BuildContext context, UserAction action, String scree
     if (context.mounted) showUserError(context, u, onRetry: onRetry);
     return false;
   }
+}
+
+
+/// A confirmation with the heart helper (pack saved, reminder set, pack finished, account made).
+void showSuccess(BuildContext context, String text) {
+  final m = ScaffoldMessenger.maybeOf(context);
+  if (m == null) return;
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(
+    content: Row(children: [
+      const Doodle(DoodleKind.heart, size: 32, motion: DoodleMotion.pop),
+      const SizedBox(width: 10),
+      Expanded(child: Text(text)),
+    ]),
+  ));
 }

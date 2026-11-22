@@ -37,8 +37,8 @@ Future<void> open(WidgetTester t, AppState s, {SnapStep step = SnapStep.front}) 
 
 /// Lets the camera open (microtasks and a few frames) without waiting for endless animations.
 Future<void> settle(WidgetTester t) async {
-  for (var i = 0; i < 6; i++) {
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  for (var i = 0; i < 12; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
     await t.pump(const Duration(milliseconds: 50));
   }
 }

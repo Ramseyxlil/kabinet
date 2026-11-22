@@ -8,6 +8,7 @@ import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/doodle.dart';
 import 'account.dart';
 
 String _shareText(String lang, String verdict, String name, String link) {
@@ -52,7 +53,17 @@ class VerdictScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(color: K.verdictBg(v), borderRadius: BorderRadius.circular(K.cardRadius)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [Icon(icon, color: K.verdictFg(v), size: 34), const SizedBox(width: 10), Text(v.toUpperCase(), style: TextStyle(color: K.verdictFg(v), fontWeight: FontWeight.w800, letterSpacing: 1.2))]),
+                Row(children: [
+                  Icon(icon, color: K.verdictFg(v), size: 34),
+                  const SizedBox(width: 10),
+                  Text(v.toUpperCase(), style: TextStyle(color: K.verdictFg(v), fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                  const Spacer(),
+                  v == 'green'
+                      ? const Doodle(DoodleKind.packHappy, size: 56, motion: DoodleMotion.pop)
+                      : v == 'red'
+                          ? const Doodle(DoodleKind.packConcerned, size: 44, motion: DoodleMotion.still)
+                          : const Doodle(DoodleKind.packThinking, size: 56, motion: DoodleMotion.sway),
+                ]),
                 const SizedBox(height: 12),
                 Text(r.headline[s.lang] ?? r.headline['en'] ?? '', style: TextStyle(color: K.verdictFg(v), fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
                 const SizedBox(height: 10),
@@ -192,10 +203,11 @@ class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
       final messenger = ScaffoldMessenger.of(context);
       nav.popUntil((x) => x.isFirst);
       final w = r.warning;
-      messenger.showSnackBar(SnackBar(
-        duration: const Duration(seconds: 6),
-        content: Text(r.queued ? s.t('savedOffline') : w != null ? '${s.t(w.messageKey)} (${w.code})' : s.t('packSaved')),
-      ));
+      if (r.queued || w != null) {
+        messenger.showSnackBar(SnackBar(duration: const Duration(seconds: 6), content: Text(r.queued ? s.t('savedOffline') : '${s.t(w!.messageKey)} (${w.code})')));
+      } else if (nav.context.mounted) {
+        showSuccess(nav.context, s.t('packSaved'));
+      }
     } on UserError catch (u) {
       if (!mounted) return;
       if (u.needsSignIn) {

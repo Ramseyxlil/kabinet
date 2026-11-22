@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/doodle.dart';
 import 'account.dart';
 import 'controls.dart';
 import 'family_care.dart';
@@ -272,7 +273,7 @@ class _CabinetScreenState extends State<CabinetScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(children: [
-            if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: KCard(child: Text(s.t('emptyCabinet'), style: const TextStyle(color: K.muted)))),
+            if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t('emptyCabinet'), style: const TextStyle(color: K.muted)))]))),
             for (final p in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -380,7 +381,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (s.signedIn) ...[
               SectionTitle(s.t('messages')),
-              if (s.inbox.isEmpty) KCard(child: Text(s.t('noMessages'), style: const TextStyle(color: K.muted))),
+              if (s.inbox.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.bottle, size: 48, motion: DoodleMotion.still), const SizedBox(width: 12), Expanded(child: Text(s.t('noMessages'), style: const TextStyle(color: K.muted)))])),
               for (final m in s.inbox.take(10))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -400,7 +401,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 ),
             ],
             SectionTitle(s.t('inYourHouse')),
-            if (s.myAlerts.isEmpty) KCard(child: Row(children: [const Icon(Icons.check_circle_outline, color: K.green), const SizedBox(width: 10), Expanded(child: Text(s.t('noHouseAlerts')))])),
+            if (s.myAlerts.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.heart, size: 48), const SizedBox(width: 12), Expanded(child: Text(s.t('noHouseAlerts')))])),
             for (final m in s.myAlerts)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -516,6 +517,11 @@ class FamilyScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SectionTitle(s.t('people')),
+          if (s.persons.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: KCard(child: Row(children: [const Doodle(DoodleKind.heart, size: 56), const SizedBox(width: 12), Expanded(child: Text(s.t('noPeopleYet'), style: const TextStyle(color: K.muted)))])),
+            ),
           for (final p in s.persons)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -569,9 +575,7 @@ class _PackSettingsState extends State<PackSettings> {
     if (e != null) {
       showUserError(context, e, onRetry: retry);
     } else if (done != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(s.t(done))));
+      showSuccess(context, s.t(done));
     }
   }
 

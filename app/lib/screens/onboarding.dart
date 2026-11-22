@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/doodle.dart';
 import 'snap.dart';
 
 class Logo extends StatelessWidget {
@@ -52,7 +53,7 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 28, 20, 24), children: [
-          const Row(children: [Logo(size: 52), SizedBox(width: 12), Text('Kabinet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 26))]),
+          const Row(children: [Logo(size: 52), SizedBox(width: 12), Text('Kabinet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 26)), Spacer(), Doodle(DoodleKind.packHappy, size: 64), Doodle(DoodleKind.heart, size: 44)]),
           const SizedBox(height: 28),
           Semantics(header: true, child: Text(s.t('welcomeTitle'), style: Theme.of(context).textTheme.headlineLarge)),
           const SizedBox(height: 12),

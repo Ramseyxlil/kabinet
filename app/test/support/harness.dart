@@ -68,5 +68,9 @@ Future<void> pumpScreen(WidgetTester tester, AppState state, Widget screen, {Siz
       await precacheImage((e.widget as Image).image, e);
     }
   });
-  await tester.pump(const Duration(milliseconds: 300));
+  // Doodles are SVG assets decoded off the main isolate: give them a moment of real time.
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

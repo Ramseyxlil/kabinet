@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/doodle.dart';
 import 'onboarding.dart';
 
 const kContactEmail = 'abdulrafiu@izusoft.tech';
@@ -14,7 +15,8 @@ class _CalmScreen extends StatelessWidget {
   final String title;
   final String body;
   final Widget? action;
-  const _CalmScreen({required this.icon, required this.color, required this.bg, required this.title, required this.body, this.action});
+  final DoodleKind doodle;
+  const _CalmScreen({required this.icon, required this.color, required this.bg, required this.title, required this.body, this.action, this.doodle = DoodleKind.bottleThinking});
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
@@ -24,7 +26,7 @@ class _CalmScreen extends StatelessWidget {
               const SizedBox(height: 24),
               const Align(alignment: Alignment.centerLeft, child: Logo(size: 48)),
               const Spacer(),
-              Align(alignment: Alignment.centerLeft, child: Container(width: 84, height: 84, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(24)), child: Icon(icon, color: color, size: 44))),
+              Align(alignment: Alignment.centerLeft, child: Doodle(doodle, size: 104, motion: DoodleMotion.sway)),
               const SizedBox(height: 20),
               Semantics(header: true, liveRegion: true, child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
               const SizedBox(height: 10),
@@ -63,6 +65,7 @@ class ForceUpdateScreen extends StatelessWidget {
       icon: Icons.system_update_rounded,
       color: K.green,
       bg: K.greenSoft,
+      doodle: DoodleKind.phoneSearch,
       title: s.t('updateRequiredTitle'),
       body: s.t('updateRequiredBody'),
       action: PrimaryButton(s.t('updateNow'), icon: Icons.open_in_new, onPressed: () => openStore(s.playStoreUrl)),
@@ -79,6 +82,7 @@ class SuspendedScreen extends StatelessWidget {
       icon: Icons.pause_circle_outline_rounded,
       color: K.muted,
       bg: K.line,
+      doodle: DoodleKind.bottle,
       title: s.t('pausedTitle'),
       body: s.t('pausedBody'),
       action: PrimaryButton(s.t('emailUs'), icon: Icons.mail_outline, onPressed: () => launchUrl(Uri(scheme: 'mailto', path: kContactEmail, queryParameters: {'subject': 'Kabinet account paused'}))),
