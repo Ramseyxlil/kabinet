@@ -324,7 +324,10 @@ class DocItems {
   final List<String> conditions;
   final List<String> allergies;
   final List<String> medicines;
-  const DocItems(this.documentId, this.conditions, this.allergies, this.medicines);
+
+  /// The same medicines, field by field, for discharge mode.
+  final List<({String name, String? strength, String? instructions})> medicineRows;
+  const DocItems(this.documentId, this.conditions, this.allergies, this.medicines, [this.medicineRows = const []]);
   factory DocItems.fromJson(Json j) {
     final items = Map<String, dynamic>.from(j['items'] as Map);
     List<String> names(String k) => (items[k] as List? ?? []).map((e) => (e as Map)['name'].toString()).toList();
@@ -332,7 +335,11 @@ class DocItems {
       final m = e as Map;
       return [m['name'], m['strength'], m['instructionsAsWritten']].where((x) => x != null && x.toString().isNotEmpty).join(' · ');
     }).toList();
-    return DocItems(j['documentId'] as String, names('conditions'), names('allergies'), meds);
+    final rows = (items['medicines'] as List? ?? []).map((e) {
+      final m = e as Map;
+      return (name: m['name'].toString(), strength: m['strength'] as String?, instructions: m['instructionsAsWritten'] as String?);
+    }).toList();
+    return DocItems(j['documentId'] as String, names('conditions'), names('allergies'), meds, rows);
   }
 }
 

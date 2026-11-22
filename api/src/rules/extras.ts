@@ -22,6 +22,7 @@ export function v2RuleCatalogue(): Array<{ id: string; flag: string; source: str
   out.push({ id: "READING_SUGAR", flag: v2.readings.flag, source: v2.readings.sugar.source, reviewStatus: v2.readings.sugar.reviewStatus });
   out.push({ id: "FASTING_FLEXIBLE", flag: v2.fasting.flag, source: v2.fasting.source, reviewStatus: v2.fasting.reviewStatus });
   out.push({ id: "DISPOSAL_GUIDANCE", flag: v2.disposal.flag, source: v2.disposal.source, reviewStatus: v2.disposal.reviewStatus });
+  out.push({ id: "DISCHARGE_TIMES", flag: "discharge_mode", source: "Common prescription frequency wording (OD, BD, TDS, QDS, nocte) mapped to fixed reminder times in app/lib/services/discharge.dart", reviewStatus: "pending_pharmacist_review" });
   return out;
 }
 

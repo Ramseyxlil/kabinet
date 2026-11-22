@@ -164,6 +164,9 @@ mixin CareState on ChangeNotifier {
   bool get signedIn;
   Map<String, ({bool on, Map<String, String> message})> get features;
 
+  /// v1.1.0 rules a pharmacist has signed off (from /api/config).
+  Set<String> approvedRules = {};
+
   /// A v1.1.0 feature is on only when the server says so, falling back to the shipped default.
   bool flag(String f) => features[f]?.on ?? kFlagDefaults[f] ?? false;
 

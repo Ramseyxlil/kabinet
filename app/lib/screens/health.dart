@@ -7,6 +7,8 @@ import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../services/discharge.dart';
+import '../state/app_state.dart';
 import 'care/diary.dart';
 import 'care/doctor_card.dart';
 import 'care/fasting.dart';
@@ -194,7 +196,10 @@ class _HealthDetailsScreenState extends State<HealthDetailsScreen> {
 
 class SnapDocumentScreen extends StatefulWidget {
   final String personId;
-  const SnapDocumentScreen({super.key, required this.personId});
+
+  /// Discharge mode: the medicines on a hospital discharge sheet can each be added to the cabinet.
+  final bool discharge;
+  const SnapDocumentScreen({super.key, required this.personId, this.discharge = false});
   @override
   State<SnapDocumentScreen> createState() => _SnapDocumentScreenState();
 }
@@ -249,7 +254,7 @@ class _SnapDocumentScreenState extends State<SnapDocumentScreen> {
                   });
                   try {
                     final items = await s.api.document(_pages, personId: widget.personId);
-                    if (context.mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ReviewExtractedScreen(personId: widget.personId, items: items)));
+                    if (context.mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ReviewExtractedScreen(personId: widget.personId, items: items, discharge: widget.discharge)));
                   } on ApiException catch (e) {
                     setState(() => _error = s.t(describeError(e, UserAction.document).messageKey));
                   } finally {
@@ -265,7 +270,8 @@ class _SnapDocumentScreenState extends State<SnapDocumentScreen> {
 class ReviewExtractedScreen extends StatefulWidget {
   final String personId;
   final DocItems items;
-  const ReviewExtractedScreen({super.key, required this.personId, required this.items});
+  final bool discharge;
+  const ReviewExtractedScreen({super.key, required this.personId, required this.items, this.discharge = false});
   @override
   State<ReviewExtractedScreen> createState() => _ReviewExtractedScreenState();
 }
@@ -273,7 +279,21 @@ class ReviewExtractedScreen extends StatefulWidget {
 class _ReviewExtractedScreenState extends State<ReviewExtractedScreen> {
   final Set<String> _c = {};
   final Set<String> _a = {};
+  final Set<int> _m = {};
   bool _busy = false;
+
+  /// Discharge mode: each ticked medicine is checked by the rules like a typed check, then saved
+  /// with reminder times from the sheet's own wording (shown before saving, editable later).
+  Future<void> _addMedicines(AppState s) async {
+    for (final i in _m) {
+      final row = widget.items.medicineRows[i];
+      final fields = PackFields(name: row.name, activeIngredients: [row.name], strength: row.strength);
+      final r = await s.api.manual(fields, personId: widget.personId, lang: s.lang);
+      // Times only once the pharmacist has signed off the mapping; otherwise set on the pack.
+      final times = s.approvedRules.contains('DISCHARGE_TIMES') ? timesFromInstructions(row.instructions) : const <String>[];
+      await s.api.addPack(snapId: r.snapId, personId: widget.personId, times: times.isEmpty ? null : times, sourceText: row.instructions, checkin: false, expiryReminder: false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +313,22 @@ class _ReviewExtractedScreenState extends State<ReviewExtractedScreen> {
           Text(s.t('snapPrescriptionBody'), style: TextStyle(color: K.muted)),
           if (widget.items.conditions.isNotEmpty) ...[SectionTitle(s.t('conditions')), for (final c in widget.items.conditions) tick(c, _c)],
           if (widget.items.allergies.isNotEmpty) ...[SectionTitle(s.t('allergies')), for (final a in widget.items.allergies) tick(a, _a)],
-          if (widget.items.medicines.isNotEmpty) ...[
+          if (widget.discharge && widget.items.medicineRows.isNotEmpty) ...[
+            SectionTitle(s.t('medicines')),
+            for (var i = 0; i < widget.items.medicineRows.length; i++)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _m.contains(i),
+                activeColor: K.green,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text([widget.items.medicineRows[i].name, widget.items.medicineRows[i].strength].whereType<String>().join(', ')),
+                subtitle: Text([
+                  if (widget.items.medicineRows[i].instructions != null) '"${widget.items.medicineRows[i].instructions}"',
+                  if (s.approvedRules.contains('DISCHARGE_TIMES') && timesFromInstructions(widget.items.medicineRows[i].instructions).isNotEmpty) '${s.t('reminders')}: ${timesFromInstructions(widget.items.medicineRows[i].instructions).join(', ')}',
+                ].join('\n')),
+                onChanged: (v) => setState(() => v == true ? _m.add(i) : _m.remove(i)),
+              ),
+          ] else if (widget.items.medicines.isNotEmpty) ...[
             SectionTitle(s.t('medicines')),
             for (final m in widget.items.medicines) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $m')),
             const SizedBox(height: 6),
@@ -305,6 +340,7 @@ class _ReviewExtractedScreenState extends State<ReviewExtractedScreen> {
             setState(() => _busy = true);
             try {
               await s.api.saveDocument(widget.items.documentId, personId: widget.personId, conditions: _c.toList(), allergies: _a.toList());
+              if (widget.discharge && _m.isNotEmpty) await _addMedicines(s);
               await s.refreshCabinet();
               if (context.mounted) Navigator.of(context).pop();
             } catch (e) {
@@ -368,6 +404,7 @@ class PersonProfileScreen extends StatelessWidget {
               ('readings', Icons.monitor_heart_outlined, s.userOn('bp_sugar_log'), () => ReadingsScreen(personId: p.id)),
               ('doctorCard', Icons.assignment_ind_outlined, s.flag('doctor_card'), () => DoctorCardScreen(personId: p.id)),
               ('fasting', Icons.nights_stay_outlined, s.userOn('fasting_mode'), () => FastingScreen(personId: p.id)),
+              ('discharge', Icons.local_hospital_outlined, s.flag('discharge_mode') && s.featureOn('documents'), () => SnapDocumentScreen(personId: p.id, discharge: true)),
             ])
               if (on)
                 Padding(

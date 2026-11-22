@@ -75,8 +75,12 @@ export async function publicRoutes(app: FastifyInstance) {
     const appVersion = String(req.headers["x-app-version"] ?? "") || null;
     const features = raw ? resolveFeatures(raw, { memberId: who.memberId, deviceId: who.deviceId, appVersion }) : null;
     const controls = raw && features ? { ...raw, features } : null;
+    // Signed-off v1.1.0 rules, so the app can hide anything that still waits for the pharmacist.
+    const { approvedRules } = await import("../services/ruleGate.js");
+    const approved = [...(await approvedRules(db()).catch(() => new Set<string>()))];
     return {
       controls,
+      approvedRules: approved,
       languages: [
         { code: "en", name: "English", active: true },
         { code: "pcm", name: "Pidgin", active: true },

@@ -144,6 +144,7 @@ class AppState extends ChangeNotifier with CareState {
     nafdac = ((c['nafdac'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
     links = ((c['links'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
     playStoreUrl = c['playStoreUrl'] as String?;
+    approvedRules = ((c['approvedRules'] as List?) ?? []).map((e) => e.toString()).toSet();
     _applyControls(c['controls'] as Map?);
   }
 

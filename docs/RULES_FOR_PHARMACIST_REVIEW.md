@@ -199,6 +199,12 @@ Genotype (AA, AS, SS, AC, SC) is stored but has **no rules**. We will only add o
 |---|---|---|
 | DISPOSAL_GUIDANCE | Fixed disposal text: do not flush or throw medicines in open bins; take them back to a pharmacy; follow a NAFDAC alert when one names the pack. | NAFDAC and WHO guidance on disposing of medicines |
 
+### Discharge mode (flag `discharge_mode`)
+
+| Rule | What it does | Source |
+|---|---|---|
+| DISCHARGE_TIMES | When a ticked discharge sheet line says how often (OD or once daily: 08:00; BD or twice: 08:00 and 20:00; TDS or three times: 07:00, 15:00 and 22:00; QDS or four times: 06:00, 12:00, 18:00 and 22:00; nocte or at night: 21:00), Kabinet suggests those reminder times. The sheet's own words are kept as the source. No dose is added. Anything else gets no times. Until signed off, discharge items are saved with no times. | Common prescription frequency wording |
+
 ### Clash watch (flag `clash_watch`)
 
 No new rules. It re-runs R1, R4, R5, R5B, R6 and R6B (and the G6PD rules when `pgx_checks` is on) across the person's whole active cabinet whenever a pack is added or their health details change.
