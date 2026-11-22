@@ -206,9 +206,17 @@ def pick_newest_photo():
         root = dump()
         if handle_system_dialogs(root):
             continue
+        # The Android 11 file chooser does not pick from its grid with a tap; its list rows do.
+        grid = find(r"^List view$", root)
+        if grid is not None and any("documentsui" in (e.get("package") or "") for e in root.iter("node")):
+            gx, gy = center(grid)
+            adb("shell", "input", "tap", str(gx), str(gy))
+            note("file chooser: switched to list view")
+            time.sleep(2)
+            root = dump()
         # Android 13+ photo picker labels items "Photo taken on ..."; the older file chooser shows
         # the file name, which push_photo starts with a timestamp.
-        n = find(r"^Photo taken|^Image taken|^\d{9,}-|id/icon_thumb$|id/icon_mime_lg$", root)
+        n = find(r"^Photo taken|^Image taken|^\d{9,}-", root) or find(r"id/icon_thumb$|id/icon_mime_lg$", root)
         if n is None:
             in_photo_picker = any("photopicker" in (x.get("package") or "") or "providers.media" in (x.get("package") or "") for x in root.iter("node"))
             tab = find(r"^Photos$", root) if in_photo_picker else None
