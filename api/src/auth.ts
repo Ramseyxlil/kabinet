@@ -3,12 +3,14 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { getSecret } from "./lib/azure.js";
 import { env } from "./lib/config.js";
 import { verifyJwt, type Claims } from "./lib/jwt.js";
+import { roleAllows, type AdminRole } from "./lib/adminRoles.js";
 
 declare module "fastify" {
   interface FastifyRequest {
     member?: Claims;
     deviceId?: string;
     admin?: { oid: string; email: string | null; name: string | null };
+    adminRole?: AdminRole;
   }
 }
 
@@ -122,6 +124,15 @@ export async function requireAdmin(req: FastifyRequest, _reply: FastifyReply): P
   }
   const oids = (await getSecret("admin-oids")).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const emails = (await getSecret("admin-emails")).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (!oids.includes(who.oid.toLowerCase()) && !(who.email && emails.includes(who.email))) throw new HttpError(403, "not_an_admin");
+  let role: AdminRole | null = oids.includes(who.oid.toLowerCase()) || (who.email && emails.includes(who.email)) ? "owner" : null;
+  if (!role && who.email) {
+    const { db } = await import("./lib/db.js");
+    const r = await db().adminRole.findUnique({ where: { email: who.email } }).catch(() => null);
+    if (r?.role === "pharmacist" || r?.role === "support") role = r.role;
+  }
+  if (!role) throw new HttpError(403, "not_an_admin");
   req.admin = who;
+  req.adminRole = role;
+  // Least privilege on every admin path, old and new.
+  if (!roleAllows(role, req.method, req.url)) throw new HttpError(403, "not_allowed_for_role", `The ${role} role cannot use this.`);
 }

@@ -24,6 +24,7 @@ import { operatorRoutes } from "./routes/operator.js";
 import { familyRoutes } from "./routes/family.js";
 import { careRoutes } from "./routes/care.js";
 import { billingRoutes } from "./routes/billing.js";
+import { adminV2Routes } from "./routes/adminV2.js";
 import { getControls, setControlsDb } from "./lib/appControls.js";
 import { db } from "./lib/db.js";
 
@@ -81,6 +82,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(async (s) => familyRoutes(s));
   await app.register(async (s) => careRoutes(s));
   await app.register(async (s) => billingRoutes(s));
+  await app.register(async (s) => adminV2Routes(s));
 
   const root = opts.staticRoot;
   if (root && existsSync(join(root, "site"))) {

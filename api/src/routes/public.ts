@@ -45,6 +45,13 @@ export async function publicRoutes(app: FastifyInstance) {
     return r;
   });
 
+  /** In-app feedback and "Report this": goes to Support in admin. No health data is asked for. */
+  app.post("/api/support", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const b = z.object({ kind: z.enum(["feedback", "report", "bug"]).default("feedback"), subject: z.string().trim().min(3).max(200), body: z.string().trim().max(4000).optional(), errorCode: z.string().regex(/^K-[A-Z]{2,8}-[A-Z0-9]{1,12}$/).optional() }).parse(req.body);
+    const t = await db().supportTicket.create({ data: { kind: b.kind, subject: b.subject, body: b.body ?? null, errorCode: b.errorCode ?? null, memberId: req.member?.sub ?? null } });
+    return { ok: true, id: t.id };
+  });
+
   app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));
 
   /** Public sign-in settings for the admin SPA (not secrets). */
