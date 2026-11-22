@@ -175,8 +175,8 @@ class ReportThisButton extends StatelessWidget {
         try {
           await s.reportOutput(kind: kind, refId: refId, text: text, reason: ctl.text.trim().isEmpty ? null : ctl.text.trim());
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('reportThanks'))));
-        } catch (_) {
-          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+        } catch (e) {
+          if (context.mounted) showUserError(context, s.fail(e, UserAction.report, screen: 'report_this'));
         }
       },
       icon: const Icon(Icons.flag_outlined, size: 18),

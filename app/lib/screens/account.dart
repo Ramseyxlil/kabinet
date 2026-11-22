@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/models.dart';
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'health.dart';
@@ -251,8 +252,8 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   try {
                     await s.setConsent(true);
                     widget.onDone(true);
-                  } catch (_) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+                  } catch (e) {
+                    if (context.mounted) showUserError(context, s.fail(e, UserAction.consent, screen: 'consent'));
                   } finally {
                     if (mounted) setState(() => _busy = false);
                   }

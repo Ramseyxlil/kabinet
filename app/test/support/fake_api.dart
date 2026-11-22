@@ -122,7 +122,10 @@ class FakeApi implements Api {
   }
 
   @override
-  Future<void> logout() async => signedIn = false;
+  Future<void> logout() async {
+    await _maybeFail('logout');
+    signedIn = false;
+  }
   @override
   Future<void> consent(bool granted) async {
     calls.add('consent:$granted');
@@ -132,13 +135,31 @@ class FakeApi implements Api {
   @override
   Future<List<Person>> persons() async => people;
   @override
-  Future<Person> addPerson(String name, Health health) async => Person('p-new', name, health);
+  Future<Person> addPerson(String name, Health health) async {
+    await _maybeFail('addPerson');
+    final p = Person('p-${serverPersons.length + 1}-${name.toLowerCase()}', name, health);
+    serverPersons = [...serverPersons, p];
+    return p;
+  }
+
+  /// People the server holds. Survives a new AppState.
+  late List<Person> serverPersons = signedIn ? people : <Person>[];
   @override
-  Future<Person> updatePerson(String id, {String? name, Health? health}) async => Person(id, name ?? people.firstWhere((p) => p.id == id, orElse: () => tobi).displayName, health ?? Health());
+  Future<Person> updatePerson(String id, {String? name, Health? health}) async {
+    await _maybeFail('updatePerson');
+    final old = serverPersons.firstWhere((p) => p.id == id, orElse: () => tobi);
+    final u = Person(id, name ?? old.displayName, health ?? old.health);
+    serverPersons = [for (final p in serverPersons) p.id == id ? u : p];
+    return u;
+  }
   @override
   Future<Json> personDetail(String id) async => {};
   @override
-  Future<void> deletePerson(String id) async {}
+  Future<void> deletePerson(String id) async {
+    await _maybeFail('deletePerson');
+    serverPersons = serverPersons.where((p) => p.id != id).toList();
+    serverPacks = [for (final k in serverPacks) k.personId == id ? k.copyWithoutPerson() : k];
+  }
   @override
   Future<Pack> addPack({required String snapId, String? personId, List<String>? times, String? sourceText, required bool checkin, required bool expiryReminder}) async {
     await _maybeFail('addPack');
@@ -156,7 +177,7 @@ class FakeApi implements Api {
   @override
   Future<({List<Pack> packs, List<Person> persons, int unseen})> cabinet() async {
     await _maybeFail('cabinet');
-    return (packs: signedIn ? List.of(serverPacks) : <Pack>[], persons: signedIn ? people : <Person>[], unseen: 1);
+    return (packs: signedIn ? List.of(serverPacks) : <Pack>[], persons: signedIn ? List.of(serverPersons) : <Person>[], unseen: 1);
   }
   @override
   Future<Pack> updatePack(String id, Json patch) async {
@@ -182,7 +203,13 @@ class FakeApi implements Api {
   @override
   Future<AlertInfo> alert(String id) async => realAlert;
   @override
-  Future<Json> checkin(String packId, String answer) async => {'escalate': answer != 'yes'};
+  Future<Json> checkin(String packId, String answer) async {
+    await _maybeFail('checkin');
+    checkins.add('$packId:$answer');
+    return {'escalate': answer != 'yes'};
+  }
+
+  final List<String> checkins = [];
   @override
   Future<void> events(List<Json> events) async => calls.add('events:${events.length}');
   @override
@@ -197,9 +224,17 @@ class FakeApi implements Api {
   @override
   Future<Uint8List> shareCard({String? packId, String? snapId}) async => Uint8List(0);
   @override
-  Future<Json> exportData() async => {};
+  Future<Json> exportData() async {
+    await _maybeFail('exportData');
+    return {'packs': serverPacks.length};
+  }
   @override
-  Future<void> deleteAccount() async => calls.add('delete');
+  Future<void> deleteAccount() async {
+    await _maybeFail('deleteAccount');
+    calls.add('delete');
+    serverPacks = [];
+    serverPersons = [];
+  }
   @override
   Future<void> registerDevice({required String token, required String installationId, required String appVersion}) async => calls.add('registerDevice');
   @override
@@ -210,6 +245,7 @@ class FakeApi implements Api {
   Future<NotifyPrefs> notifyPrefs() async => prefs;
   @override
   Future<NotifyPrefs> setNotifyPrefs(NotifyPrefs p, {String? phone}) async {
+    await _maybeFail('setNotifyPrefs');
     calls.add('setNotifyPrefs');
     return prefs = NotifyPrefs(push: p.push, sms: p.sms, email: p.email, hasPhone: p.hasPhone || phone != null);
   }

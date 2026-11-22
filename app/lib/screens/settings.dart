@@ -5,6 +5,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/models.dart';
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
@@ -57,9 +59,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           group([
             SwitchListTile(title: Text(s.t('localReminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications),
             if (s.signedIn) ...[
-              SwitchListTile(title: Text(s.t('channelPush')), value: s.notifyPrefs.push, onChanged: (v) => s.saveNotifyPrefs(s.notifyPrefs..push = v)),
+              SwitchListTile(title: Text(s.t('channelPush')), value: s.notifyPrefs.push, onChanged: (v) => _setChannel(context, push: v)),
               SwitchListTile(title: Text(s.t('channelSms')), subtitle: Text(s.featureOn('notify_sms') ? s.t('smsNotYet') : s.featureMessage('notify_sms')), value: s.notifyPrefs.sms, onChanged: (v) => _toggleSms(context, v)),
-              SwitchListTile(title: Text(s.t('channelEmail')), value: s.notifyPrefs.email, onChanged: (v) => s.saveNotifyPrefs(s.notifyPrefs..email = v)),
+              SwitchListTile(title: Text(s.t('channelEmail')), value: s.notifyPrefs.email, onChanged: (v) => _setChannel(context, email: v)),
               Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(s.t('channelsNote'), style: const TextStyle(color: K.muted, fontSize: 13.5))),
             ],
           ]),
@@ -101,9 +103,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       phone = c.text.trim();
     }
     try {
-      await s.saveNotifyPrefs(s.notifyPrefs..sms = on, phone: phone);
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+      await s.saveNotifyPrefs(NotifyPrefs(push: s.notifyPrefs.push, sms: on, email: s.notifyPrefs.email, hasPhone: s.notifyPrefs.hasPhone || phone != null), phone: phone);
+    } catch (e) {
+      if (context.mounted) showUserError(context, s.fail(e, UserAction.settings, screen: 'settings'));
+    }
+  }
+
+  /// Push or email on or off: the switch moves at once and moves back if the save fails.
+  Future<void> _setChannel(BuildContext context, {bool? push, bool? email}) async {
+    final s = appOf(context, listen: false);
+    final p = s.notifyPrefs;
+    try {
+      await s.saveNotifyPrefs(NotifyPrefs(push: push ?? p.push, sms: p.sms, email: email ?? p.email, hasPhone: p.hasPhone));
+    } catch (e) {
+      if (context.mounted) showUserError(context, e is UserError ? e : s.fail(e, UserAction.settings, screen: 'settings'), onRetry: () => _setChannel(context, push: push, email: email));
     }
   }
 
@@ -115,8 +128,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final f = File('${dir.path}/kabinet-export.json');
       await f.writeAsString(s.exportJson(data));
       await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], subject: 'Kabinet data export'));
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+    } catch (e) {
+      if (context.mounted) showUserError(context, s.fail(e, UserAction.export, screen: 'settings'), onRetry: () => _export(context));
     }
   }
 
@@ -137,8 +150,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await s.deleteEverything();
       if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+    } catch (e) {
+      if (context.mounted) showUserError(context, s.fail(e, UserAction.deleteAccount, screen: 'settings'));
     }
   }
 }

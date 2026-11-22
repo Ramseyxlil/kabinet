@@ -319,8 +319,18 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Saves the notification channels. The switches move at once and move back on failure.
   Future<void> saveNotifyPrefs(NotifyPrefs p, {String? phone}) async {
-    notifyPrefs = await api.setNotifyPrefs(p, phone: phone);
+    final before = notifyPrefs;
+    notifyPrefs = p;
+    notifyListeners();
+    try {
+      notifyPrefs = await api.setNotifyPrefs(p, phone: phone);
+    } catch (e) {
+      notifyPrefs = before;
+      notifyListeners();
+      throw fail(e, UserAction.settings, screen: 'settings');
+    }
     notifyListeners();
   }
 
@@ -360,8 +370,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Signs out on this phone even when offline; the server session is ended when it can be.
   Future<void> signOut() async {
-    await api.logout();
+    try {
+      await api.logout();
+    } catch (e) {
+      // Offline or the session already ended: the phone still signs out.
+      describeError(e, UserAction.signIn);
+    }
     await _signedOut();
   }
 
@@ -378,6 +394,25 @@ class AppState extends ChangeNotifier {
     track('person_added');
     notifyListeners();
     return p;
+  }
+
+  /// Removes a person. Their packs stay in the household cabinet without a name on them.
+  Future<UserError?> removePerson(Person p) async {
+    final before = persons;
+    final packsBefore = packs;
+    persons = persons.where((x) => x.id != p.id).toList();
+    packs = [for (final k in packs) k.personId == p.id ? k.copyWithoutPerson() : k];
+    notifyListeners();
+    try {
+      await api.deletePerson(p.id);
+    } catch (e) {
+      persons = before;
+      packs = packsBefore;
+      notifyListeners();
+      return fail(e, UserAction.person, screen: 'person_profile');
+    }
+    await _cacheCabinet();
+    return null;
   }
 
   Future<Person> updatePerson(String id, {String? name, Health? health}) async {

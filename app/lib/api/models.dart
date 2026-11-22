@@ -200,6 +200,8 @@ class Pack {
         scheduleSource: scheduleSource,
       );
 
+  Pack copyWithoutPerson() => Pack(id: id, productId: productId, name: name, ingredients: ingredients, strength: strength, nrn: nrn, batch: batch, expiryDate: expiryDate, verdict: verdict, reasons: reasons, status: status, checkinEnabled: checkinEnabled, expiryReminder: expiryReminder, addedAt: addedAt, courseType: courseType, times: times, scheduleSource: scheduleSource);
+
   /// A pack saved on this phone that has not reached the server yet.
   bool get pending => status == 'saving';
 

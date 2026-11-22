@@ -4,8 +4,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'tabs.dart';
 
 const kConditions = ['Diabetes', 'High blood pressure', 'Asthma', 'Sickle cell', 'Epilepsy', 'Kidney disease', 'Liver disease', 'Heart disease', 'HIV', 'Ulcer'];
 const kAllergySuggestions = ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Ibuprofen', 'Paracetamol'];
@@ -57,8 +59,8 @@ class _AddPersonScreenState extends State<AddPersonScreen> {
                     if (!context.mounted) return;
                     final done = await Navigator.of(context).push<Person>(MaterialPageRoute(builder: (_) => HealthDetailsScreen(personId: p.id)));
                     widget.onSaved(done ?? p);
-                  } catch (_) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+                  } catch (e) {
+                    if (context.mounted) showUserError(context, e is UserError ? e : s.fail(e, UserAction.person, screen: 'add_person'));
                   } finally {
                     if (mounted) setState(() => _busy = false);
                   }
@@ -141,8 +143,8 @@ class _HealthDetailsScreenState extends State<HealthDetailsScreen> {
             try {
               final updated = await s.updatePerson(widget.personId, health: _h);
               if (context.mounted) Navigator.of(context).pop(updated);
-            } catch (_) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+            } catch (e) {
+              if (context.mounted) showUserError(context, s.fail(e, UserAction.health, screen: 'health_details'));
             } finally {
               if (mounted) setState(() => _busy = false);
             }
@@ -264,8 +266,8 @@ class _ReviewExtractedScreenState extends State<ReviewExtractedScreen> {
               await s.api.saveDocument(widget.items.documentId, personId: widget.personId, conditions: _c.toList(), allergies: _a.toList());
               await s.refreshCabinet();
               if (context.mounted) Navigator.of(context).pop();
-            } catch (_) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+            } catch (e) {
+              if (context.mounted) showUserError(context, s.fail(e, UserAction.document, screen: 'review_document'));
             } finally {
               if (mounted) setState(() => _busy = false);
             }
@@ -314,13 +316,51 @@ class PersonProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: KCard(
                 padding: const EdgeInsets.all(14),
-                child: Row(children: [VerdictDot(k.verdict), const SizedBox(width: 12), Expanded(child: Text(k.name, style: const TextStyle(fontWeight: FontWeight.w600))), Text(k.status == 'active' ? (k.times.isEmpty ? '' : k.times.join(', ')) : k.status, style: const TextStyle(color: K.muted))]),
+                onTap: k.pending ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackDetailScreen(packId: k.id))),
+                child: Row(children: [VerdictDot(k.verdict), const SizedBox(width: 12), Expanded(child: Text(k.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))), Text(k.pending ? s.t('saving') : k.status == 'active' ? (k.times.isEmpty ? '' : k.times.join(', ')) : k.status, style: const TextStyle(color: K.muted))]),
               ),
             ),
           SectionTitle(s.t('history')),
           for (final k in packs) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${fmtDate(k.addedAt)}: ${s.lang == 'pcm' ? 'Add' : 'Added'} ${k.name}', style: const TextStyle(color: K.muted))),
+          const SizedBox(height: 16),
+          SecondaryButton(s.t('editPerson'), icon: Icons.edit_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddPersonScreen(editing: p, onSaved: (_) => Navigator.of(context).pop())))),
+          const SizedBox(height: 10),
+          SecondaryButton(s.t('healthDetails'), icon: Icons.favorite_border, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HealthDetailsScreen(personId: p.id)))),
+          const SizedBox(height: 10),
+          TextButton.icon(
+            onPressed: () => _removePerson(context, p),
+            style: TextButton.styleFrom(foregroundColor: K.red, minimumSize: const Size(48, 48)),
+            icon: const Icon(Icons.person_remove_outlined),
+            label: Text(s.t('removePerson')),
+          ),
         ]),
       ),
     );
   }
+}
+
+
+Future<void> _removePerson(BuildContext context, Person p) async {
+  final s = appOf(context, listen: false);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(s.t('removePerson')),
+      content: Text(s.t('removePersonBody', {'name': p.displayName})),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: K.red, minimumSize: const Size(88, 44)), onPressed: () => Navigator.pop(d, true), child: Text(s.t('remove'))),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final nav = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final e = await s.removePerson(p);
+  if (e != null) {
+    if (context.mounted) showUserError(context, e, onRetry: () => _removePerson(context, p));
+    return;
+  }
+  messenger.showSnackBar(SnackBar(content: Text(s.t('personRemoved'))));
+  if (nav.canPop()) nav.pop();
 }

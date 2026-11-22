@@ -94,8 +94,8 @@ class _CheckinScreenState extends State<CheckinScreen> {
         } else {
           Navigator.of(context).pop();
         }
-      } catch (_) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+      } catch (e) {
+        if (context.mounted) showUserError(context, s.fail(e, UserAction.checkin, screen: 'checkin'), onRetry: () => answer(a));
       } finally {
         if (mounted) setState(() => _busy = false);
       }
@@ -211,7 +211,11 @@ class _NafdacReportScreenState extends State<NafdacReportScreen> {
             await Clipboard.setData(ClipboardData(text: _c.text));
             try {
               await s.api.nafdacDraft(packId: widget.packId, alertId: widget.alertId, text: _c.text);
-            } catch (_) {}
+            } catch (e) {
+              // Saving our copy of the draft is optional: the text is already copied for NAFDAC's form.
+              s.fail(e, UserAction.report, screen: 'nafdac_report');
+            }
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('draftCopied'))));
             await launchUrl(Uri.parse(s.nafdac['web'] ?? 'https://nafdac.medsafety.io/'), mode: LaunchMode.externalApplication);
           }),
           const SizedBox(height: 10),

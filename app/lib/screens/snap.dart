@@ -361,7 +361,7 @@ class ReadingScreen extends StatefulWidget {
 }
 
 class _ReadingScreenState extends State<ReadingScreen> {
-  String? _error;
+  UserError? _error;
   bool _paused = false;
 
   @override
@@ -376,10 +376,12 @@ class _ReadingScreenState extends State<ReadingScreen> {
     try {
       await s.readPhotos();
       if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ConfirmFieldsScreen()));
-    } on ApiException catch (e) {
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _paused = e.paused;
-        _error = e.offline ? s.t('offline') : e.paused ? s.t('paused') : (e.code == 'snap_limit' ? e.message : s.t('error'));
+        _paused = e is ApiException && e.paused;
+        // Offline: the photos are queued and come back as a draft to confirm when online.
+        _error = s.fail(e, UserAction.read, screen: 'reading', saving: e is ApiException && e.offline);
       });
     }
   }
@@ -395,7 +397,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
           child: _error == null
               ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(color: K.green), const SizedBox(height: 20), Text(s.t('readingPack'), style: const TextStyle(fontSize: 17))]))
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  ErrorBanner(_error!),
+                  ErrorPanel(_error!),
                   const Spacer(),
                   if (_paused) PrimaryButton(s.t('typeNrn'), onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ManualEntryScreen()))) else PrimaryButton(s.t('retry'), onPressed: _go),
                   const SizedBox(height: 8),

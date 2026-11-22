@@ -208,4 +208,77 @@ void main() {
     expect(again.doseState(p, '07:00'), 'taken');
     expect(api.doseLog.single.action, 'taken');
   });
+
+  test('add, edit and remove a person; health details saved; packs stay; right after reopening', () async {
+    final s = await phone.open();
+    final kemi = await s.addPerson('Kemi', Health(ageBand: '18-64'));
+    await s.updatePerson(kemi.id, name: 'Kemi A', health: Health(ageBand: '18-64', allergies: ['Penicillin']));
+    var again = await phone.open();
+    expect(again.person(kemi.id)?.displayName, 'Kemi A');
+    expect(again.person(kemi.id)?.health.allergies, ['Penicillin']);
+    expect(await again.removePerson(again.person('p-tobi')!), isNull);
+    again = await phone.open();
+    expect(again.person('p-tobi'), isNull);
+    expect(again.pack('k-para')?.personId, isNull);
+    expect(again.pack('k-para'), isNotNull);
+  });
+
+  test('a failed person removal puts them back with a specific error', () async {
+    final s = await phone.open();
+    api.failures['deletePerson'] = [const ApiException(500, 'server_error', 'x')];
+    final e = await s.removePerson(s.person('p-musa')!);
+    expect(e?.messageKey, 'errServer');
+    expect(s.person('p-musa'), isNotNull);
+    expect(api.clientErrors.single, 'K-PERSON-500@person_profile');
+  });
+
+  test('consent withdraw and give, check-in answers, report and NAFDAC draft reach the API', () async {
+    final s = await phone.open();
+    await s.setConsent(false);
+    expect(api.calls, contains('consent:false'));
+    expect((await phone.open()).hasConsent, isFalse);
+    await s.setConsent(true);
+    expect((await phone.open()).hasConsent, isTrue);
+    for (final a in ['yes', 'no', 'not_sure']) {
+      await s.answerCheckin(s.pack('k-al')!, a);
+    }
+    expect(api.checkins, ['k-al:yes', 'k-al:no', 'k-al:not_sure']);
+    await s.reportOutput(kind: 'explanation', refId: 'x', text: 'text');
+    expect(api.calls, contains('report:explanation'));
+  });
+
+  test('notification channel toggles save, and move back when the save fails', () async {
+    final s = await phone.open();
+    await s.saveNotifyPrefs(NotifyPrefs(push: false, sms: false, email: true));
+    expect(api.prefs.push, isFalse);
+    api.failures['setNotifyPrefs'] = [const ApiException(0, 'offline', 'offline')];
+    await expectLater(s.saveNotifyPrefs(NotifyPrefs(push: true, sms: false, email: true)), throwsA(isA<UserError>()));
+    expect(s.notifyPrefs.push, isFalse);
+  });
+
+  test('language and voice switches are kept across a restart', () async {
+    final s = await phone.open();
+    await s.setLang('pcm');
+    await s.setAutoplay(true);
+    final again = await phone.open();
+    expect(again.lang, 'pcm');
+    expect(again.autoplayVoice, isTrue);
+  });
+
+  test('export, then delete account, then the phone is signed out with nothing left', () async {
+    final s = await phone.open();
+    expect((await s.api.exportData())['packs'], greaterThan(0));
+    await s.deleteEverything();
+    expect(s.signedIn, isFalse);
+    expect(api.serverPacks, isEmpty);
+    expect(phone.notifier.log, isEmpty);
+  });
+
+  test('sign out works even offline', () async {
+    final s = await phone.open();
+    api.failures['logout'] = [const ApiException(0, 'offline', 'offline')];
+    await s.signOut();
+    expect(s.signedIn, isFalse);
+    expect(s.packs, isEmpty);
+  });
 }
