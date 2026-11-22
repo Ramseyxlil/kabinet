@@ -22,12 +22,12 @@ const devices: { name: string; out: string; w: number; h: number }[] = [
 const shots: [string, string, string][] = [
   ["01_welcome", "1-welcome", "Check every medicine before your family takes it"],
   ["04_snap_front", "2-snap", "Snap the pack. No sign-up needed"],
-  ["06_confirm", "3-confirm", "You check what we read"],
-  ["09_verdict_green", "4-green-verdict", "A clear answer, with the reasons"],
-  ["12_how_to_take", "5-how-to-take", "Hear how to take it, in English or Pidgin"],
-  ["18_today", "6-today", "Reminders and check-ins for the whole family"],
-  ["19_cabinet", "7-cabinet", "Your family's medicine cabinet"],
-  ["22_alert_detail", "8-alert", "Know when NAFDAC issues an alert for your pack"],
+  ["09_verdict_green", "3-green-verdict", "A clear answer, with the reasons"],
+  ["12_how_to_take", "4-how-to-take", "Hear how to take it, in English or Pidgin"],
+  ["18_today", "5-today", "Reminders, refills and recall alerts"],
+  ["34_family", "6-family-care", "Family Care: look after the people you love"],
+  ["53_appearance", "7-themes-icons", "Light, dark or high contrast, and three icons"],
+  ["61_today_dark", "8-dark", "Easy on the eyes at night"],
 ];
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "&apos;");

@@ -106,5 +106,6 @@ final screens = <ScreenCase>[
   ScreenCase('58_clinic_qr', () => const DoctorCardScreen(personId: 'p-musa'), 'Show the clinic a QR code', setup: _flags({'clinic_qr': true})),
   ScreenCase('59_feedback', () => const FeedbackScreen(), 'Please do not include health details.'),
   ScreenCase('60_discharge_review', () => const ReviewExtractedScreen(personId: 'p-musa', items: FakeApi.sampleDoc, discharge: true), 'Tick what is right'),
+  ScreenCase('61_today_dark', () => const HomeShell(initialTab: 0), 'Doses today', setup: (s) => s.themeId = 'dark'),
   ScreenCase('41_banner', () => const HomeShell(), 'Checks may be slow this evening', setup: (s) => s.banner = (level: 'warning', text: {'en': 'Checks may be slow this evening.', 'pcm': 'Check fit slow this evening.'}, link: null)),
 ];
