@@ -201,4 +201,9 @@ const Map<String, Map<String, String>> kCareStrings = {
   'mic': {'en': 'Voice command', 'pcm': 'Voice command'},
   'widgetPerson': {'en': 'Person on the home screen widget', 'pcm': 'Person for home screen widget'},
   'everyone': {'en': 'Everyone', 'pcm': 'Everybody'},
+  'feedback': {'en': 'Send feedback', 'pcm': 'Send feedback'},
+  'feedbackBody': {'en': 'Tell us what went wrong or what would help. Please do not include health details.', 'pcm': 'Tell us wetin no work or wetin go help. Abeg no put health details.'},
+  'feedbackSubject': {'en': 'What is it about?', 'pcm': 'Wetin e concern?'},
+  'feedbackDetail': {'en': 'More detail (optional)', 'pcm': 'More detail (if you like)'},
+  'feedbackSent': {'en': 'Thank you. We read every message.', 'pcm': 'Thank you. We dey read every message.'},
 };

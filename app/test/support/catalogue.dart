@@ -5,6 +5,7 @@ import 'package:kabinet/screens/care/billing.dart';
 import 'package:kabinet/screens/care/diary.dart';
 import 'package:kabinet/screens/care/doctor_card.dart';
 import 'package:kabinet/screens/care/family.dart';
+import 'package:kabinet/screens/care/feedback.dart';
 import 'package:kabinet/screens/care/fasting.dart';
 import 'package:kabinet/screens/care/insights.dart';
 import 'package:kabinet/screens/care/readings.dart';
@@ -103,5 +104,7 @@ final screens = <ScreenCase>[
   ScreenCase('56_sponsor_code', () => const SponsorCodeScreen(familyId: 'f-1'), 'Use code', familyCare: true),
   ScreenCase('57_today_insights', () => const HomeShell(), 'Did you do a malaria test?'),
   ScreenCase('58_clinic_qr', () => const DoctorCardScreen(personId: 'p-musa'), 'Show the clinic a QR code', setup: _flags({'clinic_qr': true})),
+  ScreenCase('59_feedback', () => const FeedbackScreen(), 'Please do not include health details.'),
+  ScreenCase('60_discharge_review', () => const ReviewExtractedScreen(personId: 'p-musa', items: FakeApi.sampleDoc, discharge: true), 'Tick what is right'),
   ScreenCase('41_banner', () => const HomeShell(), 'Checks may be slow this evening', setup: (s) => s.banner = (level: 'warning', text: {'en': 'Checks may be slow this evening.', 'pcm': 'Check fit slow this evening.'}, link: null)),
 ];

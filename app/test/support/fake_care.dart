@@ -240,6 +240,7 @@ class FakeCare {
       paywall = false;
       return {'entitled': true, 'duplicate': false, 'state': 'ACTIVE', 'results': <Json>[], 'coverage': coverage()};
     }
+    if (path == '/api/support') return {'ok': true, 'id': 't-1'};
     throw ApiException(404, 'not_found', 'No fake for $key');
   }
 
