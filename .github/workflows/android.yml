@@ -145,6 +145,10 @@ jobs:
           - { name: api33 launch paths, api: 33, target: default, profile: pixel_6, mode: launch }
           - { name: api35 launch paths, api: 35, target: google_apis, profile: pixel_6, mode: launch }
           - { name: api30 low-RAM launch paths, api: 30, target: google_apis, profile: pixel_4, mode: launch, ram: 1024, heap: 128 }
+          - { name: api26 app icons, api: 26, target: google_apis, profile: pixel_4, mode: icons }
+          - { name: api30 app icons, api: 30, target: google_apis, profile: pixel_4, mode: icons }
+          - { name: api33 app icons, api: 33, target: default, profile: pixel_6, mode: icons }
+          - { name: api35 app icons, api: 35, target: google_apis, profile: pixel_6, mode: icons }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

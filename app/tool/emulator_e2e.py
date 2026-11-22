@@ -618,6 +618,8 @@ def main():
         results = launch_mode()
     elif MODE == "offline":
         results = offline_mode()
+    elif MODE == "icons":
+        results = icons_mode()
     else:
         results = full_mode()
     bad = check_logcat()
@@ -666,6 +668,50 @@ def sign_in_and_add_child():
     tap(r"^Save$", scroll=True)
     time.sleep(3)
     note(f"signed in as reviewer and added {CHILD} (1 to 5)")
+
+
+def launcher_entries():
+    """Kabinet's launcher activities as Android reports them: must always be exactly one."""
+    out = adb("shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", PKG).decode(errors="ignore")
+    return [l.strip() for l in out.splitlines() if PKG + "/" in l]
+
+
+def icons_mode():
+    """Settings > Appearance > App icon: after every switch there is exactly one launcher entry,
+    and the app opens from the launcher and from a dose notification."""
+    results = {}
+    onboarding()
+    sign_in_and_add_child()
+    pack_id = None
+    for icon, alias in [("Doodle", ".IconDoodle"), ("Night", ".IconNight"), ("Classic", ".IconClassic")]:
+        tap(r"^Today", timeout=30)
+        adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
+        tap(r"^Settings$|settings", timeout=30)
+        tap(r"^Appearance", timeout=30, scroll=True)
+        tap(rf"App icon: {icon}|^{icon}$", timeout=30, scroll=True)
+        time.sleep(6)
+        entries = launcher_entries()
+        note(f"{icon}: launcher entries {entries}")
+        if len(entries) != 1 or not entries[0].endswith(alias):
+            screenshot(f"fail-icon-{icon.lower()}")
+            raise AssertionError(f"after choosing {icon} there were {len(entries)} launcher entries: {entries}")
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(2)
+        launcher_icon()
+        wait_for(r"Appearance|Doses today|^Today", timeout=30)
+        note(f"{icon}: opens from the launcher")
+        if pack_id is None:
+            try:
+                pack_id = api_pack_id(CHILD)
+            except Exception:
+                pack_id = None
+        if pack_id:
+            adb("shell", "input", "keyevent", "3")
+            time.sleep(2)
+            tap_dose_notification(pack_id, f"icon-{icon.lower()}", back_to=r"Appearance|Doses today|^Today")
+        screenshot(f"40-icon-{icon.lower()}")
+        results[f"icon_{icon.lower()}"] = "ok"
+    return results
 
 
 def full_mode():
