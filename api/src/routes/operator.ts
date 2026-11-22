@@ -30,7 +30,7 @@ const ControlsIn = z.object({
   reason: z.string().min(3).max(500),
 });
 
-export const Segment = z.object({ state: z.string().max(40).optional(), appVersion: z.string().max(20).optional(), lang: z.enum(["en", "pcm"]).optional() }).default({});
+export const Segment = z.object({ state: z.string().max(40).optional(), appVersion: z.string().max(20).optional(), lang: z.enum(["en", "pcm"]).optional(), family: z.enum(["in_family", "no_family"]).optional(), entitlement: z.enum(["covered", "paying"]).optional() }).default({});
 const BroadcastIn = z.object({
   segment: Segment,
   channels: z.array(z.enum(["inapp", "push", "email", "sms"])).min(1),

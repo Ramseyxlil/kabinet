@@ -222,7 +222,7 @@ export function Broadcasts() {
   const [body, setBody] = useState<Lang2>({ en: "", pcm: "" });
   const [channels, setChannels] = useState<string[]>(["inapp", "push"]);
   const [priority, setPriority] = useState("normal");
-  const [seg, setSeg] = useState<{ state?: string; appVersion?: string; lang?: string }>({});
+  const [seg, setSeg] = useState<{ state?: string; appVersion?: string; lang?: string; family?: string; entitlement?: string }>({});
   const [preview, setPreview] = useState<{ audience: number; needsApproval: boolean } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const payload = () => ({ segment: Object.fromEntries(Object.entries(seg).filter(([, v]) => v)), channels, priority, title, body });
@@ -236,6 +236,8 @@ export function Broadcasts() {
           <label>State (only users who allowed location)<input value={seg.state ?? ""} onChange={(e) => { setSeg({ ...seg, state: e.target.value }); setPreview(null); }} /></label>
           <label>App version<input value={seg.appVersion ?? ""} onChange={(e) => { setSeg({ ...seg, appVersion: e.target.value }); setPreview(null); }} /></label>
           <label>Language<select value={seg.lang ?? ""} onChange={(e) => { setSeg({ ...seg, lang: e.target.value }); setPreview(null); }}><option value="">All</option><option value="en">English</option><option value="pcm">Pidgin</option></select></label>
+          <label>Family Care<select value={seg.family ?? ""} onChange={(e) => { setSeg({ ...seg, family: e.target.value || undefined }); setPreview(null); }}><option value="">Everyone</option><option value="in_family">In a family</option><option value="no_family">Not in a family</option></select></label>
+          <label>Entitlement<select value={seg.entitlement ?? ""} onChange={(e) => { setSeg({ ...seg, entitlement: e.target.value || undefined }); setPreview(null); }}><option value="">Any</option><option value="covered">Family Care covered</option><option value="paying">Paying subscribers</option></select></label>
           <label>Priority<select value={priority} onChange={(e) => setPriority(e.target.value)}><option value="normal">normal (respects quiet hours)</option><option value="critical">critical</option></select></label>
         </div>
         <fieldset className="choices-inline">
