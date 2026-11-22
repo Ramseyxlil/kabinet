@@ -67,3 +67,23 @@ Each entry says what we chose and why. Newest entries go at the bottom of each s
 - **Quiet hours** are 21:00 to 07:00 WAT for normal pushes. Deferred pushes are stored with their `nextAllowed` time and sent by the 07:00 WAT job (and the 15-minute ops run). Critical alerts ignore quiet hours.
 - **Firebase config.** `google-services.json` holds the Firebase API key, so it stays out of the repo. Release builds write it from the `GOOGLE_SERVICES_JSON` GitHub secret; local builds read it from `app/android/app/` (ignored by git). Without it the app still builds, just without push.
 - **Operator actions** need an admin email, Entra sign-in and a sign-in from the last 30 minutes (checked from the ID token's `auth_time`). The audit log is append-only, enforced by a database trigger, not only by the API.
+
+## Exceptions to "Azure only"
+
+- **Firebase Cloud Messaging** in the Google Cloud project `<google-project>`: Android push has to go through FCM. Azure Notification Hubs sends to FCM v1 with the project's service account key, which is kept in Key Vault.
+- **Google Play real-time developer notifications** for subscriptions (v1.1.0) also have to start in Google Cloud: Play publishes to a Pub/Sub topic in `<google-project>`, and an authenticated push subscription delivers each message to an Azure Function. Nothing else runs in Google Cloud.
+- **Firebase Test Lab** in the same project runs Robo tests on physical phones (Infinix, TECNO, Samsung A-series) within the free daily quota. Its results bucket was created by Test Lab itself.
+
+## Quality pass decisions (v1.0.4, 22 Nov 2026)
+
+- **Reminder notification ids** are a 32-bit FNV-1a hash of the pack id, kept below 2^30, times 16 slots. Android needs signed 32-bit ids, and the same pack must get the same ids in every run so old reminders can be cancelled. The old formula used `String.hashCode`, which put about half of all packs out of range and made saving and finishing those packs fail on the phone.
+- **Reminders never undo a save.** The server save comes first; if the phone refuses to schedule reminders, the pack stays saved and the user is told the reminders were not set.
+- **One snap makes one pack.** A repeated `POST /api/packs` for the same snap returns the existing pack, so retries and offline replays never create duplicates.
+- **Saves made offline** (packs and dose answers) are queued on the phone, shown as "Saving...", and sent on the next refresh. Only offline, server and sign-in errors are queued; anything else (for example a date the server rejects) is shown at once so the user can fix it.
+- **Doses are saved per reminder slot** in a `DoseLog` table, unique by pack and slot time. "Taken" is never overwritten by a later snooze or missed answer.
+- **Errors** are mapped once (`app/lib/errors.dart`) to a specific message in English and Pidgin, a short code such as `K-SAVE-500`, and whether a retry helps. Unexpected ones are logged to `ClientError` with the code, screen, action, status and app version only. The table cannot hold free text: the API accepts codes that match a fixed pattern.
+- **One camera for both snap steps.** A single screen owns one camera controller for the front and side photos, releases it in the background and opens it again on resume. The front photo and step are kept on disk for a day, so a closed app comes back to the side photo.
+- **Bottom bar** is a fixed-layout widget instead of the Material bar, so the selected tab changes in the same frame and the Snap button never moves. Tabs are built once and kept.
+- **Doodles** are the website's characters exported to SVG by `site/tools/export-doodles.mjs` (one source for both). They move by transform only, are hidden from TalkBack, and stay still with the phone's remove animations setting or the app's Reduce motion switch.
+- **API logs** go to Log Analytics through diagnostic settings (`AppServiceConsoleLogs`, `AppServiceHTTPLogs`). Before this, the Web App's request logs existed only in the container log files.
+- **Release pipeline.** Tags build the signed AAB and APK as an artifact, run twelve emulator configurations and a profile-mode performance run, and publish the GitHub Release only when every job passes.
