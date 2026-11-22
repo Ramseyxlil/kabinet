@@ -67,7 +67,9 @@ export async function personRoutes(app: FastifyInstance) {
     const d = db();
     await requireConsent(d, c.hh);
     const count = await d.person.count({ where: { householdId: c.hh, deletedAt: null } });
-    if (count >= 20) throw new HttpError(400, "too_many_people");
+    // The review and test account is shared by every emulator job, so it gets more room.
+    const reviewer = (await d.member.findUnique({ where: { id: c.sub }, select: { isReviewer: true } }))?.isReviewer === true;
+    if (count >= (reviewer ? 200 : 20)) throw new HttpError(400, "too_many_people");
     const p = await d.person.create({ data: { householdId: c.hh, displayName: body.displayName, healthEnc: await encryptHealth(body.health as HealthProfile) } });
     return { person: await toPersonOut(p) };
   });
