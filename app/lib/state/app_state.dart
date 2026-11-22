@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import '../errors.dart';
 import '../l10n.dart';
 import '../services/background.dart';
 import '../services/notifications.dart';
@@ -147,6 +148,9 @@ class AppState extends ChangeNotifier {
     }
   }
   int inboxUnread = 0;
+
+  /// Set when the phone refused to schedule some reminders; the Today tab shows it once.
+  UserError? reminderWarning;
   NotifyPrefs notifyPrefs = NotifyPrefs();
   int queuedSnaps = 0;
   bool offline = false;
@@ -177,6 +181,14 @@ class AppState extends ChangeNotifier {
       recentAlerts = (ac['recent'] as List? ?? []).map((e) => AlertInfo.fromJson(Map<String, dynamic>.from(e as Map))).toList();
     }
     queuedSnaps = ((await store.readJson('queue'))?['snaps'] as List? ?? []).length;
+    await _restorePackQueue();
+    final dq = await store.readJson('doseQueue');
+    for (final e in ((dq?['doses'] as List?) ?? [])) {
+      final m = e as Map;
+      final key = doseKey(m['packId'] as String, DateTime.parse(m['slot'] as String));
+      _queuedDoseKeys.add(key);
+      doses[key] = m['action'] as String;
+    }
     notifyListeners();
     unawaited(refreshAll());
   }
@@ -237,6 +249,9 @@ class AppState extends ChangeNotifier {
     await store.writeJson('alerts', {'mine': myAlerts.map((m) => m.toJson()).toList(), 'recent': recentAlerts.map((a) => a.toJson()).toList()});
     track('app_open');
     await flushQueue();
+    await _flushPackQueue();
+    await _flushDoseQueue();
+    if (signedIn) await refreshDoses();
     notifyListeners();
   }
 
@@ -248,15 +263,21 @@ class AppState extends ChangeNotifier {
   Future<void> refreshCabinet() async {
     try {
       final c = await api.cabinet();
-      packs = c.packs;
+      final pending = packs.where((p) => p.pending).toList();
+      packs = [...pending, ...c.packs];
       persons = c.persons;
-      await store.writeJson('cabinet', {'packs': packs.map((p) => p.toJson()).toList(), 'persons': persons.map((p) => p.toJson()).toList()});
-      if (notificationsOn) {
-        for (final p in packs) {
-          await notifier.syncPack(p, lang: lang);
-        }
-      }
+      await _cacheCabinet();
       notifyListeners();
+      // Each pack's reminders on their own: one failure must not stop the others or the screen.
+      UserError? first;
+      for (final p in packs) {
+        final w = await _syncReminders(p, screen: 'cabinet');
+        first ??= w;
+      }
+      if (first != null) {
+        reminderWarning = first;
+        notifyListeners();
+      }
     } on ApiException catch (e) {
       noteApiError(e);
       if (e.status == 401) await _signedOut();
@@ -406,14 +427,121 @@ class AppState extends ChangeNotifier {
     return r;
   }
 
-  Future<Pack> saveDraftToCabinet({required List<String> times, required bool checkin, required bool expiryReminder}) async {
+  /// Saves the checked pack to the cabinet.
+  ///
+  /// The server save comes first. Offline or server errors keep the entry in the save queue and
+  /// show it as "Saving..." in the cabinet. Setting the phone's reminders can fail on its own;
+  /// that never undoes the save, it comes back as a warning. A retry never makes a duplicate:
+  /// the server returns the pack already made from the same snap.
+  Future<SaveResult> saveDraftToCabinet({required List<String> times, required bool checkin, required bool expiryReminder}) async {
     final r = draft.result!;
-    final pack = await api.addPack(snapId: r.snapId, personId: draft.personId, times: times, sourceText: r.scheduleSource, checkin: checkin, expiryReminder: expiryReminder);
-    packs = [pack, ...packs];
-    if (notificationsOn) await notifier.syncPack(pack, lang: lang);
+    final entry = <String, Object?>{
+      'snapId': r.snapId,
+      'personId': draft.personId,
+      'times': times,
+      'sourceText': r.scheduleSource,
+      'checkin': checkin,
+      'expiryReminder': expiryReminder,
+      'name': r.packName,
+      'verdict': r.verdict,
+    };
+    Pack pack;
+    try {
+      pack = await api.addPack(snapId: r.snapId, personId: draft.personId, times: times, sourceText: r.scheduleSource, checkin: checkin, expiryReminder: expiryReminder);
+    } catch (e) {
+      final u = fail(e, UserAction.savePack, screen: 'add_to_cabinet', saving: true);
+      if (u.kept && !u.needsSignIn) {
+        await _queuePack(entry);
+        notifyListeners();
+        return SaveResult(_pendingPack(entry), queued: true, warning: u);
+      }
+      throw u;
+    }
+    packs = [pack, ...packs.where((x) => x.id != pack.id && x.id != 'pending-${r.snapId}')];
+    notifyListeners();
+    final warning = await _syncReminders(pack, screen: 'add_to_cabinet');
     track('pack_saved', {'verdict': pack.verdict, 'reminders': times.length});
-    await refreshCabinet();
-    return pack;
+    unawaited(refreshCabinet());
+    return SaveResult(pack, warning: warning);
+  }
+
+  Pack _pendingPack(Map e) => Pack(
+        id: 'pending-${e['snapId']}',
+        personId: e['personId'] as String?,
+        name: e['name'] as String? ?? 'Medicine',
+        verdict: e['verdict'] as String? ?? 'amber',
+        status: 'saving',
+        addedAt: clock(),
+        times: ((e['times'] as List?) ?? []).cast<String>(),
+        expiryReminder: e['expiryReminder'] != false,
+        checkinEnabled: e['checkin'] == true,
+      );
+
+  Future<void> _queuePack(Map<String, Object?> entry) async {
+    final q = await store.readJson('packQueue') ?? {};
+    final list = [...((q['packs'] as List?) ?? []).where((x) => (x as Map)['snapId'] != entry['snapId']), entry];
+    await store.writeJson('packQueue', {'packs': list});
+    final pending = _pendingPack(entry);
+    packs = [pending, ...packs.where((x) => x.id != pending.id)];
+  }
+
+  /// Sends saves that were queued while offline. Each leaves the queue only once the server has it.
+  Future<void> _flushPackQueue() async {
+    if (!signedIn) return;
+    final q = await store.readJson('packQueue') ?? {};
+    final list = ((q['packs'] as List?) ?? []).map((e) => Map<String, Object?>.from(e as Map)).toList();
+    if (list.isEmpty) return;
+    final left = <Map<String, Object?>>[];
+    for (final e in list) {
+      try {
+        final p = await api.addPack(snapId: e['snapId'] as String, personId: e['personId'] as String?, times: ((e['times'] as List?) ?? []).cast<String>(), sourceText: e['sourceText'] as String?, checkin: e['checkin'] == true, expiryReminder: e['expiryReminder'] != false);
+        packs = [p, ...packs.where((x) => x.id != p.id && x.id != 'pending-${e['snapId']}')];
+        await _syncReminders(p, screen: 'save_queue');
+      } catch (err) {
+        final u = describeError(err, UserAction.savePack, saving: true);
+        // Offline, server and sign-in errors stay queued. Anything else cannot succeed by retrying.
+        if (u.kept || u.needsSignIn) {
+          left.add(e);
+        } else {
+          packs = packs.where((x) => x.id != 'pending-${e['snapId']}').toList();
+          _report(u, 'save_queue', UserAction.savePack);
+        }
+      }
+    }
+    await store.writeJson('packQueue', {'packs': left});
+    notifyListeners();
+  }
+
+  Future<void> _restorePackQueue() async {
+    final q = await store.readJson('packQueue') ?? {};
+    for (final e in ((q['packs'] as List?) ?? [])) {
+      final p = _pendingPack(e as Map);
+      packs = [p, ...packs.where((x) => x.id != p.id)];
+    }
+  }
+
+  /// Schedules a pack's reminders on this phone. Returns a warning instead of throwing.
+  Future<UserError?> _syncReminders(Pack p, {required String screen}) async {
+    if (!notificationsOn || p.pending) return null;
+    try {
+      await notifier.syncPack(p, lang: lang);
+      return null;
+    } catch (e) {
+      return fail(e, UserAction.reminders, screen: screen);
+    }
+  }
+
+  /// Turns any failure into a [UserError] and logs the unexpected ones to the API.
+  UserError fail(Object e, UserAction action, {required String screen, bool saving = false}) {
+    final u = describeError(e, action, saving: saving);
+    if (e is ApiException) noteApiError(e);
+    _report(u, screen, action, status: e is ApiException ? e.status : null);
+    return u;
+  }
+
+  void _report(UserError u, String screen, UserAction action, {int? status}) {
+    if (!u.unexpected) return;
+    unawaited(api.clientError(code: u.code, screen: screen, action: action.code, status: status, appVersion: appVersion).catchError((_) {}));
   }
 
   Future<void> _queueSnap() async {
@@ -478,10 +606,117 @@ class AppState extends ChangeNotifier {
   Future<void> reportOutput({required String kind, String? refId, required String text, String? reason}) =>
       api.reportOutput(kind: kind, refId: refId, lang: lang, text: text, reason: reason);
 
-  Future<void> doseAction(Pack p, String action) async {
-    if (action == 'snooze') await notifier.snooze(p, const Duration(minutes: 30), lang: lang);
-    track(action == 'taken' ? 'dose_taken' : action == 'snooze' ? 'dose_snoozed' : 'dose_missed', {'packId': p.id, 'personId': p.personId});
-    await _flushEvents();
+  // ---- doses ----
+
+  /// Dose answers by slot: key is [doseKey], value is taken, missed or snoozed.
+  Map<String, String> doses = {};
+  static String doseKey(String packId, DateTime slot) => '$packId|${slot.toUtc().toIso8601String()}';
+
+  /// The reminder slot for "HH:mm" on [day] (today by default), in local time.
+  DateTime doseSlot(String time, {DateTime? day}) {
+    final d = day ?? clock();
+    final parts = time.split(':');
+    return DateTime(d.year, d.month, d.day, int.parse(parts[0]), int.parse(parts[1]));
+  }
+
+  String? doseState(Pack p, String time, {DateTime? day}) => doses[doseKey(p.id, doseSlot(time, day: day))];
+
+  /// The slot a dose notification most likely refers to: the latest reminder time not after now.
+  String? currentSlot(Pack p) {
+    if (p.times.isEmpty) return null;
+    final now = clock();
+    final sorted = [...p.times]..sort();
+    return sorted.lastWhere((t) => !doseSlot(t).isAfter(now), orElse: () => sorted.last);
+  }
+
+  Future<void> refreshDoses() async {
+    try {
+      final list = await api.doses(since: clock().subtract(const Duration(days: 2)));
+      final local = {for (final e in doses.entries) if (_queuedDoseKeys.contains(e.key)) e.key: e.value};
+      doses = {for (final d in list) doseKey(d.packId, d.scheduledFor): d.action, ...local};
+      notifyListeners();
+    } catch (_) {
+      // Offline: the doses already on screen stay.
+    }
+  }
+
+  final Set<String> _queuedDoseKeys = {};
+
+  /// Marks a dose taken, missed or snoozed ("undo" clears it). The screen updates at once; the
+  /// answer is saved to the API, or queued when offline and sent later.
+  Future<UserError?> markDose(Pack p, String time, String action, {String screen = 'today'}) async {
+    final slot = doseSlot(time);
+    final key = doseKey(p.id, slot);
+    final apiAction = action == 'snooze' ? 'snoozed' : action;
+    final before = doses[key];
+    if (action == 'undo') {
+      doses.remove(key);
+    } else if (!(before == 'taken' && action != 'taken')) {
+      doses[key] = apiAction;
+    }
+    notifyListeners();
+    if (action == 'snooze') {
+      try {
+        await notifier.snooze(p, const Duration(minutes: 30), lang: lang);
+      } catch (e) {
+        fail(e, UserAction.reminders, screen: screen);
+      }
+    }
+    track(action == 'taken' ? 'dose_taken' : action == 'snooze' ? 'dose_snoozed' : action == 'undo' ? 'dose_undo' : 'dose_missed');
+    try {
+      await api.markDose(p.id, slot, apiAction);
+      return null;
+    } catch (e) {
+      final u = fail(e, UserAction.dose, screen: screen, saving: true);
+      if (u.kept && !u.needsSignIn) {
+        await _queueDose(p.id, slot, apiAction);
+        return u;
+      }
+      if (before == null) {
+        doses.remove(key);
+      } else {
+        doses[key] = before;
+      }
+      notifyListeners();
+      return u;
+    }
+  }
+
+  Future<void> _queueDose(String packId, DateTime slot, String action) async {
+    final q = await store.readJson('doseQueue') ?? {};
+    final key = doseKey(packId, slot);
+    final list = [
+      ...((q['doses'] as List?) ?? []).where((x) => doseKey((x as Map)['packId'] as String, DateTime.parse(x['slot'] as String)) != key),
+      {'packId': packId, 'slot': slot.toUtc().toIso8601String(), 'action': action},
+    ];
+    _queuedDoseKeys.add(key);
+    await store.writeJson('doseQueue', {'doses': list});
+  }
+
+  Future<void> _flushDoseQueue() async {
+    if (!signedIn) return;
+    final q = await store.readJson('doseQueue') ?? {};
+    final list = ((q['doses'] as List?) ?? []).map((e) => Map<String, Object?>.from(e as Map)).toList();
+    if (list.isEmpty) return;
+    final left = <Map<String, Object?>>[];
+    for (final e in list) {
+      final slot = DateTime.parse(e['slot'] as String);
+      try {
+        await api.markDose(e['packId'] as String, slot, e['action'] as String);
+        _queuedDoseKeys.remove(doseKey(e['packId'] as String, slot));
+      } catch (err) {
+        final u = describeError(err, UserAction.dose, saving: true);
+        if (u.kept || u.needsSignIn) left.add(e);
+      }
+    }
+    await store.writeJson('doseQueue', {'doses': left});
+  }
+
+  /// Answers a dose from a notification action: the slot the reminder was for.
+  Future<UserError?> doseAction(Pack p, String action, {String? time}) async {
+    final t = time ?? currentSlot(p);
+    if (t == null) return null;
+    return markDose(p, t, action, screen: 'dose_reminder');
   }
 
   Future<bool> answerCheckin(Pack p, String answer) async {
@@ -489,12 +724,67 @@ class AppState extends ChangeNotifier {
     return r['escalate'] == true;
   }
 
-  Future<void> setPackStatus(Pack p, String status) async {
-    final u = await api.updatePack(p.id, {'status': status});
-    packs = [for (final x in packs) x.id == p.id ? u : x];
-    if (status != 'active') await notifier.cancelPack(p.id);
+  /// Finished, stopped or back to active. Updates the screen at once, saves to the API, and stops
+  /// or restarts the reminders. On failure the old status comes back and the error is returned.
+  Future<UserError?> setPackStatus(Pack p, String status, {String screen = 'pack_detail'}) =>
+      updatePack(p, {'status': status}, optimistic: p.copyWith(status: status), screen: screen);
+
+  /// Saves a change to a pack (status, reminder times, expiry reminder, check-in) with the same
+  /// round trip: optimistic screen update, API save, reminders resynced, rollback on failure.
+  Future<UserError?> updatePack(Pack p, Json patch, {required Pack optimistic, String screen = 'pack_detail'}) async {
+    if (p.pending) return describeError(const ApiException(0, 'offline', 'offline'), UserAction.updatePack, saving: true);
+    final before = p;
+    packs = [for (final x in packs) x.id == p.id ? optimistic : x];
     notifyListeners();
+    Pack saved;
+    try {
+      saved = await api.updatePack(p.id, patch);
+    } catch (e) {
+      packs = [for (final x in packs) x.id == p.id ? before : x];
+      notifyListeners();
+      return fail(e, UserAction.updatePack, screen: screen);
+    }
+    packs = [for (final x in packs) x.id == p.id ? saved : x];
+    notifyListeners();
+    await _cacheCabinet();
+    if (saved.status != 'active') {
+      try {
+        await notifier.cancelPack(saved.id);
+      } catch (e) {
+        return fail(e, UserAction.reminders, screen: screen);
+      }
+      return null;
+    }
+    return _syncReminders(saved, screen: screen);
   }
+
+  /// Removes a pack from the cabinet. Reminders stop at once; on failure the pack comes back.
+  Future<UserError?> removePack(Pack p, {String screen = 'pack_detail'}) async {
+    final index = packs.indexWhere((x) => x.id == p.id);
+    packs = packs.where((x) => x.id != p.id).toList();
+    notifyListeners();
+    if (p.pending) {
+      final q = await store.readJson('packQueue') ?? {};
+      await store.writeJson('packQueue', {'packs': ((q['packs'] as List?) ?? []).where((x) => 'pending-${(x as Map)['snapId']}' != p.id).toList()});
+      return null;
+    }
+    try {
+      await api.deletePack(p.id);
+    } catch (e) {
+      packs = [...packs]..insert(index.clamp(0, packs.length), p);
+      notifyListeners();
+      return fail(e, UserAction.removePack, screen: screen);
+    }
+    await _cacheCabinet();
+    try {
+      await notifier.cancelPack(p.id);
+    } catch (e) {
+      fail(e, UserAction.reminders, screen: screen);
+    }
+    return null;
+  }
+
+  Future<void> _cacheCabinet() => store.writeJson('cabinet', {'packs': packs.where((p) => !p.pending).map((p) => p.toJson()).toList(), 'persons': persons.map((p) => p.toJson()).toList()});
 
   Future<void> markAlertsSeen() async {
     final ids = myAlerts.where((m) => !m.seen).map((m) => m.id).toList();
@@ -516,4 +806,13 @@ int compareVersions(String a, String b) {
     if (d != 0) return d;
   }
   return 0;
+}
+
+/// The outcome of saving a pack: the pack (possibly still "Saving..."), whether it is queued, and
+/// a warning to show even though the save itself worked (for example reminders not set).
+class SaveResult {
+  final Pack pack;
+  final bool queued;
+  final UserError? warning;
+  const SaveResult(this.pack, {this.queued = false, this.warning});
 }

@@ -137,14 +137,38 @@ class FakeApi implements Api {
   Future<void> deletePerson(String id) async {}
   @override
   Future<Pack> addPack({required String snapId, String? personId, List<String>? times, String? sourceText, required bool checkin, required bool expiryReminder}) async {
+    await _maybeFail('addPack');
     calls.add('addPack:$snapId:${times?.join(',')}');
-    return Pack(id: 'k-new', name: 'Paramol-K Tablets', verdict: 'green', addedAt: now, times: times ?? []);
+    final existing = serverPacks.where((p) => p.id == 'k-$snapId').firstOrNull;
+    if (existing != null) return existing;
+    final p = Pack(id: 'k-$snapId', personId: personId, name: 'Paramol-K Tablets', verdict: 'green', addedAt: now, times: times ?? [], expiryReminder: expiryReminder, checkinEnabled: checkin, scheduleSource: sourceText);
+    serverPacks = [p, ...serverPacks];
+    return p;
   }
 
+  /// What the server holds. Survives a new AppState, like closing and reopening the app.
+  late List<Pack> serverPacks = signedIn ? samplePacks : <Pack>[];
+
   @override
-  Future<({List<Pack> packs, List<Person> persons, int unseen})> cabinet() async => (packs: signedIn ? samplePacks : <Pack>[], persons: signedIn ? people : <Person>[], unseen: 1);
+  Future<({List<Pack> packs, List<Person> persons, int unseen})> cabinet() async {
+    await _maybeFail('cabinet');
+    return (packs: signedIn ? List.of(serverPacks) : <Pack>[], persons: signedIn ? people : <Person>[], unseen: 1);
+  }
   @override
-  Future<Pack> updatePack(String id, Json patch) async => samplePacks.firstWhere((p) => p.id == id);
+  Future<Pack> updatePack(String id, Json patch) async {
+    await _maybeFail('updatePack');
+    calls.add('updatePack:$id:${patch.keys.join(',')}');
+    final p = serverPacks.firstWhere((x) => x.id == id);
+    final sched = patch['schedule'] as Map?;
+    final u = p.copyWith(
+      status: patch['status'] as String?,
+      expiryReminder: patch['expiryReminder'] as bool?,
+      checkinEnabled: patch['checkinEnabled'] as bool?,
+      times: sched == null ? (patch.containsKey('schedule') ? <String>[] : null) : (sched['times'] as List).cast<String>(),
+    );
+    serverPacks = [for (final x in serverPacks) x.id == id ? u : x];
+    return u;
+  }
   @override
   Future<List<AlertMatch>> myAlerts({DateTime? since}) async => signedIn ? matches : [];
   @override
@@ -193,4 +217,37 @@ class FakeApi implements Api {
   List<InboxItem> inboxItems = [
     InboxItem(id: 'n-1', type: 'alert_match', priority: 'critical', title: {'en': 'NAFDAC alert: stop using a medicine', 'pcm': 'NAFDAC alert: stop to use one medicine'}, body: {'en': "Grandpa Musa's Artemether/Lumefantrine 80/480 is on a NAFDAC alert.", 'pcm': 'Grandpa Musa Artemether/Lumefantrine 80/480 dey NAFDAC alert.'}, createdAt: now),
   ];
+  @override
+  Future<void> deletePack(String id) async {
+    await _maybeFail('deletePack');
+    calls.add('deletePack:$id');
+    serverPacks = serverPacks.where((p) => p.id != id).toList();
+  }
+
+  final List<DoseEntry> doseLog = [];
+  @override
+  Future<void> markDose(String packId, DateTime scheduledFor, String action) async {
+    await _maybeFail('markDose');
+    calls.add('markDose:$packId:$action');
+    final at = scheduledFor.toUtc();
+    final prev = doseLog.where((d) => d.packId == packId && d.scheduledFor == at).firstOrNull;
+    // Same rule as the server: a dose already taken stays taken.
+    if (prev?.action == 'taken' && action != 'taken' && action != 'undo') return;
+    doseLog.removeWhere((d) => d.packId == packId && d.scheduledFor == at);
+    if (action != 'undo') doseLog.add(DoseEntry(packId, at, action));
+  }
+
+  @override
+  Future<List<DoseEntry>> doses({DateTime? since}) async => List.of(doseLog);
+
+  final List<String> clientErrors = [];
+  @override
+  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion}) async => clientErrors.add('$code@$screen');
+
+  /// Makes the named call fail with this exception (once per entry), to test error handling.
+  final Map<String, List<Object>> failures = {};
+  Future<void> _maybeFail(String call) async {
+    final f = failures[call];
+    if (f != null && f.isNotEmpty) throw f.removeAt(0);
+  }
 }

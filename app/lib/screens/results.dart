@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../api/models.dart';
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
@@ -24,8 +25,9 @@ Future<void> shareCheck(BuildContext context, {String? snapId, String? packId, r
     final link = s.links['privacy']?.replaceAll('/privacy', '') ?? 'https://<web-app-host>';
     await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: _shareText(s.lang, verdict, name, link)));
     s.track('share', {'verdict': verdict});
-  } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+  } catch (e) {
+    final u = s.fail(e, UserAction.share, screen: 'share');
+    if (context.mounted) showUserError(context, u, onRetry: () => shareCheck(context, snapId: snapId, packId: packId, verdict: verdict, name: name));
   }
 }
 
@@ -156,6 +158,7 @@ class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
   late bool _checkin;
   bool _expiry = true;
   bool _busy = false;
+  UserError? _error;
 
   @override
   void initState() {
@@ -176,12 +179,33 @@ class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
       final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)));
       if (ok != true) return;
     }
-    setState(() => _busy = true);
+    // A second tap while saving does nothing.
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      await s.saveDraftToCabinet(times: _times, checkin: _checkin, expiryReminder: _expiry);
-      if (mounted) Navigator.of(context).popUntil((x) => x.isFirst);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
+      final r = await s.saveDraftToCabinet(times: _times, checkin: _checkin, expiryReminder: _expiry);
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      nav.popUntil((x) => x.isFirst);
+      final w = r.warning;
+      messenger.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(r.queued ? s.t('savedOffline') : w != null ? '${s.t(w.messageKey)} (${w.code})' : s.t('packSaved')),
+      ));
+    } on UserError catch (u) {
+      if (!mounted) return;
+      if (u.needsSignIn) {
+        // Signed out or the session ended: sign in, then finish saving. What was entered stays here.
+        final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)));
+        if (mounted) setState(() => _busy = false);
+        if (ok == true) await _save();
+        return;
+      }
+      setState(() => _error = u);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -232,6 +256,7 @@ class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
             child: SwitchListTile(contentPadding: EdgeInsets.zero, value: _expiry, onChanged: (v) => setState(() => _expiry = v), title: Text(s.t('expiryReminder'), style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(s.t('expiryReminderBody'))),
           ),
           const SizedBox(height: 22),
+          if (_error != null) ...[ErrorPanel(_error!, onRetry: _save), const SizedBox(height: 12)],
           PrimaryButton(s.t('save'), busy: _busy, onPressed: _save),
         ]),
       ),

@@ -70,7 +70,7 @@ class LocalNotifier implements Notifier {
   Future<bool> requestPermission() async =>
       await _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission() ?? false;
 
-  int _id(String packId, int slot) => (packId.hashCode & 0x0FFFFFFF) * 16 + slot;
+  int _id(String packId, int slot) => notificationId(packId, slot);
 
   @override
   Future<void> syncPack(Pack pack, {required String lang}) async {
@@ -156,4 +156,19 @@ class LocalNotifier implements Notifier {
 
   @override
   Future<void> cancelAll() => _n.cancelAll();
+}
+
+/// Notification id for one reminder slot (0 to 15) of a pack.
+///
+/// Android ids must fit in a signed 32-bit int, and they must be the same in every app run so a
+/// reminder scheduled yesterday can be cancelled today. String.hashCode gives neither guarantee,
+/// so this uses 32-bit FNV-1a over the pack id, kept to 26 bits, times 16 slots: always below 2^30.
+int notificationId(String packId, int slot) {
+  assert(slot >= 0 && slot < 16);
+  var h = 0x811C9DC5;
+  for (final c in packId.codeUnits) {
+    h ^= c;
+    h = (h * 0x01000193) & 0xFFFFFFFF;
+  }
+  return (h & 0x03FFFFFF) * 16 + slot;
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/models.dart';
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
@@ -133,20 +134,7 @@ class TodayScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8, top: 4),
                   child: Row(children: [Avatar(s.person(entry.key)?.displayName ?? 'Home', size: 28), const SizedBox(width: 8), Text(s.person(entry.key)?.displayName ?? (s.lang == 'pcm' ? 'Everybody' : 'Household'), style: const TextStyle(fontWeight: FontWeight.w700))]),
                 ),
-                for (final (p, time) in entry.value)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: KCard(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DoseReminderScreen(packId: p.id, time: time))),
-                      semanticLabel: '$time ${p.name}',
-                      child: Row(children: [
-                        Container(width: 64, padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(10)), child: Text(time, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: K.green))),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16))),
-                        VerdictDot(p.verdict),
-                      ]),
-                    ),
-                  ),
+                for (final (p, time) in entry.value) Padding(padding: const EdgeInsets.only(bottom: 8), child: DoseRow(pack: p, time: time)),
               ],
             const SizedBox(height: 16),
             PrimaryButton(s.t('snapNow'), icon: Icons.photo_camera_outlined, onPressed: () => startSnap(context)),
@@ -244,19 +232,18 @@ class PackDetailScreen extends StatelessWidget {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.only(top: 6), child: VerdictDot(r.severity, size: 10)), const SizedBox(width: 10), Expanded(child: Text(r.text[s.lang] ?? r.text['en'] ?? ''))]),
             ),
           const SizedBox(height: 16),
+          if (p.pending) ...[
+            KCard(color: K.amberSoft, child: Row(children: [const Icon(Icons.cloud_upload_outlined, color: K.amber), const SizedBox(width: 10), Expanded(child: Text(s.t('savedOffline'), style: const TextStyle(color: K.amber, fontWeight: FontWeight.w600)))])),
+            const SizedBox(height: 12),
+          ],
           if (p.productId != null)
-            PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () async {
-              try {
-                final ex = await s.api.explain(p.productId!, s.lang);
-                if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => HowToTakeScreen(explanation: ex, title: p.name)));
-              } catch (_) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error'))));
-              }
-            }),
+            PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () => runUserAction(context, UserAction.voice, 'pack_detail', () async {
+                  final ex = await s.api.explain(p.productId!, s.lang);
+                  if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => HowToTakeScreen(explanation: ex, title: p.name)));
+                })),
           const SizedBox(height: 10),
           SecondaryButton(s.t('share'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, packId: p.id, verdict: p.verdict, name: p.name)),
-          const SizedBox(height: 10),
-          if (p.status == 'active') SecondaryButton(s.t('markFinished'), icon: Icons.done_all, onPressed: () => s.setPackStatus(p, 'finished')),
+          if (!p.pending) PackSettings(pack: p),
         ]),
       ),
     );
@@ -382,7 +369,18 @@ class AlertDetailScreen extends StatelessWidget {
             SectionTitle(s.t('stopUsing')),
             Text(s.t('stopUsingBody'), style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 12),
-            if (pack != null && pack.status == 'active') PrimaryButton(s.t('stopUsing'), color: K.red, icon: Icons.block, onPressed: () => s.setPackStatus(pack, 'stopped')),
+            if (pack != null && pack.status == 'active')
+              PrimaryButton(s.t('stopUsing'), color: K.red, icon: Icons.block, onPressed: () async {
+                final e = await s.setPackStatus(pack, 'stopped', screen: 'alert_detail');
+                if (!context.mounted) return;
+                if (e != null) {
+                  showUserError(context, e);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('packStopped'))));
+                }
+              })
+            else if (pack != null && pack.status == 'stopped')
+              KCard(child: Row(children: [const Icon(Icons.check_circle, color: K.green), const SizedBox(width: 10), Expanded(child: Text(s.t('packStopped'), style: const TextStyle(fontWeight: FontWeight.w700)))])),
             const SizedBox(height: 10),
             SecondaryButton(s.t('reportNafdac'), icon: Icons.outgoing_mail, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NafdacReportScreen(packId: match!.packId, alertId: a?.id)))),
             const SizedBox(height: 10),
@@ -444,5 +442,178 @@ class FamilyScreen extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+
+/// Reminder times, expiry reminder, check-in, finished and remove for one pack. Every change is
+/// saved through the API at once; the screen shows the result straight away and any failure.
+class PackSettings extends StatefulWidget {
+  final Pack pack;
+  const PackSettings({super.key, required this.pack});
+  @override
+  State<PackSettings> createState() => _PackSettingsState();
+}
+
+class _PackSettingsState extends State<PackSettings> {
+  bool _busy = false;
+
+  Future<void> _apply(Future<UserError?> Function() run, {String? done, VoidCallback? retry}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final e = await run();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final s = appOf(context, listen: false);
+    if (e != null) {
+      showUserError(context, e, onRetry: retry);
+    } else if (done != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(s.t(done))));
+    }
+  }
+
+  String _hhmm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _setTimes(Pack p, List<String> times) => _apply(
+        () => appOf(context, listen: false).updatePack(p, {'schedule': times.isEmpty ? null : {'times': times, 'sourceText': p.scheduleSource}}, optimistic: p.copyWith(times: times)),
+        done: 'remindersSaved',
+        retry: () => _setTimes(p, times),
+      );
+
+  Future<void> _editTime(Pack p, String? old) async {
+    final parts = (old ?? '08:00').split(':');
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+    if (t == null || !mounted) return;
+    final times = {...p.times.where((x) => x != old), _hhmm(t)}.toList()..sort();
+    await _setTimes(p, times);
+  }
+
+  Future<void> _remove(Pack p) async {
+    final s = appOf(context, listen: false);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(s.t('removePack')),
+        content: Text(s.t('removePackBody', {'medicine': p.name})),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: K.red, minimumSize: const Size(88, 44)), onPressed: () => Navigator.pop(d, true), child: Text(s.t('remove'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final e = await s.removePack(p);
+    if (e != null) {
+      if (mounted) showUserError(context, e, onRetry: () => _remove(p));
+      return;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(s.t('packRemoved'))));
+    if (nav.canPop()) nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    // Always read the latest copy: the pack changes as soon as an action is tapped.
+    final p = s.pack(widget.pack.id) ?? widget.pack;
+    final active = p.status == 'active';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (active) ...[
+        SectionTitle(s.t('reminderTimes')),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final t in p.times)
+            InputChip(
+              label: Text(t, style: const TextStyle(fontSize: 16)),
+              avatar: const Icon(Icons.alarm, size: 18, color: K.green),
+              onPressed: _busy ? null : () => _editTime(p, t),
+              onDeleted: _busy ? null : () => _setTimes(p, p.times.where((x) => x != t).toList()),
+              deleteButtonTooltipMessage: '${s.t('remove')} $t',
+            ),
+          ActionChip(avatar: const Icon(Icons.add, size: 18), label: Text(s.t('addTime')), onPressed: _busy ? null : () => _editTime(p, null)),
+        ]),
+        const SizedBox(height: 12),
+        KCard(
+          padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+          child: Column(children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: p.expiryReminder,
+              onChanged: _busy ? null : (v) => _apply(() => s.updatePack(p, {'expiryReminder': v}, optimistic: p.copyWith(expiryReminder: v)), done: v ? 'expiryOn' : 'expiryOff'),
+              title: Text(s.t('expiryReminder'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            if (p.courseType != null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: p.checkinEnabled,
+                onChanged: _busy ? null : (v) => _apply(() => s.updatePack(p, {'checkinEnabled': v}, optimistic: p.copyWith(checkinEnabled: v))),
+                title: Text(s.t('day3'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        SecondaryButton(s.t('markFinished'), icon: Icons.done_all, onPressed: _busy ? null : () => _apply(() => s.setPackStatus(p, 'finished'), done: 'packFinished', retry: () => _apply(() => s.setPackStatus(p, 'finished')))),
+      ] else ...[
+        const SizedBox(height: 16),
+        KCard(child: Text(s.t(p.status == 'stopped' ? 'packStoppedNote' : 'packFinishedNote'), style: const TextStyle(color: K.muted))),
+        const SizedBox(height: 10),
+        SecondaryButton(s.t('backToActive'), icon: Icons.undo, onPressed: _busy ? null : () => _apply(() => s.setPackStatus(p, 'active'), done: 'remindersSaved')),
+      ],
+      const SizedBox(height: 10),
+      TextButton.icon(
+        onPressed: _busy ? null : () => _remove(p),
+        style: TextButton.styleFrom(foregroundColor: K.red, minimumSize: const Size(48, 48)),
+        icon: const Icon(Icons.delete_outline),
+        label: Text(s.t('removePack')),
+      ),
+    ]);
+  }
+}
+
+
+/// One dose on Today: time, medicine, and a Taken button that saves at once (tap again to undo).
+/// The row keeps the same size whatever its state, so nothing below it moves.
+class DoseRow extends StatelessWidget {
+  final Pack pack;
+  final String time;
+  const DoseRow({super.key, required this.pack, required this.time});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final state = s.doseState(pack, time);
+    final taken = state == 'taken';
+    Future<void> toggle() async {
+      final e = await s.markDose(pack, time, taken ? 'undo' : 'taken');
+      if (e != null && context.mounted) showUserError(context, e, onRetry: e.kept ? null : toggle);
+    }
+
+    return KCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DoseReminderScreen(packId: pack.id, time: time))),
+      semanticLabel: '$time ${pack.name}${taken ? ', ${s.t('takenDone')}' : state == 'snoozed' ? ', ${s.t('snoozedDone')}' : ''}',
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      child: Row(children: [
+        Container(
+          width: 64,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(color: taken ? K.line : K.greenSoft, borderRadius: BorderRadius.circular(10)),
+          child: Text(time, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: taken ? K.muted : K.green)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(pack.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: taken ? K.muted : K.ink, decoration: taken ? TextDecoration.lineThrough : null)),
+        ),
+        if (pack.pending) Padding(padding: const EdgeInsets.only(right: 6), child: Text(s.t('saving'), style: const TextStyle(color: K.amber, fontSize: 13))),
+        SizedBox(
+          width: 108,
+          height: 48,
+          child: taken
+              ? TextButton.icon(onPressed: pack.pending ? null : toggle, icon: const Icon(Icons.check_circle, color: K.green), label: Text(s.t('takenDone'), style: const TextStyle(color: K.green, fontWeight: FontWeight.w700)))
+              : OutlinedButton(onPressed: pack.pending ? null : toggle, style: OutlinedButton.styleFrom(padding: EdgeInsets.zero), child: Text(s.t('taken'))),
+        ),
+      ]),
+    );
   }
 }

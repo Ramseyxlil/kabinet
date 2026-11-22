@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'results.dart';
@@ -18,8 +19,15 @@ class DoseReminderScreen extends StatelessWidget {
     if (p == null) return Scaffold(appBar: AppBar(), body: const SizedBox());
     final who = s.person(p.personId);
     Future<void> act(String a) async {
-      await s.doseAction(p, a);
-      if (context.mounted) Navigator.of(context).pop();
+      final e = await s.doseAction(p, a, time: time);
+      if (!context.mounted) return;
+      if (e != null && !e.kept) {
+        showUserError(context, e, onRetry: () => act(a));
+        return;
+      }
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(content: Text(e != null ? s.t(e.messageKey) : s.t(a == 'taken' ? 'doseSaved' : 'doseSnoozed'))));
     }
 
     return Scaffold(
@@ -50,12 +58,10 @@ class DoseReminderScreen extends StatelessWidget {
             SecondaryButton(s.t('in30'), icon: Icons.snooze, onPressed: () => act('snooze')),
             const SizedBox(height: 10),
             if (p.productId != null)
-              SecondaryButton(s.t('hearIt'), icon: Icons.volume_up_outlined, onPressed: () async {
-                try {
-                  final ex = await s.api.explain(p.productId!, s.lang);
-                  if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => HowToTakeScreen(explanation: ex, title: p.name)));
-                } catch (_) {}
-              }),
+              SecondaryButton(s.t('hearIt'), icon: Icons.volume_up_outlined, onPressed: () => runUserAction(context, UserAction.voice, 'dose_reminder', () async {
+                    final ex = await s.api.explain(p.productId!, s.lang);
+                    if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => HowToTakeScreen(explanation: ex, title: p.name)));
+                  })),
           ]),
         ),
       ),
@@ -239,8 +245,14 @@ class ExpiryReminderScreen extends StatelessWidget {
             Text(s.t('expiringBody', {'medicine': p.name, 'date': fmtDate(p.expiryDate)}), style: const TextStyle(fontSize: 17)),
             const Spacer(),
             PrimaryButton(s.t('markFinished'), onPressed: () async {
-              await s.setPackStatus(p, 'finished');
-              if (context.mounted) Navigator.of(context).pop();
+              final e = await s.setPackStatus(p, 'finished', screen: 'expiry_reminder');
+              if (!context.mounted) return;
+              if (e != null) {
+                showUserError(context, e);
+                return;
+              }
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('packFinished'))));
+              Navigator.of(context).pop();
             }),
             const SizedBox(height: 10),
             SecondaryButton(s.t('done'), onPressed: () => Navigator.of(context).pop()),

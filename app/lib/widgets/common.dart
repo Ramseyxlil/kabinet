@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../errors.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
@@ -325,3 +326,69 @@ String ageLabel(String? b, String lang) => switch (b) {
       '65+' => lang == 'pcm' ? '65 and pass' : '65 and over',
       _ => lang == 'pcm' ? 'Age never set' : 'Age not set',
     };
+
+
+/// A failure the user can act on: the specific message, a retry button when it helps, and the
+/// short error code in small type for support.
+class ErrorPanel extends StatelessWidget {
+  final UserError error;
+  final VoidCallback? onRetry;
+  const ErrorPanel(this.error, {super.key, this.onRetry});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context, listen: false);
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+        decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, color: K.amber, size: 20)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(s.t(error.messageKey), style: const TextStyle(color: K.amber, fontWeight: FontWeight.w600))),
+          ]),
+          Row(children: [
+            const SizedBox(width: 30),
+            Text('${s.t('errorCode')} ${error.code}', style: const TextStyle(color: K.muted, fontSize: 12)),
+            const Spacer(),
+            if (onRetry != null && error.retry) TextButton(onPressed: onRetry, child: Text(s.t('retry'))),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Shows a [UserError] as a snackbar with the code and, when it helps, a retry action.
+void showUserError(BuildContext context, UserError e, {VoidCallback? onRetry}) {
+  final s = appOf(context, listen: false);
+  final m = ScaffoldMessenger.maybeOf(context);
+  if (m == null) return;
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(
+    duration: const Duration(seconds: 6),
+    content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(s.t(e.messageKey)),
+      const SizedBox(height: 2),
+      Text('${s.t('errorCode')} ${e.code}', style: const TextStyle(fontSize: 12, color: Color(0xFFC9D2CC))),
+    ]),
+    action: onRetry != null && e.retry ? SnackBarAction(label: s.t('retry'), onPressed: onRetry) : null,
+  ));
+}
+
+/// Runs an action from a button and shows a specific error if it fails. Returns true on success.
+/// The action itself keeps the user's input (screens only clear fields after success).
+Future<bool> runUserAction(BuildContext context, UserAction action, String screen, Future<void> Function() run, {VoidCallback? onRetry}) async {
+  final s = appOf(context, listen: false);
+  try {
+    await run();
+    return true;
+  } catch (e) {
+    final u = e is UserError ? e : s.fail(e, action, screen: screen);
+    if (context.mounted) showUserError(context, u, onRetry: onRetry);
+    return false;
+  }
+}

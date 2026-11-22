@@ -179,6 +179,30 @@ class Pack {
 
   const Pack({required this.id, this.personId, this.productId, required this.name, this.ingredients = const [], this.strength, this.nrn, this.batch, this.expiryDate, required this.verdict, this.reasons = const [], this.status = 'active', this.checkinEnabled = false, this.expiryReminder = true, required this.addedAt, this.courseType, this.times = const [], this.scheduleSource});
 
+  Pack copyWith({String? status, bool? expiryReminder, bool? checkinEnabled, List<String>? times, String? personId}) => Pack(
+        id: id,
+        personId: personId ?? this.personId,
+        productId: productId,
+        name: name,
+        ingredients: ingredients,
+        strength: strength,
+        nrn: nrn,
+        batch: batch,
+        expiryDate: expiryDate,
+        verdict: verdict,
+        reasons: reasons,
+        status: status ?? this.status,
+        checkinEnabled: checkinEnabled ?? this.checkinEnabled,
+        expiryReminder: expiryReminder ?? this.expiryReminder,
+        addedAt: addedAt,
+        courseType: courseType,
+        times: times ?? this.times,
+        scheduleSource: scheduleSource,
+      );
+
+  /// A pack saved on this phone that has not reached the server yet.
+  bool get pending => status == 'saving';
+
   factory Pack.fromJson(Json j) {
     final schedules = (j['schedules'] as List? ?? []);
     final first = schedules.isEmpty ? null : Map<String, dynamic>.from(schedules.first as Map);
@@ -332,4 +356,14 @@ class NotifyPrefs {
     final p = Map<String, dynamic>.from(j['prefs'] as Map? ?? {});
     return NotifyPrefs(push: p['push'] != false, sms: p['sms'] != false, email: p['email'] != false, hasPhone: j['hasPhone'] == true);
   }
+}
+
+
+/// One reminder slot answered: taken, missed or snoozed.
+class DoseEntry {
+  final String packId;
+  final DateTime scheduledFor;
+  final String action;
+  const DoseEntry(this.packId, this.scheduledFor, this.action);
+  factory DoseEntry.fromJson(Json j) => DoseEntry(j['packId'] as String, DateTime.parse(j['scheduledFor'] as String).toUtc(), j['action'] as String);
 }
