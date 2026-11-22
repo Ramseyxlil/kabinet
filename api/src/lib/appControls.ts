@@ -78,7 +78,7 @@ export const DEFAULT_CONTROLS: AppControls = {
     pharmacy_check: { on: false, message: offMsg("The pharmacy licence check"), minAppVersion: "1.1.0" },
   },
   minVersion: "1.0.0",
-  latestVersion: "1.0.4",
+  latestVersion: "1.1.0",
   banner: null,
   billing: {
     productId: "family_care",
