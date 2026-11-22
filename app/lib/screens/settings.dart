@@ -75,8 +75,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (s.signedIn) tile(Icons.delete_forever_outlined, s.t('deleteAll'), color: K.red, onTap: () => _delete(context)),
           ]),
           group([
-            tile(Icons.privacy_tip_outlined, s.t('privacyPolicy'), onTap: () => launchUrl(Uri.parse('$base/privacy'))),
-            tile(Icons.description_outlined, s.t('terms'), onTap: () => launchUrl(Uri.parse('$base/terms'))),
+            tile(Icons.privacy_tip_outlined, s.t('privacyPolicy'), onTap: () => openLink(context, Uri.parse('$base/privacy'))),
+            tile(Icons.description_outlined, s.t('terms'), onTap: () => openLink(context, Uri.parse('$base/terms'))),
           ]),
           group([
             if (s.signedIn) tile(Icons.logout, s.t('signOut'), subtitle: s.memberIdentity, onTap: () => s.signOut()) else tile(Icons.login, s.t('signIn'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)))),

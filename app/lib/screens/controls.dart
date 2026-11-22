@@ -20,7 +20,7 @@ class _CalmScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
-          child: Padding(
+          child: ScrollFill(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const SizedBox(height: 24),
@@ -68,7 +68,7 @@ class ForceUpdateScreen extends StatelessWidget {
       doodle: DoodleKind.phoneSearch,
       title: s.t('updateRequiredTitle'),
       body: s.t('updateRequiredBody'),
-      action: PrimaryButton(s.t('updateNow'), icon: Icons.open_in_new, onPressed: () => openStore(s.playStoreUrl)),
+      action: PrimaryButton(s.t('updateNow'), icon: Icons.open_in_new, onPressed: () => openStore(context, s.playStoreUrl)),
     );
   }
 }
@@ -85,14 +85,14 @@ class SuspendedScreen extends StatelessWidget {
       doodle: DoodleKind.bottle,
       title: s.t('pausedTitle'),
       body: s.t('pausedBody'),
-      action: PrimaryButton(s.t('emailUs'), icon: Icons.mail_outline, onPressed: () => launchUrl(Uri(scheme: 'mailto', path: kContactEmail, queryParameters: {'subject': 'Kabinet account paused'}))),
+      action: PrimaryButton(s.t('emailUs'), icon: Icons.mail_outline, onPressed: () => openLink(context, Uri(scheme: 'mailto', path: kContactEmail, queryParameters: {'subject': 'Kabinet account paused'}))),
     );
   }
 }
 
-Future<void> openStore(String? playUrl) async {
+Future<void> openStore(BuildContext context, String? playUrl) async {
   final url = playUrl ?? 'https://play.google.com/store/apps/details?id=com.stonfagames.kabinet';
-  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  await openLink(context, Uri.parse(url), external: true);
 }
 
 /// Operator banner and "update available" note, shown at the top of the home tabs.
@@ -117,7 +117,7 @@ class ControlBanners extends StatelessWidget {
             Icon(b.level == 'info' ? Icons.info_outline : Icons.warning_amber_rounded, color: fg),
             const SizedBox(width: 10),
             Expanded(child: Text(b.text[s.lang] ?? b.text['en'] ?? '', style: TextStyle(color: fg, fontWeight: FontWeight.w700))),
-            if (b.link != null) TextButton(onPressed: () => launchUrl(Uri.parse(b.link!), mode: LaunchMode.externalApplication), child: Text(s.t('more'))),
+            if (b.link != null) TextButton(onPressed: () => openLink(context, Uri.parse(b.link!), external: true), child: Text(s.t('more'))),
           ]),
         ),
       ));
@@ -131,7 +131,7 @@ class ControlBanners extends StatelessWidget {
           const Icon(Icons.system_update_outlined, color: K.green),
           const SizedBox(width: 10),
           Expanded(child: Text(s.t('updateSuggested'))),
-          TextButton(onPressed: () => openStore(s.playStoreUrl), child: Text(s.t('updateNow'))),
+          TextButton(onPressed: () => openStore(context, s.playStoreUrl), child: Text(s.t('updateNow'))),
           IconButton(tooltip: s.t('notNow'), icon: const Icon(Icons.close), onPressed: s.dismissUpdate),
         ]),
       ));

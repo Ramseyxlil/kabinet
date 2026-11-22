@@ -583,7 +583,7 @@ class CheckingScreen extends StatefulWidget {
 class _CheckingScreenState extends State<CheckingScreen> {
   int _step = 0;
   Timer? _timer;
-  String? _error;
+  UserError? _error;
 
   @override
   void initState() {
@@ -599,8 +599,9 @@ class _CheckingScreenState extends State<CheckingScreen> {
       await s.runCheck();
       _timer?.cancel();
       if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const VerdictScreen()));
-    } on ApiException catch (e) {
-      setState(() => _error = e.offline ? s.t('offline') : e.message);
+    } catch (e) {
+      _timer?.cancel();
+      if (mounted) setState(() => _error = s.fail(e, UserAction.check, screen: 'checking'));
     }
   }
 
@@ -656,7 +657,15 @@ class _CheckingScreenState extends State<CheckingScreen> {
                   ]),
                 ),
               ),
-            if (_error != null) ...[const SizedBox(height: 12), ErrorBanner(_error!), const SizedBox(height: 12), PrimaryButton(s.t('retry'), onPressed: () { setState(() => _error = null); _run(); })],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              ErrorPanel(_error!),
+              const SizedBox(height: 12),
+              if (_error!.retry) PrimaryButton(s.t('retry'), onPressed: () {
+                setState(() => _error = null);
+                _run();
+              }),
+            ],
             const Spacer(),
             const SizedBox(height: 12),
             const Disclaimer(compact: true),

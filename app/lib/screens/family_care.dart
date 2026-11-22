@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -38,7 +39,7 @@ class _InviteFamilyScreenState extends State<InviteFamilyScreen> {
           const SizedBox(height: 16),
           PrimaryButton(s.t('sendInvite'), icon: Icons.share, onPressed: () {
             final base = s.links['privacy']?.replaceAll('/privacy', '') ?? 'https://<web-app-host>';
-            SharePlus.instance.share(ShareParams(text: s.lang == 'pcm' ? 'Join my family for Kabinet make you help me look after our medicine: $base/join?role=$_role' : 'Join my family on Kabinet to help look after our medicines: $base/join?role=$_role'));
+            runUserAction(context, UserAction.invite, 'invite_family', () => SharePlus.instance.share(ShareParams(text: s.lang == 'pcm' ? 'Join my family for Kabinet make you help me look after our medicine: $base/join?role=$_role' : 'Join my family on Kabinet to help look after our medicines: $base/join?role=$_role')));
             s.track('invite_sent', {'role': _role});
           }),
         ]),
@@ -62,7 +63,7 @@ class CaregiverWeeklyScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: KCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [Avatar(p.displayName), const SizedBox(width: 12), Text(p.displayName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))]),
+                  Row(children: [Avatar(p.displayName), const SizedBox(width: 12), Expanded(child: Text(p.displayName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)))]),
                   const SizedBox(height: 10),
                   for (final k in s.activePacks.where((k) => k.personId == p.id))
                     Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [VerdictDot(k.verdict), const SizedBox(width: 10), Expanded(child: Text(k.name)), Text(k.times.join(', '), style: const TextStyle(color: K.muted))])),

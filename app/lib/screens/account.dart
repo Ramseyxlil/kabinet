@@ -225,7 +225,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: () => launchUrl(Uri.parse(s.links['privacy'] ?? 'https://<web-app-host>/privacy')), child: Text(s.t('privacyPolicy'))),
+            child: TextButton(onPressed: () => openLink(context, Uri.parse(s.links['privacy'] ?? 'https://<web-app-host>/privacy')), child: Text(s.t('privacyPolicy'))),
           ),
           Semantics(
             checked: _checked,

@@ -168,10 +168,14 @@ class _SnapDocumentScreenState extends State<SnapDocumentScreen> {
   String? _error;
 
   Future<void> _pick(ImageSource src) async {
-    final f = await ImagePicker().pickImage(source: src, maxWidth: 2000, imageQuality: 85);
-    if (f != null) {
-      final b = await f.readAsBytes();
-      setState(() => _pages.add(b));
+    try {
+      final f = await ImagePicker().pickImage(source: src, maxWidth: 2000, imageQuality: 85);
+      if (f != null) {
+        final b = await f.readAsBytes();
+        if (mounted) setState(() => _pages.add(b));
+      }
+    } catch (e) {
+      if (mounted) showUserError(context, appOf(context, listen: false).fail(e, UserAction.camera, screen: 'snap_document'));
     }
   }
 
@@ -210,7 +214,7 @@ class _SnapDocumentScreenState extends State<SnapDocumentScreen> {
                     final items = await s.api.document(_pages, personId: widget.personId);
                     if (context.mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ReviewExtractedScreen(personId: widget.personId, items: items)));
                   } on ApiException catch (e) {
-                    setState(() => _error = e.offline ? s.t('offline') : e.message);
+                    setState(() => _error = s.t(describeError(e, UserAction.document).messageKey));
                   } finally {
                     if (mounted) setState(() => _busy = false);
                   }

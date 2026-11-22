@@ -33,7 +33,7 @@ class DoseReminderScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
-        child: Padding(
+        child: ScrollFill(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(width: 72, height: 72, decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.alarm, color: K.green, size: 38)),
@@ -104,7 +104,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
-        child: Padding(
+        child: ScrollFill(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(s.t('day3'), style: const TextStyle(color: K.muted, fontSize: 16)),
@@ -216,12 +216,12 @@ class _NafdacReportScreenState extends State<NafdacReportScreen> {
               s.fail(e, UserAction.report, screen: 'nafdac_report');
             }
             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('draftCopied'))));
-            await launchUrl(Uri.parse(s.nafdac['web'] ?? 'https://nafdac.medsafety.io/'), mode: LaunchMode.externalApplication);
+            await openLink(context, Uri.parse(s.nafdac['web'] ?? 'https://nafdac.medsafety.io/'), external: true);
           }),
           const SizedBox(height: 10),
-          SecondaryButton(s.t('emailNafdac'), icon: Icons.mail_outline, onPressed: () => launchUrl(Uri(scheme: 'mailto', path: s.nafdac['email'] ?? 'sf.alert@nafdac.gov.ng', queryParameters: {'subject': 'Report from a consumer', 'body': _c.text}))),
+          SecondaryButton(s.t('emailNafdac'), icon: Icons.mail_outline, onPressed: () => openLink(context, Uri(scheme: 'mailto', path: s.nafdac['email'] ?? 'sf.alert@nafdac.gov.ng', queryParameters: {'subject': 'Report from a consumer', 'body': _c.text}))),
           const SizedBox(height: 10),
-          SecondaryButton('${s.t('callNafdac')} ${s.nafdac['phone'] ?? '0800-162-3322'}', icon: Icons.call_outlined, onPressed: () => launchUrl(Uri(scheme: 'tel', path: (s.nafdac['phone'] ?? '08001623322').replaceAll('-', '')))),
+          SecondaryButton('${s.t('callNafdac')} ${s.nafdac['phone'] ?? '0800-162-3322'}', icon: Icons.call_outlined, onPressed: () => openLink(context, Uri(scheme: 'tel', path: (s.nafdac['phone'] ?? '08001623322').replaceAll('-', '')))),
         ]),
       ),
     );
@@ -239,7 +239,7 @@ class ExpiryReminderScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
-        child: Padding(
+        child: ScrollFill(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(width: 72, height: 72, decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.event_busy_outlined, color: K.amber, size: 38)),

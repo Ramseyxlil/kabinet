@@ -234,7 +234,7 @@ class TodayScreen extends StatelessWidget {
               for (final entry in byPerson.entries) ...[
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8, top: 4),
-                  child: Row(children: [Avatar(s.person(entry.key)?.displayName ?? 'Home', size: 28), const SizedBox(width: 8), Text(s.person(entry.key)?.displayName ?? (s.lang == 'pcm' ? 'Everybody' : 'Household'), style: const TextStyle(fontWeight: FontWeight.w700))]),
+                  child: Row(children: [Avatar(s.person(entry.key)?.displayName ?? 'Home', size: 28), const SizedBox(width: 8), Expanded(child: Text(s.person(entry.key)?.displayName ?? (s.lang == 'pcm' ? 'Everybody' : 'Household'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)))]),
                 ),
                 for (final (p, time) in entry.value) Padding(padding: const EdgeInsets.only(bottom: 8), child: DoseRow(pack: p, time: time)),
               ],
@@ -491,7 +491,7 @@ class AlertDetailScreen extends StatelessWidget {
           if (a?.nrns.isNotEmpty == true) ...[SectionTitle(s.t('nrn')), Text(a!.nrns.join(', '))],
           if (a?.batches.isNotEmpty == true) ...[SectionTitle(s.t('batch')), Text(a!.batches.join(', '))],
           const SizedBox(height: 12),
-          if (a != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse(a.sourceUrl), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new), label: Text(s.t('readAlert'))),
+          if (a != null) TextButton.icon(onPressed: () => openLink(context, Uri.parse(a.sourceUrl), external: true), icon: const Icon(Icons.open_in_new), label: Text(s.t('readAlert'))),
         ]),
       ),
     );

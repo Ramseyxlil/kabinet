@@ -78,7 +78,9 @@ class FakeApi implements Api {
   String nextVerdict = 'green';
 
   @override
-  Future<Json> config() async => {
+  Future<Json> config() async {
+    await _maybeFail('config');
+    return {
         'checksPaused': false,
         'flags': {'familyCare': false},
         'otpChannels': ['email'],
@@ -90,6 +92,7 @@ class FakeApi implements Api {
         'links': {'privacy': 'https://<web-app-host>/privacy'},
         if (controls != null) 'controls': controls,
       };
+  }
   Json? controls;
 
   @override
@@ -195,11 +198,17 @@ class FakeApi implements Api {
     return u;
   }
   @override
-  Future<List<AlertMatch>> myAlerts({DateTime? since}) async => signedIn ? matches : [];
+  Future<List<AlertMatch>> myAlerts({DateTime? since}) async {
+    await _maybeFail('myAlerts');
+    return signedIn ? matches : [];
+  }
   @override
   Future<void> markAlertsSeen(List<String> ids) async {}
   @override
-  Future<List<AlertInfo>> recentAlerts() async => recent;
+  Future<List<AlertInfo>> recentAlerts() async {
+    await _maybeFail('recentAlerts');
+    return recent;
+  }
   @override
   Future<AlertInfo> alert(String id) async => realAlert;
   @override
@@ -238,7 +247,10 @@ class FakeApi implements Api {
   @override
   Future<void> registerDevice({required String token, required String installationId, required String appVersion}) async => calls.add('registerDevice');
   @override
-  Future<({List<InboxItem> items, int unread})> inbox() async => (items: inboxItems, unread: inboxItems.where((i) => !i.read).length);
+  Future<({List<InboxItem> items, int unread})> inbox() async {
+    await _maybeFail('inbox');
+    return (items: inboxItems, unread: inboxItems.where((i) => !i.read).length);
+  }
   @override
   Future<void> markInboxRead(List<String> ids) async => calls.add('markInboxRead');
   @override
@@ -278,7 +290,10 @@ class FakeApi implements Api {
   }
 
   @override
-  Future<List<DoseEntry>> doses({DateTime? since}) async => List.of(doseLog);
+  Future<List<DoseEntry>> doses({DateTime? since}) async {
+    await _maybeFail('doses');
+    return List.of(doseLog);
+  }
 
   final List<String> clientErrors = [];
   @override
@@ -286,7 +301,12 @@ class FakeApi implements Api {
 
   /// Makes the named call fail with this exception (once per entry), to test error handling.
   final Map<String, List<Object>> failures = {};
+
+  /// When set, every call that can fail throws this (offline, 401, 500 and so on).
+  Object? failAll;
   Future<void> _maybeFail(String call) async {
+    final all = failAll;
+    if (all != null) throw all;
     final f = failures[call];
     if (f != null && f.isNotEmpty) throw f.removeAt(0);
   }

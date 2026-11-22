@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../errors.dart';
 import '../state/app_state.dart';
@@ -215,6 +216,25 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
 
   Future<void> _toggle() async {
     if (widget.url == null) return;
+    try {
+      await _toggleUnsafe();
+    } catch (e) {
+      // A dropped connection or a phone without a working player: say so and let them retry.
+      final p = _p;
+      _p = null;
+      try {
+        await p?.dispose();
+      } catch (_) {
+        // The player was never set up; nothing to release.
+      }
+      if (mounted) {
+        setState(() => _playing = false);
+        showUserError(context, appOf(context, listen: false).fail(e, UserAction.voice, screen: 'voice_note'), onRetry: _toggle);
+      }
+    }
+  }
+
+  Future<void> _toggleUnsafe() async {
     if (_p == null) {
       _p = AudioPlayer();
       _posSub = _p!.positionStream.listen((d) => mounted ? setState(() => _pos = d) : null);
@@ -407,4 +427,41 @@ void showSuccess(BuildContext context, String text) {
       Expanded(child: Text(text)),
     ]),
   ));
+}
+
+
+/// A full-screen column that fills the screen (so Spacers push buttons to the bottom) but scrolls
+/// instead of overflowing on small phones or with very large text.
+class ScrollFill extends StatelessWidget {
+  final EdgeInsets padding;
+  final Widget child;
+  const ScrollFill({super.key, this.padding = EdgeInsets.zero, required this.child});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          padding: padding,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: (box.maxHeight - padding.vertical).clamp(0, double.infinity)),
+            child: IntrinsicHeight(child: child),
+          ),
+        ),
+      );
+}
+
+
+/// Opens a web page, email or phone number in another app. If the phone has no app for it, says
+/// so instead of failing silently.
+Future<void> openLink(BuildContext context, Uri uri, {bool external = false}) async {
+  final s = appOf(context, listen: false);
+  var ok = false;
+  try {
+    ok = await launchUrl(uri, mode: external ? LaunchMode.externalApplication : LaunchMode.platformDefault);
+  } catch (_) {
+    ok = false;
+  }
+  if (!ok && context.mounted) {
+    final m = ScaffoldMessenger.maybeOf(context);
+    m?.hideCurrentSnackBar();
+    m?.showSnackBar(SnackBar(content: Text(s.t(uri.scheme == 'mailto' ? 'errNoEmailApp' : uri.scheme == 'tel' ? 'errNoPhoneApp' : 'errNoBrowser'))));
+  }
 }
