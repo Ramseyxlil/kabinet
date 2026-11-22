@@ -846,5 +846,11 @@ if __name__ == "__main__":
             screenshot("fail-app-check")
             sys.exit(APP_FAILURE)
     finally:
+        # Always keep logcat, so a failure at start still shows why.
+        try:
+            with open(os.path.join(OUT, "logcat-final.txt"), "w", encoding="utf-8") as f:
+                f.write(adb("logcat", "-d", "-v", "brief").decode("utf-8", errors="ignore"))
+        except Exception:
+            pass
         with open(os.path.join(OUT, "log.txt"), "w") as f:
             f.write("\n".join(log))
