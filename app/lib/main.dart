@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'api/api_client.dart';
 import 'app.dart';
+import 'screens/snap.dart';
 import 'services/background.dart';
 import 'services/notifications.dart';
 import 'services/push.dart';
@@ -28,4 +29,9 @@ Future<void> main() async {
   // Alerts, inbox and config are checked again whenever the app comes back to the front.
   AppLifecycleListener(onResume: () => unawaited(state.refreshAll()));
   runApp(KabinetApp(state: state));
+  // Android may close the app while the camera is open on the side photo. On the next start,
+  // go straight back to the side photo with the front photo kept.
+  if (state.onboarded && await state.restoreCapture() != null) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const SnapCameraScreen(step: SnapStep.side))));
+  }
 }

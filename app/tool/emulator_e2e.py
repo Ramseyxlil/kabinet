@@ -6,6 +6,15 @@ syrup, and check a cold and flu syrup that also contains paracetamol -> red.
 A screenshot of each verdict is saved to the output folder.
 
 Usage: python emulator_e2e.py <fixtures dir> <output dir>   (env REVIEWER_CODE)
+
+Device conditions (env):
+  MODE=full|camera|offline   full flow (default); both photos with the emulator camera; airplane mode
+  FONT_SCALE=2.0             system font size
+  DENSITY=560                display size (wm density)
+  ROTATE=1                   landscape
+  NOTIF=deny                 deny the Android 13+ notification permission
+  DONT_KEEP=1                Developer option "Don't keep activities"
+Every run fails on an uncaught exception in logcat.
 """
 import os
 import re
@@ -18,7 +27,8 @@ import xml.etree.ElementTree as ET
 
 PKG = "com.stonfagames.kabinet"
 FIX, OUT = sys.argv[1], sys.argv[2]
-CODE = os.environ["REVIEWER_CODE"]
+MODE = os.environ.get("MODE", "full")
+CODE = os.environ.get("REVIEWER_CODE", "")
 os.makedirs(OUT, exist_ok=True)
 log = []
 
@@ -224,9 +234,124 @@ def verdict_of(node):
     return "green" if "GREEN" in text or "REGISTERED AND IN DATE" in text else "red" if "RED" in text or "DO NOT TAKE" in text else "amber"
 
 
-def main():
+def setup_device():
+    """Applies the device conditions for this run before the app starts."""
+    adb("logcat", "-c")
+    if os.environ.get("FONT_SCALE"):
+        adb("shell", "settings", "put", "system", "font_scale", os.environ["FONT_SCALE"])
+        note(f"font scale {os.environ['FONT_SCALE']}")
+    if os.environ.get("DENSITY"):
+        adb("shell", "wm", "density", os.environ["DENSITY"])
+        note(f"display density {os.environ['DENSITY']}")
+    if os.environ.get("ROTATE") == "1":
+        adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+        adb("shell", "settings", "put", "system", "user_rotation", "1")
+        note("landscape")
+    if os.environ.get("DONT_KEEP") == "1":
+        adb("shell", "settings", "put", "global", "always_finish_activities", "1")
+        note("don't keep activities on")
     adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
-    adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+    if os.environ.get("NOTIF") == "deny":
+        adb("shell", "pm", "revoke", PKG, "android.permission.POST_NOTIFICATIONS")
+        note("notification permission denied")
+    else:
+        adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+
+
+def check_logcat():
+    """Fails the run on any crash or uncaught Dart exception from the app."""
+    raw = adb("logcat", "-d", "-v", "brief").decode("utf-8", errors="ignore")
+    with open(os.path.join(OUT, "logcat.txt"), "w", encoding="utf-8") as f:
+        f.write(raw)
+    bad = [l for l in raw.splitlines() if ("FATAL EXCEPTION" in l) or ("E/flutter" in l and "Unhandled Exception" in l) or (f"Process: {PKG}" in l)]
+    note(f"logcat: {len(bad)} crash lines")
+    return bad
+
+
+def onboarding():
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+    note("launched release app")
+    wait_for(r"Check every medicine before your family takes it", timeout=90)
+    screenshot("00-welcome")
+    tap(r"^Continue$", scroll=True)
+    tap(r"^Not now$")
+    wait_for(r"Check your first medicine")
+
+
+def camera_mode():
+    """Both photos with the emulator's camera, confirming each. With DONT_KEEP the app is sent home
+    on the side step and reopened: the front photo and the side step must come back."""
+    onboarding()
+    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    wait_for(r"Snap the front of the pack")
+    time.sleep(3)
+    tap(r"^Take photo$")
+    wait_for(r"Is the photo clear", timeout=30)
+    screenshot("10-front-review")
+    tap(r"^Use this photo$")
+    wait_for(r"Now the side with the NAFDAC number", timeout=30)
+    screenshot("11-side-step")
+    if os.environ.get("DONT_KEEP") == "1":
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(4)
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        wait_for(r"Now the side with the NAFDAC number", timeout=60)
+        note("side step and front photo restored after the activity was destroyed")
+        screenshot("12-side-restored")
+    time.sleep(3)
+    tap(r"^Take photo$")
+    wait_for(r"Is the photo clear", timeout=30)
+    tap(r"^Use this photo$")
+    # The emulator scene is not a real pack: any reading outcome is fine, a crash is not.
+    wait_for(r"Check what we read|Code K-|could not|didn.t work|Try again", timeout=120)
+    screenshot("13-after-both-photos")
+    return {"camera_two_photos": "ok"}
+
+
+def offline_mode():
+    """Airplane mode: a snap is kept and the app says so, never a crash."""
+    onboarding()
+    push_photo("green-front.png")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    note("airplane mode on")
+    time.sleep(3)
+    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    wait_for(r"Snap the front of the pack")
+    tap(r"^Choose from gallery$")
+    pick_newest_photo()
+    tap(r"^Use this photo$", timeout=30)
+    tap(r"Skip, the front shows everything", timeout=30)
+    wait_for(r"You're offline|offline", timeout=90)
+    screenshot("20-offline-kept")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    note("airplane mode off")
+    return {"offline_message": "ok"}
+
+
+def main():
+    setup_device()
+    if MODE == "camera":
+        results = camera_mode()
+    elif MODE == "offline":
+        results = offline_mode()
+    else:
+        results = full_mode()
+    bad = check_logcat()
+    results["crashes"] = len(bad)
+    note(f"results {results}")
+    with open(os.path.join(OUT, "results.txt"), "w") as f:
+        f.write("\n".join(log) + "\n" + str(results) + "\n")
+    if bad:
+        print("\n".join(bad[:40]))
+        sys.exit(1)
+    if MODE == "full":
+        verdicts = {k: results.get(k) for k in ("green", "amber", "red")}
+        push_needed = os.environ.get("NOTIF") != "deny"
+        if verdicts != {"green": "green", "amber": "amber", "red": "red"} or (push_needed and results.get("push_seconds") is None):
+            sys.exit(1)
+
+
+def full_mode():
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
     note("launched release app")
 
@@ -294,13 +419,8 @@ def main():
     wait_for(r"already has a medicine with paracetamol", timeout=20, scroll=True)
     screenshot("07-verdict-red-reason")
 
-    results["push_seconds"] = push_test()
-
-    note(f"results {results}")
-    with open(os.path.join(OUT, "results.txt"), "w") as f:
-        f.write("\n".join(log) + "\n" + str(results) + "\n")
-    if {k: results[k] for k in ("green", "amber", "red")} != {"green": "green", "amber": "amber", "red": "red"} or results["push_seconds"] is None:
-        sys.exit(1)
+    results["push_seconds"] = push_test() if os.environ.get("NOTIF") != "deny" else None
+    return results
 
 
 if __name__ == "__main__":

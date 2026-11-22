@@ -1,5 +1,8 @@
 name: android
-# Widget, golden-render and flow tests on every change. Signed AAB and APK on tags v*.
+# Every push: analyze, fast tests, golden renders and the tap-everything crawler.
+# Tags v*: build the signed AAB and APK, run them on the emulator matrix and the performance run,
+# and publish the GitHub Release only when everything passed. A failing test blocks the release.
+# A manual run does the same without publishing.
 on:
   push:
     branches: [main]
@@ -10,6 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: write
 
 # Branch runs may cancel older branch runs. Tag (release) runs are never cancelled.
@@ -33,15 +37,33 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - name: Widget and flow tests
-        run: flutter test --exclude-tags golden
+      - name: Widget, flow, round-trip, camera, navigation and sturdiness tests
+        run: flutter test --exclude-tags golden,crawl
       - name: Render every screen (goldens are platform specific, so regenerate rather than compare)
         run: flutter test --tags golden --update-goldens
 
-  release:
-    name: signed release
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
+  crawl:
+    name: tap every control on every screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --tags crawl
+
+  build:
+    name: signed build
+    needs: [test, crawl]
+    # Tags build releases; a manual run builds the same way to try the device jobs without publishing.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -72,15 +94,173 @@ jobs:
           KABINET_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KABINET_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          # Version name and code come from pubspec.yaml (for example 1.0.2+3). Bump them there for each release.
-          VERSION="${GITHUB_REF_NAME#v}"
-          grep -q "^version: $VERSION+" pubspec.yaml || { echo "pubspec version does not match tag $GITHUB_REF_NAME"; exit 1; }
+          # Version name and code come from pubspec.yaml (for example 1.0.4+5). Bump them there for each release.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            grep -q "^version: $VERSION+" pubspec.yaml || { echo "pubspec version does not match tag $GITHUB_REF_NAME"; exit 1; }
+          else
+            VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*//p' pubspec.yaml)-check"
+          fi
           flutter build appbundle --release
           flutter build apk --release
           mkdir -p ../release
           cp build/app/outputs/bundle/release/app-release.aab "../release/kabinet-$VERSION.aab"
           cp build/app/outputs/flutter-apk/app-release.apk "../release/kabinet-$VERSION-universal.apk"
           rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+
+  emulator:
+    name: emulator ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - { name: api26 phone, api: 26, target: google_apis, profile: pixel_4, mode: full }
+          - { name: api30 phone, api: 30, target: google_apis, profile: pixel_4, mode: full }
+          - { name: api33 phone notifications denied, api: 33, target: google_apis, profile: pixel_6, mode: full, notif: deny }
+          - { name: api35 phone, api: 35, target: google_apis, profile: pixel_6, mode: full }
+          - { name: api30 low-RAM, api: 30, target: google_apis, profile: pixel_4, mode: full, ram: 1024, heap: 128 }
+          - { name: api33 360x640dp phone, api: 33, target: google_apis, profile: pixel_4, mode: full, skin: 720x1280, density: 320 }
+          - { name: api34 7-inch tablet, api: 34, target: google_apis, profile: Nexus 7 2013, mode: full }
+          - { name: api34 10-inch tablet, api: 34, target: google_apis, profile: pixel_tablet, mode: full }
+          - { name: api33 200% font largest display landscape, api: 33, target: google_apis, profile: pixel_6, mode: full, font: "2.0", wmdensity: "560", rotate: "1" }
+          - { name: api33 camera both photos, api: 33, target: google_apis, profile: pixel_6, mode: camera }
+          - { name: api33 camera with Don't keep activities, api: 33, target: google_apis, profile: pixel_6, mode: camera, dontkeep: "1" }
+          - { name: api33 airplane mode, api: 33, target: google_apis, profile: pixel_6, mode: offline }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Read reviewer code and function key from Key Vault
+        run: |
+          code=$(az keyvault secret show --vault-name kv-<web-app> -n reviewer-otp-code --query value -o tsv)
+          echo "::add-mask::$code"
+          echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
+          key=$(az keyvault secret show --vault-name kv-<web-app> -n functions-key --query value -o tsv)
+          echo "::add-mask::$key"
+          echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
+          echo "FUNC_URL=https://<function-app-host>" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MODE: ${{ matrix.mode }}
+          NOTIF: ${{ matrix.notif }}
+          FONT_SCALE: ${{ matrix.font }}
+          DENSITY: ${{ matrix.wmdensity }}
+          ROTATE: ${{ matrix.rotate }}
+          DONT_KEEP: ${{ matrix.dontkeep }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
+          heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ matrix.mode == 'camera' && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          script: |
+            ${{ matrix.density && format('adb shell wm density {0}', matrix.density) || 'true' }}
+            adb install -r release/*-universal.apk
+            python3 app/tool/emulator_e2e.py api/test/fixtures/packs emulator-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator ${{ matrix.name }}
+          path: emulator-out
+
+  performance:
+    name: performance (profile mode) and cold start
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Frame timings and cold start on API 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r release/*-universal.apk
+            for i in 1 2 3 4 5; do adb shell am force-stop com.stonfagames.kabinet; sleep 2; adb shell am start -W -n com.stonfagames.kabinet/.MainActivity | grep -E "TotalTime|WaitTime" | tee -a cold-start.txt; sleep 4; done
+            cd app && flutter pub get && flutter drive --profile --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
+      - name: Summarise
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob, json, os
+          rows = []
+          for f in sorted(glob.glob("app/build/*.timeline_summary.json")):
+              d = json.load(open(f))
+              key = os.path.basename(f).replace(".timeline_summary.json", "")
+              rows.append(f"| {key} | {d.get('average_frame_build_time_millis', 0):.1f} | {d.get('worst_frame_build_time_millis', 0):.1f} | {d.get('average_frame_rasterizer_time_millis', 0):.1f} | {d.get('worst_frame_rasterizer_time_millis', 0):.1f} | {d.get('missed_frame_build_budget_count', 0)} |")
+          cold = [int(l.split(":")[1]) for l in open("cold-start.txt") if l.startswith("TotalTime")] if os.path.exists("cold-start.txt") else []
+          out = ["| Action | Avg build ms | Worst build ms | Avg raster ms | Worst raster ms | Frames over budget |", "| --- | ---: | ---: | ---: | ---: | ---: |", *rows, "", f"Cold start TotalTime ms (5 runs): {cold}"]
+          open("performance.md", "w").write("\n".join(out) + "\n")
+          print("\n".join(out))
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("\n".join(out) + "\n")
+          EOF
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance
+          path: |
+            performance.md
+            cold-start.txt
+            app/build/*.timeline_summary.json
+
+  publish:
+    name: publish release
+    needs: [build, emulator, performance]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
       - uses: softprops/action-gh-release@v3
         with:
           files: |

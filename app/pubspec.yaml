@@ -69,6 +69,8 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   integration_test:
     sdk: flutter
+  flutter_driver:
+    sdk: flutter
   camera_platform_interface: ^2.15.0
   plugin_platform_interface: ^2.1.8
 
