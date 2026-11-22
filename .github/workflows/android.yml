@@ -159,20 +159,26 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
+      rest: ${{ steps.p.outputs.rest }}
       perf: ${{ steps.p.outputs.perf }}
     steps:
       - id: p
         env:
           ONLY: ${{ inputs.only }}
-          ALL: '[{"name": "api26 phone", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api30 phone", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api33 phone notifications denied", "api": 33, "target": "default", "profile": "pixel_6", "mode": "full", "notif": "deny"}, {"name": "api35 phone", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api30 low-RAM", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full", "ram": 1024, "heap": 128}, {"name": "api33 360x640dp phone", "api": 33, "target": "default", "push": "skip", "profile": "pixel_4", "mode": "full", "skin": "720x1280", "density": "320"}, {"name": "api34 7-inch tablet", "api": 34, "target": "google_apis", "profile": "Nexus 7 2013", "mode": "full"}, {"name": "api34 10-inch tablet", "api": 34, "target": "google_apis", "profile": "pixel_tablet", "mode": "full"}, {"name": "api33 200% font largest display landscape", "api": 33, "target": "default", "push": "skip", "profile": "pixel_6", "mode": "full", "font": "2.0", "wmdensity": "560", "rotate": "1"}, {"name": "api33 camera both photos", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera"}, {"name": "api33 camera with Don''t keep activities", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera", "dontkeep": "1"}, {"name": "api33 airplane mode", "api": 33, "target": "default", "profile": "pixel_6", "mode": "offline"}, {"name": "api26 launch paths", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api30 launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api33 launch paths", "api": 33, "target": "default", "profile": "pixel_6", "mode": "launch"}, {"name": "api35 launch paths", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "launch"}, {"name": "api30 low-RAM launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch", "ram": 1024, "heap": 128}, {"name": "api26 app icons", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api30 app icons", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api33 app icons", "api": 33, "target": "default", "profile": "pixel_6", "mode": "icons"}, {"name": "api35 app icons", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "icons"}]'
+          ALL: '[{"name": "api26 phone", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api30 phone", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api33 phone", "api": 33, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api33 phone notifications denied", "api": 33, "target": "default", "profile": "pixel_6", "mode": "full", "notif": "deny"}, {"name": "api35 phone", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api30 low-RAM", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full", "ram": 1024, "heap": 128}, {"name": "api33 360x640dp phone", "api": 33, "target": "default", "push": "skip", "profile": "pixel_4", "mode": "full", "skin": "720x1280", "density": "320"}, {"name": "api34 7-inch tablet", "api": 34, "target": "google_apis", "profile": "Nexus 7 2013", "mode": "full"}, {"name": "api34 10-inch tablet", "api": 34, "target": "google_apis", "profile": "pixel_tablet", "mode": "full"}, {"name": "api33 200% font largest display landscape", "api": 33, "target": "default", "push": "skip", "profile": "pixel_6", "mode": "full", "font": "2.0", "wmdensity": "560", "rotate": "1"}, {"name": "api33 camera both photos", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera"}, {"name": "api33 camera with Don''t keep activities", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera", "dontkeep": "1"}, {"name": "api33 airplane mode", "api": 33, "target": "default", "profile": "pixel_6", "mode": "offline"}, {"name": "api26 launch paths", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api30 launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api33 launch paths", "api": 33, "target": "default", "profile": "pixel_6", "mode": "launch"}, {"name": "api35 launch paths", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "launch"}, {"name": "api30 low-RAM launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch", "ram": 1024, "heap": 128}, {"name": "api26 app icons", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api30 app icons", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api33 app icons", "api": 33, "target": "default", "profile": "pixel_6", "mode": "icons"}, {"name": "api35 app icons", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "icons"}]'
         run: |
           python3 - <<'EOF'
           import json, os, re
           only = os.environ.get("ONLY", "").strip()
           jobs = json.loads(os.environ["ALL"])
           pick = [j for j in jobs if not only or re.search(only, j["name"], re.I)]
+          # Release gate (blocks publishing): API 33 phone, API 35 phone, both camera runs, API 33 launch paths.
+          gate_names = {"api33 phone", "api35 phone", "api33 camera both photos", "api33 camera with Don't keep activities", "api33 launch paths"}
+          gate = [j for j in pick if j["name"] in gate_names]
+          rest = [j for j in pick if j["name"] not in gate_names]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write("matrix=" + json.dumps(pick) + "\n")
+              f.write("matrix=" + json.dumps(gate) + "\n")
+              f.write("rest=" + json.dumps(rest) + "\n")
               f.write("perf=" + ("true" if not only or re.search(only, "performance", re.I) else "false") + "\n")
           print("\n".join(j["name"] for j in pick))
           EOF
@@ -186,7 +192,6 @@ jobs:
     environment: production
     strategy:
       fail-fast: false
-      max-parallel: 8
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
@@ -223,6 +228,29 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Cache the emulator snapshot
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}
+      - name: Create the emulator snapshot (first run only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          emulator-boot-timeout: 900
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
+          heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          disable-animations: false
+          script: echo "snapshot saved"
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -242,7 +270,8 @@ jobs:
           ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
           heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
           script: |
             ${{ matrix.density && format('adb shell wm density {0}', matrix.density) || 'true' }}
             adb install -r release/*-universal.apk
@@ -251,6 +280,106 @@ jobs:
         if: always()
         with:
           name: emulator ${{ matrix.name }}
+          path: emulator-out
+
+  emulator-more:
+    name: after release ${{ matrix.name }}
+    # Runs after the release and does not block it. Must be green before submitting to Play.
+    needs: [build, plan]
+    if: needs.plan.outputs.rest != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.rest) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Previous release, for the update test
+        if: matrix.mode == 'launch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh release list --limit 1 --exclude-drafts --json tagName -q '.[0].tagName')
+          mkdir -p old && gh release download "$prev" -p "*-universal.apk" -D old
+          echo "OLD_APK=$(ls old/*.apk)" >> "$GITHUB_ENV"
+          echo "NEW_APK=$(ls release/*.apk)" >> "$GITHUB_ENV"
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Read reviewer code and function key from Key Vault
+        run: |
+          code=$(az keyvault secret show --vault-name kv-<web-app> -n reviewer-otp-code --query value -o tsv)
+          echo "::add-mask::$code"
+          echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
+          key=$(az keyvault secret show --vault-name kv-<web-app> -n functions-key --query value -o tsv)
+          echo "::add-mask::$key"
+          echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
+          echo "FUNC_URL=https://<function-app-host>" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Cache the emulator snapshot
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}
+      - name: Create the emulator snapshot (first run only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          emulator-boot-timeout: 900
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
+          heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          disable-animations: false
+          script: echo "snapshot saved"
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MODE: ${{ matrix.mode }}
+          NOTIF: ${{ matrix.notif }}
+          FONT_SCALE: ${{ matrix.font }}
+          DENSITY: ${{ matrix.wmdensity }}
+          ROTATE: ${{ matrix.rotate }}
+          DONT_KEEP: ${{ matrix.dontkeep }}
+          PUSH: ${{ matrix.push }}
+        with:
+          emulator-boot-timeout: 900
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
+          heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
+          disable-animations: true
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          script: |
+            ${{ matrix.density && format('adb shell wm density {0}', matrix.density) || 'true' }}
+            adb install -r release/*-universal.apk
+            bash app/tool/run_e2e.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: after release ${{ matrix.name }}
           path: emulator-out
 
   performance:
@@ -334,7 +463,8 @@ jobs:
 
   publish:
     name: publish release
-    needs: [build, emulator, performance]
+    # Release gate: fast tests, the crawler, the signed build and the gate emulator jobs.
+    needs: [test, crawl, build, emulator]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
