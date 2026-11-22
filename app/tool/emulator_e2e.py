@@ -425,7 +425,8 @@ API = os.environ.get("API_BASE", "https://<web-app-host>")
 def reviewer_api():
     """A separate API session as the reviewer, for checks and clean-up from the driver."""
     def call(method, path, body=None, token=None):
-        headers = {"content-type": "application/json", "x-device-id": "emulator-driver-0001"}
+        # No content type without a body: the API refuses an empty JSON body.
+        headers = {"x-device-id": "emulator-driver-0001", **({"content-type": "application/json"} if body is not None else {})}
         if token:
             headers["authorization"] = f"Bearer {token}"
         req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
