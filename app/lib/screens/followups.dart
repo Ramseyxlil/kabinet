@@ -15,7 +15,12 @@ class DoseReminderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = appOf(context);
     final p = s.pack(packId);
-    if (p == null) return Scaffold(appBar: AppBar(), body: const SizedBox());
+    if (p == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: SafeArea(child: Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(s.t('packNotFound'), style: const TextStyle(fontSize: 17)), const SizedBox(height: 16), SecondaryButton(s.t('done'), onPressed: () => Navigator.of(context).pop())]))),
+      );
+    }
     final who = s.person(p.personId);
     Future<void> act(String a) async {
       final e = await s.doseAction(p, a, time: time);

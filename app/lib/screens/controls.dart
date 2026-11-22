@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
+import 'account.dart';
 import 'onboarding.dart';
 
 const kContactEmail = 'abdulrafiu@izusoft.tech';
@@ -136,5 +137,46 @@ class ControlBanners extends StatelessWidget {
       ));
     }
     return Column(children: children);
+  }
+}
+
+
+/// Saved data could not be read on this launch. Nothing is deleted; Retry reads it again.
+class StorageErrorScreen extends StatelessWidget {
+  const StorageErrorScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    return _CalmScreen(
+      icon: Icons.sd_storage_outlined,
+      color: K.amber,
+      bg: K.amberSoft,
+      doodle: DoodleKind.bottleThinking,
+      title: s.t('storageTitle'),
+      body: '${s.t('errStorage')}\n\n${s.t('errorCode')} ${s.storageError?.code ?? 'K-STORE-READ'}',
+      action: PrimaryButton(s.t('retry'), icon: Icons.refresh, onPressed: s.retryStorage),
+    );
+  }
+}
+
+/// The session ended. The cabinet is still on this phone; the same person signs in again.
+class SignInAgainScreen extends StatelessWidget {
+  const SignInAgainScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    return _CalmScreen(
+      icon: Icons.lock_clock_outlined,
+      color: K.green,
+      bg: K.greenSoft,
+      doodle: DoodleKind.packHappy,
+      title: s.t('signInAgainTitle'),
+      body: s.t('signInAgainBody', {'email': s.memberIdentity ?? ''}),
+      action: PrimaryButton(
+        s.t('signInAgain'),
+        icon: Icons.login,
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AccountGate(next: AccountNext.reauth, prefill: s.memberIdentity))),
+      ),
+    );
   }
 }

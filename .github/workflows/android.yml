@@ -120,7 +120,7 @@ jobs:
     environment: production
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
         include:
           - { name: api26 phone, api: 26, target: google_apis, profile: pixel_4, mode: full }
@@ -135,12 +135,26 @@ jobs:
           - { name: api33 camera both photos, api: 33, target: default, profile: pixel_6, mode: camera }
           - { name: api33 camera with Don't keep activities, api: 33, target: default, profile: pixel_6, mode: camera, dontkeep: "1" }
           - { name: api33 airplane mode, api: 33, target: default, profile: pixel_6, mode: offline }
+          - { name: api26 launch paths, api: 26, target: google_apis, profile: pixel_4, mode: launch }
+          - { name: api30 launch paths, api: 30, target: google_apis, profile: pixel_4, mode: launch }
+          - { name: api33 launch paths, api: 33, target: default, profile: pixel_6, mode: launch }
+          - { name: api35 launch paths, api: 35, target: google_apis, profile: pixel_6, mode: launch }
+          - { name: api30 low-RAM launch paths, api: 30, target: google_apis, profile: pixel_4, mode: launch, ram: 1024, heap: 128 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: release
           path: release
+      - name: Previous release, for the update test
+        if: matrix.mode == 'launch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh release list --limit 1 --exclude-drafts --json tagName -q '.[0].tagName')
+          mkdir -p old && gh release download "$prev" -p "*-universal.apk" -D old
+          echo "OLD_APK=$(ls old/*.apk)" >> "$GITHUB_ENV"
+          echo "NEW_APK=$(ls release/*.apk)" >> "$GITHUB_ENV"
       - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}

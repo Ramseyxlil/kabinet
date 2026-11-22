@@ -304,7 +304,11 @@ class FakeApi implements Api {
 
   /// When set, every call that can fail throws this (offline, 401, 500 and so on).
   Object? failAll;
+  /// Called with the name of each call that can fail, to count calls in tests.
+  void Function(String call)? onCall;
+
   Future<void> _maybeFail(String call) async {
+    onCall?.call(call);
     final all = failAll;
     if (all != null) throw all;
     final f = failures[call];

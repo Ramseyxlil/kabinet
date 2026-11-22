@@ -10,10 +10,18 @@ import 'theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
+String? _pendingPayload;
+
 /// Routes a notification tap ("dose:<id>", "snooze|dose:<id>", "checkin:<id>", "expiry:<id>", "alert:<id>").
+/// A tap that starts the app arrives before the first screen exists; it is kept and opened as
+/// soon as the app is ready, on top of Today, so Back goes to Today.
 void openPayload(AppState s, String payload) {
   final nav = navigatorKey.currentState;
-  if (nav == null) return;
+  if (nav == null || s.storageError != null || s.sessionExpired || !s.onboarded) {
+    _pendingPayload = payload;
+    return;
+  }
+  _pendingPayload = null;
   final parts = payload.split('|');
   final action = parts.length == 2 ? parts[0] : null;
   final p = parts.last;
@@ -37,6 +45,12 @@ void openPayload(AppState s, String payload) {
   if (screen != null) nav.push(MaterialPageRoute(builder: (_) => screen));
 }
 
+/// Opens a tap that arrived before the app was ready. Called after every frame until it is used.
+void openPendingPayload(AppState s) {
+  final p = _pendingPayload;
+  if (p != null && navigatorKey.currentState != null && s.storageError == null && !s.sessionExpired && s.onboarded) openPayload(s, p);
+}
+
 class KabinetApp extends StatelessWidget {
   final AppState state;
   final Widget? home;
@@ -47,20 +61,27 @@ class KabinetApp extends StatelessWidget {
     return ChangeNotifierProvider<AppState>.value(
       value: state,
       child: Consumer<AppState>(
-        builder: (context, s, _) => MaterialApp(
+        builder: (context, s, _) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => openPendingPayload(s));
+          return MaterialApp(
           title: 'Kabinet',
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: kabinetTheme(),
           builder: (context, child) => TabletFrame(child: child ?? const SizedBox.shrink()),
-          home: s.suspended
+          home: s.storageError != null
+              ? const StorageErrorScreen()
+              : s.sessionExpired
+                  ? const SignInAgainScreen()
+                  : s.suspended
               ? const SuspendedScreen()
               : s.maintenance
                   ? const MaintenanceScreen()
                   : s.updateRequired
                       ? const ForceUpdateScreen()
                       : home ?? (s.onboarded ? const HomeShell() : const WelcomeScreen()),
-        ),
+        );
+        },
       ),
     );
   }

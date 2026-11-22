@@ -90,14 +90,29 @@ class HttpApi implements Api {
     return r;
   }
 
-  Future<bool> _refresh() async {
+  Future<bool>? _refreshing;
+
+  /// Renews the session. Calls that overlap share one refresh, because each refresh token works
+  /// once: two parallel refreshes used to make the second fail and sign the person out.
+  /// Only a refusal from the server ends the session; offline or server errors keep it.
+  Future<bool> _refresh() => _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
+
+  Future<bool> _refreshOnce() async {
     final rt = await store.refreshToken();
     if (rt == null) return false;
-    final r = await _http.post(Uri.parse('$base/api/auth/refresh'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refreshToken': rt}));
-    if (r.statusCode != 200) {
+    http.Response r;
+    try {
+      r = await _http.post(Uri.parse('$base/api/auth/refresh'), headers: {'Content-Type': 'application/json', 'X-Device-Id': await store.deviceId()}, body: jsonEncode({'refreshToken': rt})).timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      throw const ApiException(0, 'offline', 'timeout');
+    } catch (_) {
+      throw const ApiException(0, 'offline', 'offline');
+    }
+    if (r.statusCode == 401 || r.statusCode == 403) {
       await store.clearSession();
       return false;
     }
+    if (r.statusCode != 200) throw ApiException(r.statusCode, 'refresh_failed', 'refresh failed');
     final j = jsonDecode(r.body) as Json;
     await store.saveTokens(j['accessToken'] as String, j['refreshToken'] as String);
     return true;

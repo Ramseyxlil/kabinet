@@ -142,7 +142,9 @@ class AppState extends ChangeNotifier {
 
   /// Handles answers that change what the whole app shows.
   void noteApiError(ApiException e) {
-    if (e.code == 'account_suspended') {
+    if (e.status == 401 && signedIn) {
+      _sessionLost();
+    } else if (e.code == 'account_suspended') {
       suspended = true;
       notifyListeners();
     } else if (e.code == 'maintenance') {
@@ -166,17 +168,60 @@ class AppState extends ChangeNotifier {
   Pack? pack(String? id) => id == null ? null : packs.where((p) => p.id == id).firstOrNull;
   List<Pack> get activePacks => packs.where((p) => p.status == 'active').toList();
 
+  /// Set when saved data could not be read on this launch. The app shows a retry screen instead
+  /// of onboarding, and nothing is deleted.
+  UserError? storageError;
+
+  /// The session ended (the server refused the refresh token). The cabinet stays on the phone and
+  /// the app asks the same person to sign in again; it never treats them as new.
+  bool sessionExpired = false;
+
+  /// Someone has signed in on this phone before (kept outside the encrypted store as well).
+  bool hadAccount = false;
+
   Future<void> init() async {
+    // Plain markers first: even if the encrypted store cannot be read, the app knows this phone
+    // already has a user and never shows onboarding to them.
+    final markers = await store.readMarkers();
+    hadAccount = markers['hadAccount'] == true;
+    memberIdentity = markers['identity'] as String?;
+    // Anyone who has had an account on this phone has finished onboarding.
+    if (markers['onboarded'] == true || hadAccount) onboarded = true;
+    if (markers['lang'] is String) lang = markers['lang'] as String;
+    try {
+      await _loadSaved(markers);
+    } on StorageReadError catch (e) {
+      storageError = const UserError('errStorage', 'K-STORE-READ');
+      _report(storageError!, 'startup', UserAction.load);
+      debugPrint('$e');
+      notifyListeners();
+      return;
+    }
+    storageError = null;
+    // Write the safety markers on every good start, so phones updated from an older version
+    // get them straight away. Anyone with a session on this phone has an account here.
+    if (signedIn) hadAccount = true;
+    await _saveMarkers();
+    notifyListeners();
+    unawaited(refreshAll());
+  }
+
+  /// Tries reading saved data again after a storage error.
+  Future<void> retryStorage() => init();
+
+  Future<void> _loadSaved(Map<String, dynamic> markers) async {
     final prefs = await store.readJson('prefs') ?? {};
-    lang = prefs['lang'] as String? ?? 'en';
-    onboarded = prefs['onboarded'] == true;
+    lang = prefs['lang'] as String? ?? lang;
+    onboarded = prefs['onboarded'] == true || markers['onboarded'] == true || hadAccount;
     autoplayVoice = prefs['autoplay'] == true;
     reduceMotion = prefs['reduceMotion'] == true;
     notificationsOn = prefs['notifications'] != false;
     signedIn = await store.refreshToken() != null;
+    // Had an account here but no session now: ask them to sign in again, never onboarding.
+    sessionExpired = !signedIn && hadAccount;
     final member = await store.readJson('member');
     hasConsent = member?['hasConsent'] == true;
-    memberIdentity = member?['identity'] as String?;
+    memberIdentity = member?['identity'] as String? ?? memberIdentity;
     final cache = await store.readJson('cabinet');
     if (cache != null) _applyCabinet(cache);
     final ac = await store.readJson('alerts');
@@ -193,11 +238,23 @@ class AppState extends ChangeNotifier {
       _queuedDoseKeys.add(key);
       doses[key] = m['action'] as String;
     }
-    notifyListeners();
-    unawaited(refreshAll());
   }
 
-  Future<void> _savePrefs() => store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'reduceMotion': reduceMotion});
+  Future<void> _savePrefs() async {
+    await store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'reduceMotion': reduceMotion});
+    await _saveMarkers();
+  }
+
+  Future<void> _saveMarkers() => store.writeMarkers({'onboarded': onboarded, 'lang': lang, 'hadAccount': hadAccount, 'identity': memberIdentity});
+
+  /// The server refused this phone's session. Keep everything on the phone and ask the same
+  /// person to sign in again.
+  void _sessionLost() {
+    if (!signedIn && sessionExpired) return;
+    signedIn = false;
+    sessionExpired = hadAccount || memberIdentity != null;
+    notifyListeners();
+  }
 
   Future<void> setReduceMotion(bool v) async {
     reduceMotion = v;
@@ -237,8 +294,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void>? _refreshing;
+
   /// Pulls config, cabinet and alerts. Failures leave the cached copy in place (offline mode).
-  Future<void> refreshAll() async {
+  /// Calls that overlap (app start and resume at the same moment) share one refresh.
+  Future<void> refreshAll() {
+    if (storageError != null) return Future.value();
+    return _refreshing ??= _refreshAll().whenComplete(() => _refreshing = null);
+  }
+
+  Future<void> _refreshAll() async {
     try {
       _applyConfig(await api.config());
       offline = false;
@@ -290,7 +355,6 @@ class AppState extends ChangeNotifier {
       }
     } on ApiException catch (e) {
       noteApiError(e);
-      if (e.status == 401) await _signedOut();
     } catch (_) {}
   }
 
@@ -350,10 +414,21 @@ class AppState extends ChangeNotifier {
 
   Future<void> verifyCode(String channel, String identity, String code) async {
     final j = await api.otpVerify(channel, identity, code, lang);
+    if (memberIdentity != null && memberIdentity!.toLowerCase() != identity.toLowerCase()) {
+      // A different person signed in on this phone: the previous account's cache goes.
+      packs = [];
+      persons = [];
+      myAlerts = [];
+      doses = {};
+      await store.clearCache();
+    }
     signedIn = true;
+    sessionExpired = false;
+    hadAccount = true;
     hasConsent = j['hasConsent'] == true;
     memberIdentity = identity;
     await store.writeJson('member', {'hasConsent': hasConsent, 'identity': identity});
+    await _saveMarkers();
     track('signed_in', {'channel': channel});
     await refreshAll();
     await registerPush();
@@ -367,14 +442,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Explicit sign out or delete account only: the phone forgets the account and its data.
   Future<void> _signedOut() async {
     signedIn = false;
+    sessionExpired = false;
+    hadAccount = false;
+    memberIdentity = null;
     hasConsent = false;
     packs = [];
     persons = [];
     myAlerts = [];
     await store.clearSession();
     await store.clearCache();
+    doses = {};
     await _savePrefs();
     await notifier.cancelAll();
     notifyListeners();

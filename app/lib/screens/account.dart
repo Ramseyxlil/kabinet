@@ -7,13 +7,16 @@ import '../widgets/common.dart';
 import 'health.dart';
 
 /// Why the account is needed. An account is only asked for when saving, reminders or family.
-enum AccountNext { saveCabinet, addPerson, family }
+enum AccountNext { saveCabinet, addPerson, family, reauth }
 
 /// Walks the user through sign-in, code and consent as needed, then pops.
 /// For [AccountNext.addPerson] it pops with the new person's id.
 class AccountGate extends StatefulWidget {
   final AccountNext next;
-  const AccountGate({super.key, required this.next});
+
+  /// Email (or phone) to fill in, for signing in again on the same phone.
+  final String? prefill;
+  const AccountGate({super.key, required this.next, this.prefill});
   @override
   State<AccountGate> createState() => _AccountGateState();
 }
@@ -25,7 +28,7 @@ class _AccountGateState extends State<AccountGate> {
   String _channel = 'email';
   String _identity = '';
 
-  bool get _needsConsent => widget.next != AccountNext.saveCabinet || appOf(context, listen: false).draft.personId != null;
+  bool get _needsConsent => (widget.next != AccountNext.saveCabinet && widget.next != AccountNext.reauth) || appOf(context, listen: false).draft.personId != null;
 
   @override
   void initState() {
@@ -51,7 +54,7 @@ class _AccountGateState extends State<AccountGate> {
   @override
   Widget build(BuildContext context) {
     return switch (_stage) {
-      _Stage.signIn => SignInScreen(onSent: (c, id) => setState(() {
+      _Stage.signIn => SignInScreen(prefill: widget.prefill, onSent: (c, id) => setState(() {
             _channel = c;
             _identity = id;
             _stage = _Stage.code;
@@ -65,13 +68,14 @@ class _AccountGateState extends State<AccountGate> {
 
 class SignInScreen extends StatefulWidget {
   final void Function(String channel, String identity) onSent;
-  const SignInScreen({super.key, required this.onSent});
+  final String? prefill;
+  const SignInScreen({super.key, required this.onSent, this.prefill});
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _c = TextEditingController();
+  late final _c = TextEditingController(text: widget.prefill ?? '');
   bool _busy = false;
   String? _error;
 

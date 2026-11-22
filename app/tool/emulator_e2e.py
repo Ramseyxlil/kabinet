@@ -8,7 +8,8 @@ A screenshot of each verdict is saved to the output folder.
 Usage: python emulator_e2e.py <fixtures dir> <output dir>   (env REVIEWER_CODE)
 
 Device conditions (env):
-  MODE=full|camera|offline   full flow (default); both photos with the emulator camera; airplane mode
+  MODE=full|camera|offline|launch   full flow (default); both photos with the emulator camera;
+                             airplane mode; every way the app opens (needs OLD_APK and NEW_APK for the update)
   FONT_SCALE=2.0             system font size
   DENSITY=560                display size (wm density)
   ROTATE=1                   landscape
@@ -390,10 +391,128 @@ def offline_mode():
     return {"offline_message": "ok"}
 
 
+
+API = os.environ.get("API_BASE", "https://<web-app-host>")
+
+
+def api_pack_id(person_name):
+    """Signs in to the API as the reviewer (a separate session from the app) and finds the pack
+    saved for this run's child, to open the app the way its dose notification does."""
+    def call(method, path, body=None, token=None):
+        headers = {"content-type": "application/json", "x-device-id": "emulator-driver-0001"}
+        if token:
+            headers["authorization"] = f"Bearer {token}"
+        req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    call("POST", "/api/auth/otp/start", {"channel": "email", "identity": "play-reviewer@example.com"})
+    token = call("POST", "/api/auth/otp/verify", {"channel": "email", "identity": "play-reviewer@example.com", "code": CODE})["accessToken"]
+    cab = call("GET", "/api/cabinet", token=token)
+    pid = next(p["id"] for p in cab["persons"] if p["displayName"] == person_name)
+    return next(k["id"] for k in cab["packs"] if k["personId"] == pid and k["status"] == "active")
+
+
+def tap_dose_notification(pack_id, label):
+    """Opens the app exactly as tapping its dose reminder does, then checks the right screen."""
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "SELECT_NOTIFICATION", "--es", "payload", f"dose:{pack_id}", "--ei", "notificationId", "1")
+    end = time.time() + 90
+    while time.time() < end:
+        root = dump()
+        if find(r"Check every medicine before your family takes it", root) is not None:
+            screenshot(f"fail-onboarding-{label}")
+            raise AssertionError(f"{label}: onboarding shown to an existing user")
+        if find(r"Time for a dose", root) is not None:
+            break
+        if handle_system_dialogs(root):
+            continue
+        time.sleep(1)
+    else:
+        screenshot(f"fail-dose-{label}")
+        raise TimeoutError(f"{label}: the dose screen did not open")
+    screenshot(f"30-dose-{label}")
+    wait_for(r"^Taken$", timeout=10)
+    wait_for(r"^In 30 min$", timeout=10)
+    adb("shell", "input", "keyevent", "4")
+    wait_for(r"Doses today|^Today", timeout=30)
+    note(f"{label}: dose screen opened from the notification, Back went to Today")
+
+
+def boot_completed():
+    adb("wait-for-device")
+    end = time.time() + 300
+    while time.time() < end:
+        if adb("shell", "getprop", "sys.boot_completed").decode().strip() == "1":
+            return
+        time.sleep(3)
+    raise TimeoutError("emulator did not boot")
+
+
+def launch_mode():
+    """Every way the app opens keeps the account and the cabinet (the 22 Nov 2026 bug)."""
+    results = {}
+    old, new = os.environ.get("OLD_APK"), os.environ.get("NEW_APK")
+    if old and new:
+        adb("uninstall", PKG)
+        adb("install", old, check=True)
+        note("installed the previous release")
+        adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
+        onboarding()
+        sign_in_and_add_child()
+        adb("install", "-r", new, check=True)
+        note("updated to the new build over it")
+        adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        wait_for(r"Doses today|^Today|Snap a medicine", timeout=90)
+        tap(r"^Family", timeout=30)
+        wait_for(rf"^{CHILD}\b", timeout=30, scroll=True)
+        screenshot("31-after-update")
+        results["update_keeps_data"] = "ok"
+        tap(r"^Today", timeout=30)
+    else:
+        onboarding()
+        sign_in_and_add_child()
+        tap(r"^Today", timeout=30)
+    snap_from_gallery("green-front.png", person=CHILD)
+    tap(r"^Add to cabinet$", scroll=True)
+    tap(r"^Save$", scroll=True)
+    time.sleep(5)
+    pack_id = api_pack_id(CHILD)
+    note("pack saved to the server")
+
+    adb("shell", "am", "force-stop", PKG)
+    tap_dose_notification(pack_id, "after-force-stop")
+
+    adb("shell", "settings", "put", "global", "always_finish_activities", "1")
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(3)
+    tap_dose_notification(pack_id, "dont-keep-activities")
+    adb("shell", "settings", "put", "global", "always_finish_activities", "0")
+
+    adb("reboot")
+    boot_completed()
+    time.sleep(10)
+    tap_dose_notification(pack_id, "after-reboot")
+
+    # 24 hours in the background: the access token has expired and must refresh quietly.
+    adb("shell", "am", "force-stop", PKG)
+    adb("root")
+    time.sleep(3)
+    adb("wait-for-device")
+    adb("shell", "settings", "put", "global", "auto_time", "0")
+    later = int(adb("shell", "date", "+%s").decode().strip() or "0") + 24 * 3600
+    adb("shell", "date", "@" + str(later))
+    note("moved the clock forward 24 hours")
+    tap_dose_notification(pack_id, "after-24h")
+    results["launch_paths"] = "ok"
+    return results
+
+
 def main():
     setup_device()
     if MODE == "camera":
         results = camera_mode()
+    elif MODE == "launch":
+        results = launch_mode()
     elif MODE == "offline":
         results = offline_mode()
     else:
@@ -413,31 +532,7 @@ def main():
             sys.exit(1)
 
 
-def full_mode():
-    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
-    note("launched release app")
-
-    wait_for(r"Check every medicine before your family takes it", timeout=90)
-    screenshot("00-welcome")
-    tap(r"^Continue$", scroll=True)
-    tap(r"^Not now$", scroll=True)
-    wait_for(r"Check your first medicine")
-
-    v = snap_from_gallery("green-front.png")
-    screenshot("01-verdict-green")
-    results = {"green": verdict_of(v)}
-    tap(r"^How to take it$", scroll=True)
-    wait_for(r"What the voice note says", timeout=60)
-    screenshot("02-how-to-take")
-    adb("shell", "input", "keyevent", "4")
-    time.sleep(1)
-    close_verdict()
-
-    v = snap_from_gallery("amber-front.png")
-    results["amber"] = verdict_of(v)
-    screenshot("03-verdict-amber")
-    close_verdict()
-
+def sign_in_and_add_child():
     # Sign in with the reviewer account by adding a family member.
     tap(r"^Family", timeout=30)
     tap(r"^Add a person$", scroll=True)
@@ -468,6 +563,35 @@ def full_mode():
     tap(r"^Save$", scroll=True)
     time.sleep(3)
     note(f"signed in as reviewer and added {CHILD} (1 to 5)")
+
+
+def full_mode():
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+    note("launched release app")
+
+    wait_for(r"Check every medicine before your family takes it", timeout=90)
+    screenshot("00-welcome")
+    tap(r"^Continue$", scroll=True)
+    tap(r"^Not now$", scroll=True)
+    wait_for(r"Check your first medicine")
+
+    v = snap_from_gallery("green-front.png")
+    screenshot("01-verdict-green")
+    results = {"green": verdict_of(v)}
+    tap(r"^How to take it$", scroll=True)
+    wait_for(r"What the voice note says", timeout=60)
+    screenshot("02-how-to-take")
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1)
+    close_verdict()
+
+    v = snap_from_gallery("amber-front.png")
+    results["amber"] = verdict_of(v)
+    screenshot("03-verdict-amber")
+    close_verdict()
+
+    sign_in_and_add_child()
+
 
     tap(r"^Today", timeout=30)
     snap_from_gallery("red-para-syrup.png", person=CHILD)
