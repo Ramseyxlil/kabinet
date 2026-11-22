@@ -41,7 +41,13 @@ class VerdictScreen extends StatelessWidget {
     final v = r.verdict;
     final person = s.person(s.draft.personId);
     final icon = v == 'green' ? Icons.verified_outlined : v == 'red' ? Icons.dangerous_outlined : Icons.help_outline;
-    return Scaffold(
+    // Back closes the verdict like the close button; it never goes back into the check.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).popUntil((x) => x.isFirst);
+      },
+      child: Scaffold(
       appBar: AppBar(leading: IconButton(tooltip: s.t('done'), icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).popUntil((x) => x.isFirst))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
@@ -107,6 +113,7 @@ class VerdictScreen extends StatelessWidget {
           const Disclaimer(),
         ]),
       ),
+    ),
     );
   }
 }

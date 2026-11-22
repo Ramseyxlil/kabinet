@@ -17,6 +17,7 @@ Device conditions (env):
 Every run fails on an uncaught exception in logcat.
 """
 import os
+import random
 import re
 import json
 import subprocess
@@ -26,6 +27,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 PKG = "com.stonfagames.kabinet"
+# Each run adds its own child, so runs that share the reviewer account never see each other's packs.
+CHILD = f"Tobi {random.randint(1000, 9999)}"
 FIX, OUT = sys.argv[1], sys.argv[2]
 MODE = os.environ.get("MODE", "full")
 CODE = os.environ.get("REVIEWER_CODE", "")
@@ -169,7 +172,7 @@ def hide_keyboard():
 def close_verdict():
     """Closes the verdict with its close button, or the back key where the button has no label."""
     try:
-        tap(r"^Done$", timeout=10)
+        tap(r"^Done\b", timeout=10)
     except TimeoutError:
         adb("shell", "input", "keyevent", "4")
         note("closed the verdict with back")
@@ -206,7 +209,8 @@ def pick_newest_photo():
         # the file name, which push_photo starts with a timestamp.
         n = find(r"^Photo taken|^Image taken|^\d{9,}-|id/icon_thumb$|id/icon_mime_lg$", root)
         if n is None:
-            tab = find(r"^Photos$", root)
+            in_photo_picker = any("photopicker" in (x.get("package") or "") or "providers.media" in (x.get("package") or "") for x in root.iter("node"))
+            tab = find(r"^Photos$", root) if in_photo_picker else None
             if tab is not None:
                 tx, ty = center(tab)
                 adb("shell", "input", "tap", str(tx), str(ty))
@@ -215,7 +219,13 @@ def pick_newest_photo():
         screenshot("fail-photo-picker")
         raise TimeoutError("no photo in the picker")
     x, y = center(n)
-    adb("shell", "input", "tap", str(x), str(y))
+    for attempt in range(4):
+        adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(2.5)
+        still = dump()
+        if not any("documentsui" in (e.get("package") or "") for e in still.iter("node")):
+            break
+        note(f"file chooser still open, tapping the photo again ({attempt + 1})")
     note("picked newest photo")
     time.sleep(1.5)
     # Some picker versions need a confirm tap.
@@ -449,7 +459,7 @@ def full_mode():
     if n is not None:
         x, y = center(n)
         adb("shell", "input", "tap", str(x), str(y))
-    type_text("Tobi")
+    type_text(CHILD)
     adb("shell", "input", "keyevent", "111")
     hide_keyboard()
     tap(r"^1 to 5 years$", scroll=True)
@@ -457,16 +467,16 @@ def full_mode():
     wait_for(r"Conditions", timeout=60)
     tap(r"^Save$", scroll=True)
     time.sleep(3)
-    note("signed in as reviewer and added Tobi (1 to 5)")
+    note(f"signed in as reviewer and added {CHILD} (1 to 5)")
 
     tap(r"^Today", timeout=30)
-    snap_from_gallery("red-para-syrup.png", person="Tobi")
+    snap_from_gallery("red-para-syrup.png", person=CHILD)
     screenshot("05-first-paracetamol")
     tap(r"^Add to cabinet$", scroll=True)
     tap(r"^Save$", scroll=True)
     time.sleep(4)
 
-    v = snap_from_gallery("red-cold-syrup.png", person="Tobi")
+    v = snap_from_gallery("red-cold-syrup.png", person=CHILD)
     results["red"] = verdict_of(v)
     screenshot("06-verdict-red")
     wait_for(r"already has a medicine with paracetamol", timeout=20, scroll=True)
