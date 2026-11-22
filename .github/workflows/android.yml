@@ -263,6 +263,8 @@ jobs:
           script: |
             adb install -r release/*-universal.apk
             for i in 1 2 3 4 5; do adb shell am force-stop com.stonfagames.kabinet; sleep 2; adb shell am start -W -n com.stonfagames.kabinet/.LaunchActivity | grep -E "TotalTime|WaitTime" | tee -a cold-start.txt; sleep 4; done
+            # The profile build is signed differently from the release build: remove the release app first.
+            adb uninstall com.stonfagames.kabinet || true
             cd app && flutter drive --profile --use-application-binary=build/app/outputs/flutter-apk/app-profile.apk --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
       - name: Summarise
         if: always()
