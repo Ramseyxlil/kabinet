@@ -242,7 +242,8 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build apk --profile -t integration_test/perf_test.dart
+          # One retry: a dependency download from the Gradle plugin portal sometimes fails once.
+          flutter build apk --profile -t integration_test/perf_test.dart || (sleep 30 && flutter build apk --profile -t integration_test/perf_test.dart)
           rm -rf build/app/intermediates build/app/tmp ~/.gradle/caches/transforms-* ~/.gradle/caches/build-cache-*
           df -h /
       - name: Frame timings and cold start on API 30

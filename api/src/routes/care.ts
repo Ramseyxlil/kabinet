@@ -323,6 +323,21 @@ export async function careRoutes(app: FastifyInstance) {
     return { items: packs.map((p) => ({ name: p.name, strength: p.strength, packSize: p.packSize })), text: `Refill list\n${lines.map((l) => `- ${l}`).join("\n")}` };
   });
 
+  /** The weekly summary read aloud: numbers from code in a fixed template, Azure Speech voice. */
+  app.get("/api/digest/audio", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const c = member(req);
+    const d = db();
+    await requireFeature(req, d, "weekly_voice_digest");
+    const q = z.object({ personId: z.string().uuid(), lang: z.enum(["en", "pcm"]).default("en") }).parse(req.query);
+    const people = await digestFor(d, c.hh, new Date());
+    const p = people.find((x) => x.personId === q.personId);
+    if (!p) throw new HttpError(404, "person_not_found");
+    const { speech } = await import("../lib/speech.js");
+    const { audio } = await speech().synthesize(p.text[q.lang], q.lang);
+    reply.header("Cache-Control", "private, max-age=3600").type("audio/mpeg");
+    return reply.send(audio);
+  });
+
   /** Weekly digest numbers per person, for the voice note and the inbox copy. */
   app.get("/api/digest", async (req) => {
     const c = member(req);
