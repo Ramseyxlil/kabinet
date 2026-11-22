@@ -340,7 +340,7 @@ def check_logcat():
 
 
 def onboarding():
-    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+    adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
     note("launched release app")
     wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
@@ -365,7 +365,7 @@ def camera_mode():
     if os.environ.get("DONT_KEEP") == "1":
         adb("shell", "input", "keyevent", "3")
         time.sleep(4)
-        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
         wait_for(r"Now the side with the NAFDAC number", timeout=60)
         note("side step and front photo restored after the activity was destroyed")
         screenshot("12-side-restored")
@@ -420,9 +420,9 @@ def api_pack_id(person_name):
     return next(k["id"] for k in cab["packs"] if k["personId"] == pid and k["status"] == "active")
 
 
-def tap_dose_notification(pack_id, label):
+def tap_dose_notification(pack_id, label, back_to=r"Doses today|^Today"):
     """Opens the app exactly as tapping its dose reminder does, then checks the right screen."""
-    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "SELECT_NOTIFICATION", "--es", "payload", f"dose:{pack_id}", "--ei", "notificationId", "1")
+    adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity", "-a", "SELECT_NOTIFICATION", "--es", "payload", f"dose:{pack_id}", "--ei", "notificationId", "1")
     end = time.time() + 90
     while time.time() < end:
         root = dump()
@@ -446,8 +446,8 @@ def tap_dose_notification(pack_id, label):
     wait_for(r"^Taken$", timeout=10)
     wait_for(r"^In 30 min$", timeout=10)
     adb("shell", "input", "keyevent", "4")
-    wait_for(r"Doses today|^Today", timeout=30)
-    note(f"{label}: dose screen opened from the notification, Back went to Today")
+    wait_for(back_to, timeout=30)
+    note(f"{label}: dose screen opened from the notification, Back went to the previous screen")
 
 
 def boot_completed():
@@ -458,6 +458,83 @@ def boot_completed():
             return
         time.sleep(3)
     raise TimeoutError("emulator did not boot")
+
+
+def launcher_icon():
+    """Opens Kabinet the way the home screen launcher does."""
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(3)
+
+
+def in_other_app():
+    root = dump()
+    return any((e.get("package") or "") not in ("", PKG, "com.android.systemui") for e in root.iter("node")) and find(r"Snap the front|Now the side|Is the photo clear", root) is None
+
+
+def resume_checks(pack_id):
+    """Camera steps, the photo picker and the file chooser survive leaving the app and coming
+    back through the launcher icon; a notification tap opens one activity and Back returns to
+    the step with the photo kept."""
+    tap(r"^Today", timeout=30)
+    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    wait_for(r"Snap the front of the pack")
+    # Step 1: Home, then the launcher icon.
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(2)
+    launcher_icon()
+    wait_for(r"Snap the front of the pack", timeout=30)
+    note("step 1 kept after Home and the launcher icon")
+    # Step 1: Home, then a notification tap; Back returns to step 1.
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(2)
+    tap_dose_notification(pack_id, "camera-step-1", back_to=r"Snap the front of the pack")
+    # Take the front photo.
+    time.sleep(2)
+    tap(r"^Take photo$")
+    wait_for(r"Is the photo clear", timeout=30)
+    tap(r"^Use this photo$")
+    wait_for(r"Now the side with the NAFDAC number", timeout=30)
+    # Step 2: Home, then the launcher icon.
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(2)
+    launcher_icon()
+    wait_for(r"Now the side with the NAFDAC number", timeout=30)
+    note("step 2 and the front photo kept after Home and the launcher icon")
+    # Picker on step 2: Home, launcher icon, the picker is still open, and the pick arrives.
+    push_photo("green-front.png")
+    tap(r"^Choose from gallery$")
+    time.sleep(4)
+    if not in_other_app():
+        screenshot("fail-picker-not-open")
+        raise AssertionError("the photo picker did not open")
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(2)
+    launcher_icon()
+    time.sleep(2)
+    if not in_other_app():
+        screenshot("fail-picker-closed")
+        raise AssertionError("the picker was closed by bringing Kabinet back")
+    note("photo picker kept after Home and the launcher icon")
+    pick_newest_photo()
+    wait_for(r"Is the photo clear", timeout=30)
+    note("the picked photo arrived")
+    tap(r"^Retake$")
+    wait_for(r"Now the side with the NAFDAC number", timeout=30)
+    # Picker on step 2, then a notification tap: one activity, Back returns to step 2.
+    tap(r"^Choose from gallery$")
+    time.sleep(4)
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(2)
+    tap_dose_notification(pack_id, "picker-step-2", back_to=r"Now the side with the NAFDAC number")
+    note("step 2 and the front photo kept after a notification tap")
+    # Both photos normally: still reaches a reading.
+    time.sleep(2)
+    tap(r"^Take photo$")
+    wait_for(r"Is the photo clear", timeout=30)
+    tap(r"^Use this photo$")
+    wait_for(r"Check what we read|Code K-|could not|didn.t work|Try again", timeout=120)
+    screenshot("32-both-photos-after-resume-checks")
+    return {"resume_checks": "ok"}
 
 
 def launch_mode():
@@ -474,7 +551,7 @@ def launch_mode():
         adb("install", "-r", new, check=True)
         note("updated to the new build over it")
         adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
-        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
         wait_for(r"Doses today|^Today|Snap a medicine", timeout=90)
         tap(r"^Family", timeout=30)
         wait_for(rf"^{CHILD}\b", timeout=30, scroll=True)
@@ -491,6 +568,7 @@ def launch_mode():
     time.sleep(5)
     pack_id = api_pack_id(CHILD)
     note("pack saved to the server")
+    results.update(resume_checks(pack_id))
 
     adb("shell", "am", "force-stop", PKG)
     tap_dose_notification(pack_id, "after-force-stop")
@@ -579,7 +657,7 @@ def sign_in_and_add_child():
 
 
 def full_mode():
-    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+    adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
     note("launched release app")
 
     wait_for(r"Check every medicine before your family takes it", timeout=90)

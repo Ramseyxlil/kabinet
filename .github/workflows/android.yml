@@ -193,7 +193,7 @@ jobs:
           ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
           heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ matrix.mode == 'camera' && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
           script: |
             ${{ matrix.density && format('adb shell wm density {0}', matrix.density) || 'true' }}
             adb install -r release/*-universal.apk
@@ -252,7 +252,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r release/*-universal.apk
-            for i in 1 2 3 4 5; do adb shell am force-stop com.stonfagames.kabinet; sleep 2; adb shell am start -W -n com.stonfagames.kabinet/.MainActivity | grep -E "TotalTime|WaitTime" | tee -a cold-start.txt; sleep 4; done
+            for i in 1 2 3 4 5; do adb shell am force-stop com.stonfagames.kabinet; sleep 2; adb shell am start -W -n com.stonfagames.kabinet/.LaunchActivity | grep -E "TotalTime|WaitTime" | tee -a cold-start.txt; sleep 4; done
             cd app && flutter drive --profile --use-application-binary=build/app/outputs/flutter-apk/app-profile.apk --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
       - name: Summarise
         if: always()
