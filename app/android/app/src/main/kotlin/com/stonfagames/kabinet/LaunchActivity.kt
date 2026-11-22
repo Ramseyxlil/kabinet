@@ -35,7 +35,8 @@ class LaunchActivity : Activity() {
             val info = runCatching { t.taskInfo }.getOrNull() ?: return@firstOrNull false
             @Suppress("DEPRECATION")
             val id = if (android.os.Build.VERSION.SDK_INT >= 29) info.taskId else info.persistentId
-            id != taskId && info.numActivities > 0
+            // numActivities is not filled in for every task, so only the id decides.
+            id != taskId
         }
         android.util.Log.i("KabinetLaunch", "tasks=${tasks.size} existing=${existing != null} action=${intent.action}")
         val fromLauncher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.data == null

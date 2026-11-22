@@ -235,7 +235,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}
+          key: avd2-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}-${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'cam' || 'nocam' }}
       - name: Create the emulator snapshot (first run only)
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
@@ -248,8 +248,8 @@ jobs:
           ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
           heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
-          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          disable-animations: true
           script: echo "snapshot saved"
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -271,7 +271,7 @@ jobs:
           heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
           disable-animations: true
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
           script: |
             ${{ matrix.density && format('adb shell wm density {0}', matrix.density) || 'true' }}
             adb install -r release/*-universal.apk
@@ -335,7 +335,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}
+          key: avd2-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}-${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'cam' || 'nocam' }}
       - name: Create the emulator snapshot (first run only)
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
@@ -348,8 +348,8 @@ jobs:
           ram-size: ${{ matrix.ram && format('{0}M', matrix.ram) || '' }}
           heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
-          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          disable-animations: true
           script: echo "snapshot saved"
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -371,7 +371,7 @@ jobs:
           heap-size: ${{ matrix.heap && format('{0}M', matrix.heap) || '' }}
           disable-animations: true
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'emulated' || 'none' }} ${{ matrix.skin && format('-skin {0}', matrix.skin) || '' }}
           script: |
             ${{ matrix.density && format('adb shell wm density {0}', matrix.density) || 'true' }}
             adb install -r release/*-universal.apk
