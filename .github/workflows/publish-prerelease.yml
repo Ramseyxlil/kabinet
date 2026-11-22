@@ -33,4 +33,6 @@ jobs:
           v="${TAG#v}"
           mv release/*-universal.apk "release/kabinet-$v-universal.apk"
           mv release/*.aab "release/kabinet-$v.aab"
-          gh release create "$TAG" --target "${{ inputs.sha }}" --prerelease --title "Kabinet $v (pre-release)" --notes-file docs/RELEASE_NOTES_1.1.0.md release/*
+          # The release itself may already exist (created with its notes); then only the files upload.
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ inputs.sha }}" --prerelease --title "Kabinet $v (pre-release)" --notes-file docs/RELEASE_NOTES_1.1.0.md
+          gh release upload "$TAG" release/* --clobber
