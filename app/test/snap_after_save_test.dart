@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kabinet/api/models.dart';
 import 'package:kabinet/app.dart';
 import 'package:kabinet/screens/results.dart';
 import 'package:kabinet/screens/snap.dart';
