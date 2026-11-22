@@ -125,6 +125,21 @@ module notifications 'modules/notifications.bicep' = {
   }
 }
 
+// Google Play billing from Azure: workload identity federation (no key file) and the
+// authenticated Pub/Sub push for real-time developer notifications. See docs/PAYMENTS.md.
+param googleWifProvider string = '//iam.googleapis.com/projects/<google-project-number>/locations/global/workloadIdentityPools/azure/providers/kabinet-azure'
+param googlePlayServiceAccount string = '<play-billing-sa>@<google-project>.iam.gserviceaccount.com'
+param rtdnPushServiceAccount string = '<rtdn-push-sa>@<google-project>.iam.gserviceaccount.com'
+param playPackage string = 'com.stonfagames.kabinet'
+
+var playSettings = {
+  GOOGLE_WIF_PROVIDER: googleWifProvider
+  GOOGLE_PLAY_SA: googlePlayServiceAccount
+  RTDN_AUDIENCE: 'https://func-kabinet-${suffix}.azurewebsites.net/api/play-rtdn'
+  RTDN_PUSH_SA: rtdnPushServiceAccount
+  PLAY_PACKAGE: playPackage
+}
+
 module web 'modules/web.bicep' = {
   name: 'web'
   params: {
@@ -132,7 +147,7 @@ module web 'modules/web.bicep' = {
     name: webAppName
     tags: tags
     workspaceName: monitoring.outputs.workspaceName
-    appSettings: {
+    appSettings: union({
       APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
       KEY_VAULT_URL: keyVault.outputs.uri
       SQL_SERVER: sql.outputs.serverFqdn
@@ -157,7 +172,7 @@ module web 'modules/web.bicep' = {
       NODE_ENV: 'production'
       SCM_DO_BUILD_DURING_DEPLOYMENT: 'false'
       WEBSITE_RUN_FROM_PACKAGE: '1'
-    }
+    }, playSettings)
   }
 }
 
@@ -169,7 +184,7 @@ module functions 'modules/functions.bicep' = {
     storageAccountName: storage.outputs.name
     deployContainerUrl: '${storage.outputs.blobEndpoint}deploy-functions'
     tags: tags
-    appSettings: {
+    appSettings: union({
       APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
       KEY_VAULT_URL: keyVault.outputs.uri
       SQL_SERVER: sql.outputs.serverFqdn
@@ -191,7 +206,7 @@ module functions 'modules/functions.bicep' = {
       AZURE_SUBSCRIPTION_ID: subscription().subscriptionId
       AZURE_RESOURCE_GROUP: resourceGroup().name
       LOG_WORKSPACE_ID: monitoring.outputs.workspaceCustomerId
-    }
+    }, playSettings)
   }
 }
 

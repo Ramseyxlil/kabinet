@@ -25,14 +25,15 @@ export interface PlayClient {
   acknowledge(productId: string, token: string): Promise<void>;
   /** Revokes access now and refunds in full (double payment). */
   revokeAndRefund(token: string): Promise<void>;
-  listSubscriptions?(): Promise<unknown>;
+  /** Read-only check: the subscription products of the app (monetization.subscriptions.list). */
+  listSubscriptions(): Promise<{ status: number; products: string[]; error?: string }>;
 }
 
 let cached: { token: string; until: number } | undefined;
 
 async function federatedToken(): Promise<string> {
   const provider = process.env.GOOGLE_WIF_PROVIDER; // //iam.googleapis.com/projects/N/locations/global/workloadIdentityPools/P/providers/R
-  const sa = process.env.GOOGLE_PLAY_SA; // play-billing@<google-project>.iam.gserviceaccount.com
+  const sa = process.env.GOOGLE_PLAY_SA; // <play-billing-sa>@<google-project>.iam.gserviceaccount.com
   if (!provider || !sa) throw new Error("play_not_configured");
   const azure = await azureCredential().getToken(`${process.env.GOOGLE_WIF_AZURE_AUDIENCE ?? "api://AzureADTokenExchange"}/.default`);
   if (!azure) throw new Error("no azure token for google");
@@ -93,6 +94,13 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
 }
 
 class GooglePlay implements PlayClient {
+  async listSubscriptions() {
+    const r = await fetch(`${BASE}/subscriptions`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+    const text = await r.text();
+    if (!r.ok) return { status: r.status, products: [], error: text.slice(0, 300) };
+    const j = JSON.parse(text) as { subscriptions?: Array<{ productId: string }> };
+    return { status: r.status, products: (j.subscriptions ?? []).map((x) => x.productId) };
+  }
   async getSubscription(token: string) {
     return (await (await call(`/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`)).json()) as SubscriptionV2;
   }

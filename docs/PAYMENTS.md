@@ -21,21 +21,25 @@ Preferred: workload identity federation. The Function and Web App managed identi
 
 Fallback, only if federation cannot be set up: a service account key stored as the Key Vault secret `play-sa-key`. Never in the repo.
 
+## Status (22 November 2026)
+
+Done in project `<google-project>` (number <google-project-number>): the four APIs, the service accounts `kabinet-play-billing` and `kabinet-rtdn-push`, the workload identity pool `azure` with provider `kabinet-azure` (limited to the Function App and Web App identities `<function-app-identity-object-id>` and `<web-app-identity-object-id>`), the topic `play-billing` and the authenticated push subscription `play-billing-to-azure`. In Play Console `kabinet-play-billing` has app access to Kabinet. The five settings are on both App Services and in `infra/main.bicep`.
+
 ## Manual steps for Ramsey
 
 ### Google Cloud (project <google-project>)
 
 1. Enable APIs: **Google Play Android Developer API**, **Cloud Pub/Sub API**, **IAM Service Account Credentials API**, **Security Token Service API**.
-2. Create a service account `play-billing@<google-project>.iam.gserviceaccount.com` (no keys).
+2. Create a service account `<play-billing-sa>@<google-project>.iam.gserviceaccount.com` (no keys).
 3. Workload identity federation: IAM > Workload Identity Federation > create pool `azure` and an **OIDC provider** `kabinet-azure` with issuer `https://sts.windows.net/<your Entra tenant id>/` and allowed audience `api://AzureADTokenExchange`. Attribute mapping: `google.subject = assertion.sub`. Add a condition so only the Kabinet managed identity can use it: `assertion.sub == "<object id of the Web App and Function App identity>"` (one provider condition per identity, or `in [...]`).
 4. On the service account, grant **Workload Identity User** (`roles/iam.workloadIdentityUser`) to `principal://iam.googleapis.com/projects/<project number>/locations/global/workloadIdentityPools/azure/subject/<identity object id>` for each identity.
 5. Pub/Sub: create topic `play-billing`. Grant **Pub/Sub Publisher** on the topic to `google-play-developer-notifications@system.gserviceaccount.com`.
-6. Create a second service account `rtdn-push@<google-project>.iam.gserviceaccount.com` for signing pushes. Create a **push subscription** on `play-billing` to `https://<function-app-host>/api/play-rtdn`, with **Enable authentication** using `rtdn-push@...` and audience `https://<function-app-host>/api/play-rtdn`. Set the Function settings `RTDN_PUSH_SA` and `RTDN_AUDIENCE` to those two values.
-7. Send me the project number, pool and provider names, so I can set `GOOGLE_WIF_PROVIDER` = `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/azure/providers/kabinet-azure` and `GOOGLE_PLAY_SA` = `play-billing@<google-project>.iam.gserviceaccount.com`. (Or set them yourself in the two App Services.)
+6. Create a second service account `<rtdn-push-sa>@<google-project>.iam.gserviceaccount.com` for signing pushes. Create a **push subscription** on `play-billing` to `https://<function-app-host>/api/play-rtdn`, with **Enable authentication** using `kabinet-rtdn-push@...` and audience `https://<function-app-host>/api/play-rtdn`. Set the Function settings `RTDN_PUSH_SA` and `RTDN_AUDIENCE` to those two values.
+7. Send me the project number, pool and provider names, so I can set `GOOGLE_WIF_PROVIDER` = `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/azure/providers/kabinet-azure` and `GOOGLE_PLAY_SA` = `<play-billing-sa>@<google-project>.iam.gserviceaccount.com`. (Or set them yourself in the two App Services.)
 
 ### Play Console
 
-1. Users and permissions: invite `play-billing@<google-project>.iam.gserviceaccount.com` with app access to Kabinet and the permissions **View financial data**, **Manage orders and subscriptions**.
+1. Users and permissions: invite `<play-billing-sa>@<google-project>.iam.gserviceaccount.com` with app access to Kabinet and the permissions **View financial data**, **Manage orders and subscriptions**.
 2. Monetize > Monetization setup > Real-time developer notifications: topic `projects/<google-project>/topics/play-billing`, notification content **Subscriptions, voided purchases and all one-time products**. Press **Send test notification** (the Function logs `handled: test`).
 3. Monetize > Subscriptions: create product `family_care` with base plans `monthly` (1 month, auto-renewing) and `yearly` (1 year, auto-renewing). Set prices: NG 1,500 and 15,000; GB 3.99 and 39.90; US 4.99 and 49.90; other regions: use Play's converted price. Add an offer `trial` (free trial, 1 month, eligibility: new customer acquisition, never had this subscription).
 4. Setup > License testing: add the Gmail accounts of testers, license response **RESPOND_NORMALLY**.

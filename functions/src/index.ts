@@ -157,6 +157,15 @@ app.http("agent-trigger", {
       return { jsonBody: await triageAlerts(d, ids) };
     }
     if (body.agent === "test-push") return { jsonBody: await sendReviewerTestPush(d) };
+    if (body.agent === "play-check") {
+      // Read-only: proves workload identity federation and Play Console access from Azure.
+      const { play } = await import("../../api/src/lib/play.js");
+      try {
+        return { jsonBody: await play().listSubscriptions() };
+      } catch (e) {
+        return { jsonBody: { status: 0, products: [], error: (e as Error).message.slice(0, 300) } };
+      }
+    }
     return { status: 400, jsonBody: { error: "unknown agent" } };
   },
 });
