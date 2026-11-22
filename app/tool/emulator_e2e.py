@@ -293,6 +293,12 @@ def push_test():
     if not url or not key:
         note("push test skipped: FUNC_URL or FUNC_KEY not set")
         return None
+    # The review account is shared by every job; another job (notifications denied) may have
+    # switched push off for it. Switch it back on for this test.
+    try:
+        reviewer_api()("PUT", "/api/me/notifications", {"push": True, "sms": False, "email": True})
+    except Exception as e:
+        note(f"could not switch push on: {e}")
     req = urllib.request.Request(f"{url}/api/agent-trigger", data=json.dumps({"agent": "test-push"}).encode(),
                                  headers={"x-functions-key": key, "content-type": "application/json"}, method="POST")
     t0 = time.time()
@@ -356,7 +362,12 @@ def check_logcat():
     raw = adb("logcat", "-d", "-v", "brief").decode("utf-8", errors="ignore")
     with open(os.path.join(OUT, "logcat.txt"), "w", encoding="utf-8") as f:
         f.write(raw)
-    bad = [l for l in raw.splitlines() if ("FATAL EXCEPTION" in l) or ("E/flutter" in l and "Unhandled Exception" in l) or (f"Process: {PKG}" in l)]
+    lines = raw.splitlines()
+    # A FATAL EXCEPTION counts only when the next line names Kabinet's process; other apps on the
+    # emulator image (Gmail, for example) sometimes crash on their own.
+    bad = [l for i, l in enumerate(lines) if ("E/flutter" in l and "Unhandled Exception" in l)
+           or ("FATAL EXCEPTION" in l and any(f"Process: {PKG}" in x for x in lines[i + 1:i + 3]))
+           or (f"Process: {PKG}," in l)]
     note(f"logcat: {len(bad)} crash lines")
     return bad
 

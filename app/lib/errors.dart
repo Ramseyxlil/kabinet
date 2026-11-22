@@ -123,10 +123,17 @@ UserError describeError(Object e, UserAction action, {bool saving = false}) {
     if (denied) return UserError('errCameraDenied', code('DENIED'), retry: false);
     return UserError('errCamera', code(e.code == 'cameraNotFound' ? 'NONE' : 'OPEN'), unexpected: true);
   }
-  if (e is PlatformException) return UserError(action == UserAction.reminders ? 'errReminders' : 'errUnexpected', code('PL${e.code.hashCode.abs() % 1000}'), unexpected: true);
+  if (e is PlatformException) return UserError(action == UserAction.reminders ? 'errReminders' : 'errUnexpected', code(_plugin(e.code)), unexpected: true);
   return UserError(action == UserAction.reminders ? 'errReminders' : 'errUnexpected', code('APP${e.runtimeType.toString().hashCode.abs() % 1000}'), unexpected: true);
 }
 
 /// Logs an unexpected error to our own API: code, screen, action and app version only.
 /// Never the message text, field values or anything about health.
 typedef ErrorReporter = Future<void> Function({required String code, required String screen, required String action, int? status});
+
+/// A plugin's own error code, readable in the app and in support look-ups ("already_active" ->
+/// "ALREADYACTI"), within the 12 characters the error code allows.
+String _plugin(String c) {
+  final t = c.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  return t.isEmpty ? 'PLUGIN' : (t.length > 12 ? t.substring(0, 12) : t);
+}
