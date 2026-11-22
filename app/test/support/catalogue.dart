@@ -38,7 +38,7 @@ final screens = <ScreenCase>[
   ScreenCase('02_permissions', () => const PermissionsScreen(), 'Camera and voice', signedIn: false),
   ScreenCase('03_first_snap', () => const FirstSnapScreen(), 'Check your first medicine', signedIn: false),
   ScreenCase('04_snap_front', () => const SnapCameraScreen(step: SnapStep.front), 'Snap the front of the pack', signedIn: false),
-  ScreenCase('05_snap_side', () => const SnapCameraScreen(step: SnapStep.side), 'Now the side with the NAFDAC number', signedIn: false),
+  ScreenCase('05_snap_side', () => const SnapCameraScreen(step: SnapStep.side), 'Now the side with the NAFDAC number', signedIn: false, setup: (s) => s.draft.front = FakeApi.tinyPng),
   ScreenCase('06_confirm', () => const ConfirmFieldsScreen(), 'Check what we read', setup: (s) => s.draft.fields = FakeApi.greenFields),
   ScreenCase('07_who_for', () => const WhoIsThisForScreen(), 'Who is this medicine for?'),
   ScreenCase('08_checking', () => const CheckingScreen(demo: true), 'Checking your medicine', setup: (s) => s.draft.fields = FakeApi.greenFields),

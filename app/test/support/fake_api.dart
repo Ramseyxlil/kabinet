@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:kabinet/api/api_client.dart';
@@ -11,6 +12,9 @@ class FakeApi implements Api {
   FakeApi({this.signedIn = true, this.consentGiven = true});
 
   static final now = DateTime(2026, 11, 21, 9, 30);
+
+  /// A real 1 x 1 PNG, for screens that show a photo thumbnail.
+  static final tinyPng = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
   static final mama = Person('p-mama', 'Mama Tobi', Health(ageBand: '18-64', sex: 'female', allergies: ['Penicillin'], conditions: []));
   static final tobi = Person('p-tobi', 'Tobi', Health(ageBand: '1-5', sex: 'male', weightKg: 16));

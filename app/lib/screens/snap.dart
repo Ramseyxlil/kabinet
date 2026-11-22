@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
+import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
@@ -13,7 +14,18 @@ import 'results.dart';
 
 enum SnapStep { front, side }
 
-/// Front-of-pack and side-of-pack camera. Falls back to the gallery (and a still frame in tests).
+/// Front and side photos of the pack, in one screen with one camera.
+///
+/// Why one screen: the old flow opened a new camera screen for the side photo with
+/// pushReplacement. Flutter builds the new screen before disposing the old one, so the second
+/// screen tried to open the camera while the first still held it. On many Android phones that
+/// open fails ("camera in use"), the error was swallowed, and the side step showed a still
+/// frame with a dead shutter button. Now a single controller lives for both steps, is released
+/// when the app goes to the background, and is opened again on resume.
+///
+/// Flow: front photo, confirm thumbnail, side photo, confirm thumbnail, read. Each step can be
+/// retaken. Skipping the side photo is an explicit button. The front photo and the step are kept
+/// on disk, so they come back if Android closes the app while the camera is open.
 class SnapCameraScreen extends StatefulWidget {
   final SnapStep step;
   const SnapCameraScreen({super.key, required this.step});
@@ -21,150 +33,301 @@ class SnapCameraScreen extends StatefulWidget {
   State<SnapCameraScreen> createState() => _SnapCameraScreenState();
 }
 
-class _SnapCameraScreenState extends State<SnapCameraScreen> {
+class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBindingObserver {
   CameraController? _cam;
+  bool _opening = false;
   bool _busy = false;
-  String? _error;
+  UserError? _error;
+  late SnapStep _step = widget.step;
+
+  /// The photo waiting for "Use this photo" or "Retake".
+  Uint8List? _review;
 
   @override
   void initState() {
     super.initState();
-    if (appOf(context, listen: false).cameraAvailable) _openCamera();
+    WidgetsBinding.instance.addObserver(this);
+    final s = appOf(context, listen: false);
+    if (_step == SnapStep.side && s.draft.front == null) _step = SnapStep.front;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _restore();
+      if (mounted && s.cameraAvailable) await _openCamera();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final c = _cam;
+    _cam = null;
+    c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!appOf(context, listen: false).cameraAvailable) return;
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      final c = _cam;
+      if (c != null) {
+        setState(() => _cam = null);
+        c.dispose();
+      }
+    } else if (state == AppLifecycleState.resumed && _cam == null && _review == null) {
+      _openCamera();
+    }
+  }
+
+  /// Brings back the front photo and step after Android closed the app, and any gallery pick
+  /// that was lost the same way.
+  Future<void> _restore() async {
+    final s = appOf(context, listen: false);
+    final saved = await s.restoreCapture();
+    if (saved != null && mounted && s.draft.front == null) {
+      s.draft.front = saved;
+      setState(() => _step = SnapStep.side);
+    }
+    try {
+      final lost = await ImagePicker().retrieveLostData();
+      final f = lost.file ?? lost.files?.firstOrNull;
+      if (f != null) {
+        final b = Uint8List.fromList(await f.readAsBytes());
+        if (mounted) setState(() => _review = b);
+      }
+    } catch (_) {
+      // Not supported on this platform, or nothing was lost.
+    }
   }
 
   Future<void> _openCamera() async {
+    if (_opening || _cam != null) return;
+    _opening = true;
     try {
       final cams = await availableCameras();
       final back = cams.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? cams.firstOrNull;
-      if (back == null) return;
-      final c = CameraController(back, ResolutionPreset.veryHigh, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
+      if (back == null) throw CameraException('cameraNotFound', 'no camera');
+      final c = CameraController(back, ResolutionPreset.high, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
       await c.initialize();
       if (!mounted) {
         await c.dispose();
         return;
       }
-      setState(() => _cam = c);
-    } catch (_) {
-      // No camera or permission denied: the gallery button still works.
-    }
-  }
-
-  @override
-  void dispose() {
-    _cam?.dispose();
-    super.dispose();
-  }
-
-  Future<void> _use(List<int> bytes) async {
-    final s = appOf(context, listen: false);
-    final b = Uint8List.fromList(bytes);
-    if (widget.step == SnapStep.front) {
-      s.draft.front = b;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SnapCameraScreen(step: SnapStep.side)));
-    } else {
-      s.draft.side = b;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ReadingScreen()));
+      setState(() {
+        _cam = c;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = appOf(context, listen: false).fail(e, UserAction.camera, screen: 'snap_${_step.name}'));
+    } finally {
+      _opening = false;
     }
   }
 
   Future<void> _take() async {
-    final override = appOf(context, listen: false).photoOverride;
-    if (_cam == null && override != null) {
-      final b = await override();
-      if (b != null) await _use(b);
+    if (_busy || _review != null) return;
+    final s = appOf(context, listen: false);
+    final c = _cam;
+    if (c == null || !c.value.isInitialized) {
+      final override = s.photoOverride;
+      if (override == null) return;
+      setState(() => _busy = true);
+      try {
+        final b = await override();
+        if (b != null && mounted) setState(() => _review = b);
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
       return;
     }
-    if (_cam == null || _busy) return;
-    setState(() => _busy = true);
+    if (c.value.isTakingPicture) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      final f = await _cam!.takePicture();
-      await _use(await f.readAsBytes());
+      final f = await c.takePicture();
+      final b = await f.readAsBytes();
+      if (mounted) setState(() => _review = b);
     } catch (e) {
-      setState(() => _error = appOf(context, listen: false).t('error'));
+      if (mounted) setState(() => _error = s.fail(e, UserAction.camera, screen: 'snap_${_step.name}'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _gallery() async {
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, imageQuality: 88);
-    if (f != null) await _use(await f.readAsBytes());
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, imageQuality: 88);
+      if (f != null) {
+        final b = Uint8List.fromList(await f.readAsBytes());
+        if (mounted) setState(() => _review = b);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = appOf(context, listen: false).fail(e, UserAction.camera, screen: 'snap_gallery'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _usePhoto() async {
+    final b = _review;
+    if (b == null || _busy) return;
+    final s = appOf(context, listen: false);
+    if (_step == SnapStep.front) {
+      s.draft.front = b;
+      await s.saveCapture(b);
+      if (!mounted) return;
+      setState(() {
+        _review = null;
+        _step = SnapStep.side;
+      });
+      if (_cam == null && s.cameraAvailable) await _openCamera();
+    } else {
+      s.draft.side = b;
+      await _toReading();
+    }
+  }
+
+  Future<void> _toReading() async {
+    final s = appOf(context, listen: false);
+    await s.clearCapture();
+    if (!mounted) return;
+    final c = _cam;
+    _cam = null;
+    await c?.dispose();
+    if (mounted) await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ReadingScreen()));
+  }
+
+  void _retake() {
+    setState(() => _review = null);
+    if (_cam == null && appOf(context, listen: false).cameraAvailable) _openCamera();
+  }
+
+  /// Back from the side step returns to the front photo's confirm, not out of the flow.
+  void _back() {
+    final s = appOf(context, listen: false);
+    if (_review != null) {
+      _retake();
+    } else if (_step == SnapStep.side && s.draft.front != null) {
+      setState(() {
+        _review = s.draft.front;
+        _step = SnapStep.front;
+      });
+    } else {
+      s.clearCapture();
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
-    final front = widget.step == SnapStep.front;
-    return Scaffold(
-      backgroundColor: K.ink,
-      appBar: AppBar(
+    final front = _step == SnapStep.front;
+    final review = _review;
+    return PopScope(
+      canPop: front && review == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
         backgroundColor: K.ink,
-        foregroundColor: Colors.white,
-        title: Text(front ? '1 / 2' : '2 / 2', style: const TextStyle(color: Colors.white, fontFamily: K.font, fontWeight: FontWeight.w700)),
-      ),
-      body: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Semantics(header: true, child: Text(s.t(front ? 'snapFront' : 'snapSide'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
-              const SizedBox(height: 4),
-              Text(s.t(front ? 'snapFrontHint' : 'snapSideHint'), style: const TextStyle(color: Color(0xFFC9D2CC), fontSize: 15)),
-            ]),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Stack(fit: StackFit.expand, children: [
-                  if (_cam?.value.isInitialized == true)
-                    FittedBox(fit: BoxFit.cover, child: SizedBox(width: _cam!.value.previewSize!.height, height: _cam!.value.previewSize!.width, child: CameraPreview(_cam!)))
-                  else
-                    Container(
-                      color: const Color(0xFF2A3530),
-                      child: Image.asset('assets/images/sample-pack.png', fit: BoxFit.cover, semanticLabel: 'Camera view'),
-                    ),
-                  IgnorePointer(child: CustomPaint(painter: _FramePainter())),
-                ]),
+        appBar: AppBar(
+          backgroundColor: K.ink,
+          foregroundColor: Colors.white,
+          leading: BackButton(onPressed: _back),
+          title: Text(front ? '1 / 2' : '2 / 2', style: const TextStyle(color: Colors.white, fontFamily: K.font, fontWeight: FontWeight.w700)),
+        ),
+        body: SafeArea(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Semantics(header: true, child: Text(s.t(review != null ? 'checkPhoto' : front ? 'snapFront' : 'snapSide'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
+                const SizedBox(height: 4),
+                Text(s.t(review != null ? 'checkPhotoHint' : front ? 'snapFrontHint' : 'snapSideHint'), style: const TextStyle(color: Color(0xFFC9D2CC), fontSize: 15)),
+              ]),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Stack(fit: StackFit.expand, children: [
+                    if (review != null)
+                      Image.memory(review, fit: BoxFit.cover, gaplessPlayback: true, semanticLabel: s.t(front ? 'frontPhoto' : 'sidePhoto'), errorBuilder: (_, _, _) => Container(color: const Color(0xFF2A3530)))
+                    else if (_cam?.value.isInitialized == true)
+                      FittedBox(fit: BoxFit.cover, child: SizedBox(width: _cam!.value.previewSize!.height, height: _cam!.value.previewSize!.width, child: CameraPreview(_cam!)))
+                    else
+                      Container(color: const Color(0xFF2A3530), child: Image.asset('assets/images/sample-pack.png', fit: BoxFit.cover, semanticLabel: 'Camera view')),
+                    if (review == null) IgnorePointer(child: CustomPaint(painter: _FramePainter())),
+                    if (!front && review == null && s.draft.front != null)
+                      Positioned(
+                        left: 12,
+                        top: 12,
+                        child: Semantics(
+                          label: s.t('frontPhoto'),
+                          child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(s.draft.front!, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 64, height: 64))),
+                        ),
+                      ),
+                  ]),
+                ),
               ),
             ),
-          ),
-          if (_error != null) Padding(padding: const EdgeInsets.all(12), child: ErrorBanner(_error!)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: _gallery,
-                  icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
-                  label: Text(s.t('fromGallery'), style: const TextStyle(color: Colors.white)),
-                ),
-              ),
-              Semantics(
-                button: true,
-                label: s.t('takePhoto'),
-                child: GestureDetector(
-                  onTap: _take,
-                  child: Container(
-                    width: 78,
-                    height: 78,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 5)),
-                    padding: const EdgeInsets.all(5),
-                    child: Container(decoration: BoxDecoration(shape: BoxShape.circle, color: _cam == null ? const Color(0xFF6B7570) : Colors.white)),
-                  ),
-                ),
-              ),
-              const Expanded(child: SizedBox()),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: front
-                ? TextButton(onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ManualEntryScreen())), child: Text(s.t('typeNrn'), style: const TextStyle(color: Color(0xFFB8E2CC))))
-                : TextButton(onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ReadingScreen())), child: Text(s.t('skipSide'), style: const TextStyle(color: Color(0xFFB8E2CC)))),
-          ),
-        ]),
+            if (_error != null) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: ErrorPanel(_error!, onRetry: _openCamera)),
+            SizedBox(
+              height: 110,
+              child: review != null
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                      child: Row(children: [
+                        Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : _retake, style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white), minimumSize: const Size(0, 56)), icon: const Icon(Icons.refresh), label: Text(s.t('retake')))),
+                        const SizedBox(width: 12),
+                        Expanded(child: FilledButton.icon(onPressed: _busy ? null : _usePhoto, style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: K.ink, minimumSize: const Size(0, 56)), icon: const Icon(Icons.check), label: Text(s.t('usePhoto')))),
+                      ]),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                      child: Row(children: [
+                        Expanded(
+                          child: TextButton.icon(
+                            onPressed: _busy ? null : _gallery,
+                            icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
+                            label: Text(s.t('fromGallery'), style: const TextStyle(color: Colors.white)),
+                          ),
+                        ),
+                        Semantics(
+                          button: true,
+                          enabled: !_busy,
+                          label: s.t('takePhoto'),
+                          child: GestureDetector(
+                            onTap: _take,
+                            child: Container(
+                              width: 78,
+                              height: 78,
+                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 5)),
+                              padding: const EdgeInsets.all(5),
+                              child: Container(decoration: BoxDecoration(shape: BoxShape.circle, color: _busy || (_cam == null && s.photoOverride == null) ? const Color(0xFF6B7570) : Colors.white)),
+                            ),
+                          ),
+                        ),
+                        const Expanded(child: SizedBox()),
+                      ]),
+                    ),
+            ),
+            SizedBox(
+              height: 52,
+              child: review != null
+                  ? const SizedBox()
+                  : Center(
+                      child: front
+                          ? TextButton(onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ManualEntryScreen())), child: Text(s.t('typeNrn'), style: const TextStyle(color: Color(0xFFB8E2CC))))
+                          : TextButton(onPressed: _busy ? null : _toReading, child: Text(s.t('skipSide'), style: const TextStyle(color: Color(0xFFB8E2CC)))),
+                    ),
+            ),
+          ]),
+        ),
       ),
     );
   }

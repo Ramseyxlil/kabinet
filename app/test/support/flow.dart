@@ -10,8 +10,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
 
+/// Pumps frames and lets real I/O finish (the snap flow keeps the front photo on disk).
 Future<void> _pumpFor(WidgetTester t, [int ms = 600]) async {
   for (var i = 0; i < ms ~/ 100; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await t.pump(const Duration(milliseconds: 100));
   }
 }
@@ -49,6 +51,8 @@ Future<FakeApi> runSnapFlow(WidgetTester tester, {String verdict = 'green'}) asy
   expect(find.text('Snap the front of the pack'), findsOneWidget);
   await tester.tap(find.bySemanticsLabel('Take photo'));
   await _pumpFor(tester);
+  expect(find.text('Is the photo clear?'), findsOneWidget);
+  await _tapText(tester, 'Use this photo');
   expect(find.text('Now the side with the NAFDAC number'), findsOneWidget);
   await _tapText(tester, 'Skip, the front shows everything');
   await _pumpFor(tester, 1000);

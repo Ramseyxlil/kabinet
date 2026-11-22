@@ -180,6 +180,7 @@ def snap_from_gallery(photo, person=None):
     wait_for(r"Snap the front of the pack")
     tap(r"^Choose from gallery$")
     pick_newest_photo()
+    tap(r"^Use this photo$", timeout=30)
     tap(r"Skip, the front shows everything", timeout=30)
     wait_for(r"Check what we read", timeout=90)
     tap(r"^Looks right$", scroll=True)

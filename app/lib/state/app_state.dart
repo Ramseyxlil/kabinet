@@ -391,7 +391,38 @@ class AppState extends ChangeNotifier {
 
   void newDraft() {
     draft = SnapDraft();
+    unawaited(clearCapture());
     track('snap_started');
+  }
+
+  // ---- photo capture kept on disk, so a closed app comes back to the side step ----
+
+  Future<File> _captureFile() async => File('${(await queueDir()).path}/capture-front.bin');
+
+  Future<void> saveCapture(Uint8List front) async {
+    try {
+      await (await _captureFile()).writeAsBytes(front, flush: true);
+      await store.writeJson('capture', {'step': 'side', 'at': clock().toUtc().toIso8601String()});
+    } catch (_) {
+      // Storage full or unavailable: the photo is still in memory for this session.
+    }
+  }
+
+  /// The front photo of a snap left half done, if it is less than a day old.
+  Future<Uint8List?> restoreCapture() async {
+    final c = await store.readJson('capture');
+    final at = DateTime.tryParse(c?['at'] as String? ?? '');
+    if (c == null || at == null || clock().toUtc().difference(at) > const Duration(days: 1)) return null;
+    final f = await _captureFile();
+    return await f.exists() ? await f.readAsBytes() : null;
+  }
+
+  Future<void> clearCapture() async {
+    await store.writeJson('capture', null);
+    try {
+      final f = await _captureFile();
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
   }
 
   /// Uploads photos and gets the fields read from them. Queues the snap if offline.
