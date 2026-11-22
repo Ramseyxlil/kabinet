@@ -17,6 +17,7 @@ Device conditions (env):
   DONT_KEEP=1                Developer option "Don't keep activities"
 Every run fails on an uncaught exception in logcat.
 """
+import calendar
 import os
 import random
 import re
@@ -244,6 +245,15 @@ def pick_newest_photo():
             n2 = find_photo(dump())
             if n2 is not None:
                 x, y = center(n2)
+        elif switched and attempt >= 3:
+            # Last resort: focus the first row with the keyboard and press Enter.
+            for key in ("61", "20", "66"):
+                adb("shell", "input", "keyevent", key)
+                time.sleep(0.8)
+            time.sleep(2)
+            if not chooser_open():
+                note("file chooser: picked with the keyboard")
+                break
     note("picked newest photo")
     time.sleep(1.5)
     # Some picker versions need a confirm tap.
@@ -410,6 +420,39 @@ def offline_mode():
 
 
 API = os.environ.get("API_BASE", "https://<web-app-host>")
+
+
+def reviewer_api():
+    """A separate API session as the reviewer, for checks and clean-up from the driver."""
+    def call(method, path, body=None, token=None):
+        headers = {"content-type": "application/json", "x-device-id": "emulator-driver-0001"}
+        if token:
+            headers["authorization"] = f"Bearer {token}"
+        req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    call("POST", "/api/auth/otp/start", {"channel": "email", "identity": "play-reviewer@example.com"})
+    token = call("POST", "/api/auth/otp/verify", {"channel": "email", "identity": "play-reviewer@example.com", "code": CODE})["accessToken"]
+    return lambda method, path, body=None: call(method, path, body, token)
+
+
+def cleanup_old_children(max_age_hours=1):
+    """Removes test children ("Tobi 1234") older than a few hours, so the shared review account
+    never reaches the 20-person limit. Children of runs still going are newer and kept."""
+    try:
+        api = reviewer_api()
+        cutoff = time.time() - max_age_hours * 3600
+        removed = 0
+        for p in api("GET", "/api/persons")["persons"]:
+            created = p.get("createdAt", "")[:19]
+            ts = calendar.timegm(time.strptime(created, "%Y-%m-%dT%H:%M:%S")) if created else 0
+            if re.match(r"^Tobi \d+$", p["displayName"]) and ts < cutoff:
+                api("DELETE", f"/api/persons/{p['id']}")
+                removed += 1
+        note(f"removed {removed} old test children")
+    except Exception as e:
+        note(f"clean-up skipped: {e}")
 
 
 def api_pack_id(person_name):
@@ -639,6 +682,7 @@ def main():
 
 def sign_in_and_add_child():
     # Sign in with the reviewer account by adding a family member.
+    cleanup_old_children()
     tap(r"^Family", timeout=30)
     tap(r"^Add a person$", scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
