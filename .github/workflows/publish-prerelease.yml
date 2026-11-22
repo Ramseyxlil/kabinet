@@ -1,0 +1,36 @@
+name: publish pre-release
+# Creates a GitHub pre-release from the "release" artifact of an earlier CI run, on GitHub's
+# servers (nothing is uploaded from a laptop).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "CI run whose release artifact to publish"
+        required: true
+      tag:
+        description: "Tag, for example v1.1.0"
+        required: true
+      sha:
+        description: "Full commit SHA the tag points at"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the release artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.run_id }}" -n release -D release
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="${TAG#v}"
+          mv release/*-universal.apk "release/kabinet-$v-universal.apk"
+          mv release/*.aab "release/kabinet-$v.aab"
+          gh release create "$TAG" --target "${{ inputs.sha }}" --prerelease --title "Kabinet $v (pre-release)" --notes-file docs/RELEASE_NOTES_1.1.0.md release/*
