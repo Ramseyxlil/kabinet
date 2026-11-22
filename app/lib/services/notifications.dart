@@ -54,7 +54,7 @@ class LocalNotifier implements Notifier {
       tz.setLocalLocation(tz.getLocation('Africa/Lagos'));
     }
     await _n.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_classic_monochrome')),
       onDidReceiveNotificationResponse: (r) {
         final p = r.payload;
         if (p == null) return;
@@ -72,6 +72,12 @@ class LocalNotifier implements Notifier {
 
   int _id(String packId, int slot) => notificationId(packId, slot);
 
+  /// Lock screen privacy: unless the user turned on full text, a reminder only says "Kabinet
+  /// reminder" (no medicine name, no person) and the detail shows once the app is open.
+  static bool fullText = false;
+  static String _title(String full) => fullText ? full : 'Kabinet reminder';
+  static String _body(String full, bool pcm) => fullText ? full : (pcm ? 'Tap to open.' : 'Tap to open.');
+
   @override
   Future<void> syncPack(Pack pack, {required String lang}) async {
     await cancelPack(pack.id);
@@ -84,8 +90,8 @@ class LocalNotifier implements Notifier {
       if (at.isBefore(now)) at = at.add(const Duration(days: 1));
       await _n.zonedSchedule(
         id: _id(pack.id, i),
-        title: pcm ? 'Time to take ${pack.name}' : 'Time for ${pack.name}',
-        body: pcm ? 'Tap to see the dose wey the leaflet talk.' : 'Tap to see the dose from the leaflet.',
+        title: _title(pcm ? 'Time to take ${pack.name}' : 'Time for ${pack.name}'),
+        body: _body(pcm ? 'Tap to see the dose wey the leaflet talk.' : 'Tap to see the dose from the leaflet.', pcm),
         scheduledDate: at,
         notificationDetails: const NotificationDetails(android: _dose),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -99,8 +105,8 @@ class LocalNotifier implements Notifier {
       if (at.isAfter(tz.TZDateTime.now(tz.local))) {
         await _n.zonedSchedule(
           id: _id(pack.id, 10),
-          title: pcm ? 'Day 3 check-in' : 'Day 3 check-in',
-          body: pcm ? 'Body don dey better? Tap to answer.' : 'Are they getting better? Tap to answer.',
+          title: _title('Day 3 check-in'),
+          body: _body(pcm ? 'Body don dey better? Tap to answer.' : 'Are they getting better? Tap to answer.', pcm),
           scheduledDate: at,
           notificationDetails: const NotificationDetails(android: _follow),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -114,8 +120,8 @@ class LocalNotifier implements Notifier {
       if (at.isAfter(tz.TZDateTime.now(tz.local))) {
         await _n.zonedSchedule(
           id: _id(pack.id, 11),
-          title: pcm ? '${pack.name} go soon expire' : '${pack.name} expires soon',
-          body: pcm ? 'E remain one month. Tap to see.' : 'One month left. Tap to see.',
+          title: _title(pcm ? '${pack.name} go soon expire' : '${pack.name} expires soon'),
+          body: _body(pcm ? 'E remain one month. Tap to see.' : 'One month left. Tap to see.', pcm),
           scheduledDate: at,
           notificationDetails: const NotificationDetails(android: _follow),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -136,8 +142,8 @@ class LocalNotifier implements Notifier {
   Future<void> snooze(Pack pack, Duration d, {required String lang}) async {
     await _n.zonedSchedule(
       id: _id(pack.id, 12),
-      title: lang == 'pcm' ? 'Time to take ${pack.name}' : 'Time for ${pack.name}',
-      body: lang == 'pcm' ? 'Na the reminder wey you shift.' : 'Your snoozed reminder.',
+      title: _title(lang == 'pcm' ? 'Time to take ${pack.name}' : 'Time for ${pack.name}'),
+      body: _body(lang == 'pcm' ? 'Na the reminder wey you shift.' : 'Your snoozed reminder.', lang == 'pcm'),
       scheduledDate: tz.TZDateTime.now(tz.local).add(d),
       notificationDetails: const NotificationDetails(android: _dose),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -148,7 +154,8 @@ class LocalNotifier implements Notifier {
   @override
   Future<void> showAlert(AlertMatch m, {required String lang}) => _n.show(
         id: m.id.hashCode & 0x7FFFFFFF,
-        title: lang == 'pcm' ? 'NAFDAC alert for ${m.packName ?? 'one pack'}' : 'NAFDAC alert for ${m.packName ?? 'a pack'}',
+        // Safety: a recall alert always says it is a NAFDAC alert; the pack name only with full text.
+        title: fullText ? (lang == 'pcm' ? 'NAFDAC alert for ${m.packName ?? 'one pack'}' : 'NAFDAC alert for ${m.packName ?? 'a pack'}') : (lang == 'pcm' ? 'NAFDAC alert for one pack' : 'NAFDAC alert for a pack'),
         body: lang == 'pcm' ? 'Stop to use am. Tap to see wetin to do.' : 'Stop using it. Tap to see what to do.',
         notificationDetails: const NotificationDetails(android: _alerts),
         payload: 'alert:${m.alert.id}',

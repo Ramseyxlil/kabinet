@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:kabinet/api/api_client.dart';
 import 'package:kabinet/api/models.dart';
 
+import 'fake_care.dart';
+
 /// A mocked backend with realistic sample data for widget, golden and flow tests.
 class FakeApi implements Api {
   final List<String> calls = [];
@@ -313,5 +315,34 @@ class FakeApi implements Api {
     if (all != null) throw all;
     final f = failures[call];
     if (f != null && f.isNotEmpty) throw f.removeAt(0);
+  }
+
+  // ---------------- v1.1.0 generic calls ----------------
+  late final FakeCare care = FakeCare(
+    now: now,
+    packsOf: (id) => samplePacks.where((p) => p.personId == id).map((p) => p.toJson()).toList(),
+    personJson: (id) => people.firstWhere((p) => p.id == id).toJson(),
+  );
+
+  @override
+  Future<Json> call(String method, String path, {Object? body, Map<String, String>? query, String? actFor}) async {
+    final key = '$method $path';
+    calls.add(key);
+    onCall?.call(key);
+    await _maybeFail(key);
+    return care.handle(method, path, ((body as Map?) ?? {}).cast<String, dynamic>(), actFor);
+  }
+
+  @override
+  Future<Json> uploadAudio(String path, Uint8List audio, {String? actFor}) async {
+    calls.add('POST $path');
+    await _maybeFail('POST $path');
+    return care.audio();
+  }
+
+  @override
+  Future<Uint8List> getBytes(String path, {Map<String, String>? query}) async {
+    calls.add('GET $path');
+    return care.bytes();
   }
 }

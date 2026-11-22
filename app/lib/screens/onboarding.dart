@@ -57,7 +57,7 @@ class WelcomeScreen extends StatelessWidget {
           const SizedBox(height: 28),
           Semantics(header: true, child: Text(s.t('welcomeTitle'), style: Theme.of(context).textTheme.headlineLarge)),
           const SizedBox(height: 12),
-          Text(s.t('welcomeBody'), style: const TextStyle(fontSize: 17, color: K.muted, height: 1.45)),
+          Text(s.t('welcomeBody'), style: TextStyle(fontSize: 17, color: K.muted, height: 1.45)),
           const SizedBox(height: 24),
           Text(s.t('chooseLanguage'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 10),
@@ -76,7 +76,7 @@ class WelcomeScreen extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: active ? K.ink : K.muted))),
                     if (!active)
-                      Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: K.line, borderRadius: BorderRadius.circular(999)), child: Text(s.t('soon'), style: const TextStyle(fontSize: 13, color: K.muted, fontWeight: FontWeight.w600)))
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: K.line, borderRadius: BorderRadius.circular(999)), child: Text(s.t('soon'), style: TextStyle(fontSize: 13, color: K.muted, fontWeight: FontWeight.w600)))
                     else
                       Icon(s.lang == code ? Icons.radio_button_checked : Icons.radio_button_off, color: s.lang == code ? K.green : K.muted),
                   ]),
@@ -147,12 +147,12 @@ class FirstSnapScreen extends StatelessWidget {
                   width: 180,
                   height: 180,
                   decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(48)),
-                  child: const Icon(Icons.medication_outlined, color: K.green, size: 96, semanticLabel: 'Medicine pack'),
+                  child: Icon(Icons.medication_outlined, color: K.green, size: 96, semanticLabel: 'Medicine pack'),
                 ),
                 const SizedBox(height: 28),
                 Semantics(header: true, child: Text(s.t('firstSnapTitle'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium)),
                 const SizedBox(height: 10),
-                Text(s.t('firstSnapBody'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, color: K.muted)),
+                Text(s.t('firstSnapBody'), textAlign: TextAlign.center, style: TextStyle(fontSize: 17, color: K.muted)),
               ]),
             ),
             PrimaryButton(s.t('snapNow'), icon: Icons.photo_camera_outlined, onPressed: () async {

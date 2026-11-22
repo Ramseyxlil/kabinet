@@ -1,4 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
+
+import '../theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
@@ -66,7 +68,10 @@ class _DoodleState extends State<Doodle> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final picture = SvgPicture.asset(widget.kind.asset, width: widget.size, height: widget.size, fit: BoxFit.contain, excludeFromSemantics: true);
+    // Dark variant: the ink outlines turn light so the characters read on a dark background;
+    // the character fills keep their colours.
+    final dark = K.palette.brightness == Brightness.dark;
+    final picture = SvgPicture.asset(widget.kind.asset, width: widget.size, height: widget.size, fit: BoxFit.contain, excludeFromSemantics: true, colorMapper: dark ? const _DarkInk() : null);
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: SizedBox(
@@ -89,4 +94,12 @@ class _DoodleState extends State<Doodle> with SingleTickerProviderStateMixin {
       ),
     );
   }
+}
+
+class _DarkInk extends ColorMapper {
+  const _DarkInk();
+  static const _ink = Color(0xFF14201B);
+  @override
+  Color substitute(String? id, String elementName, String attributeName, Color color) =>
+      color.toARGB32() == _ink.toARGB32() ? const Color(0xFFE8EDE9) : color;
 }

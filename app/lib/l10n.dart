@@ -1,3 +1,5 @@
+import 'l10n_care.dart';
+
 /// UI strings in English and Nigerian Pidgin. Yoruba, Hausa and Igbo are shown as "Soon".
 /// Medicine content (verdict reasons, explanations) comes from the API in the chosen language.
 class Strings {
@@ -163,10 +165,6 @@ class Strings {
     'expiringTitle': {'en': 'A medicine expires soon', 'pcm': 'One medicine go soon expire'},
     'expiringBody': {'en': '{medicine} expires on {date}. Plan to replace it, and do not take it after that date.', 'pcm': '{medicine} go expire for {date}. Plan to change am, and no take am after that date.'},
     'markFinished': {'en': 'Mark as finished', 'pcm': 'Mark am as finish'},
-    'inviteBody': {'en': 'Send a WhatsApp link so someone can help look after your family\'s medicines.', 'pcm': 'Send WhatsApp link make person fit help you look after your family medicine.'},
-    'seeAndAdd': {'en': 'Can see and add', 'pcm': 'Fit see and add'},
-    'seeOnly': {'en': 'Can only see', 'pcm': 'Fit only see'},
-    'sendInvite': {'en': 'Send invite on WhatsApp', 'pcm': 'Send invite for WhatsApp'},
     'weekly': {'en': 'This week', 'pcm': 'This week'},
     'language': {'en': 'Language', 'pcm': 'Language'},
     'voice': {'en': 'Voice notes', 'pcm': 'Voice notes'},
@@ -252,7 +250,6 @@ class Strings {
     'saving': {'en': 'Saving...', 'pcm': 'We dey save...'},
     'savedOffline': {'en': "Saved on this phone. We'll add it to your cabinet when you're back online.", 'pcm': 'We don keep am for this phone. We go add am to your cabinet when network come back.'},
     'retry': {'en': 'Try again', 'pcm': 'Try again'},
-    'familyCareSoon': {'en': 'Family Care is coming soon.', 'pcm': 'Family Care dey come soon.'},
     'version': {'en': 'Version', 'pcm': 'Version'},
     'maintenanceTitle': {'en': 'Kabinet is being updated', 'pcm': 'We dey update Kabinet'},
     'maintenanceBody': {'en': 'Please check back soon. Your reminders still work.', 'pcm': 'Abeg check back soon. Your reminders still dey work.'},
@@ -280,11 +277,15 @@ class Strings {
   const Strings(this.lang);
 
   String t(String key, [Map<String, String> vars = const {}]) {
-    var s = _t[key]?[lang] ?? _t[key]?['en'] ?? key;
+    final row = _t[key] ?? kCareStrings[key];
+    var s = row?[lang] ?? row?['en'] ?? key;
     vars.forEach((k, v) => s = s.replaceAll('{$k}', v));
     return s;
   }
 
-  static Iterable<String> get keys => _t.keys;
-  static bool hasBoth(String key) => _t[key]?.containsKey('en') == true && _t[key]?.containsKey('pcm') == true;
+  static Iterable<String> get keys => [..._t.keys, ...kCareStrings.keys];
+  static bool hasBoth(String key) {
+    final row = _t[key] ?? kCareStrings[key];
+    return row?.containsKey('en') == true && row?.containsKey('pcm') == true;
+  }
 }

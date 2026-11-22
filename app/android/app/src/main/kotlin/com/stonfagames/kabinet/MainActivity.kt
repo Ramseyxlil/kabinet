@@ -1,5 +1,83 @@
 package com.stonfagames.kabinet
 
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    // kabinet:// links (family invites). Kept until Dart asks, or sent at once if Dart is running.
+    private var pendingLink: String? = null
+    private var links: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        pendingLink = intent?.data?.takeIf { it.scheme == "kabinet" }?.toString()
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = intent.data?.takeIf { it.scheme == "kabinet" }?.toString() ?: return
+        val ch = links
+        if (ch != null) ch.invokeMethod("link", link) else pendingLink = link
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        links = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kabinet/links").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    result.success(pendingLink)
+                    pendingLink = null
+                } else result.notImplemented()
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kabinet/icon").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "current" -> result.success(AppIcons.current(this))
+                "set" -> {
+                    val id = call.argument<String>("id")
+                    if (id == null || id !in AppIcons.ALIASES) result.error("bad_icon", "Unknown icon", null)
+                    else {
+                        AppIcons.set(this, id)
+                        result.success(id)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+}
+
+/**
+ * The home screen icon. Exactly one launcher alias is enabled at a time: the new one is turned on
+ * before the others are turned off, both without killing the app, so there is never a moment with
+ * no launcher entry. The choice is stored by Android itself, so it survives updates.
+ */
+object AppIcons {
+    val ALIASES = mapOf("classic" to ".IconClassic", "doodle" to ".IconDoodle", "night" to ".IconNight")
+
+    private fun component(ctx: android.content.Context, alias: String) = ComponentName(ctx.packageName, ctx.packageName + alias)
+
+    fun current(ctx: android.content.Context): String {
+        val pm = ctx.packageManager
+        for ((id, alias) in ALIASES) {
+            val state = pm.getComponentEnabledSetting(component(ctx, alias))
+            val on = state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && id == "classic")
+            if (on) return id
+        }
+        return "classic"
+    }
+
+    fun set(ctx: android.content.Context, id: String) {
+        val pm = ctx.packageManager
+        val flags = PackageManager.DONT_KILL_APP
+        pm.setComponentEnabledSetting(component(ctx, ALIASES.getValue(id)), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, flags)
+        for ((other, alias) in ALIASES) {
+            if (other != id) pm.setComponentEnabledSetting(component(ctx, alias), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, flags)
+        }
+    }
+}

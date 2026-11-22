@@ -6,12 +6,16 @@ import 'package:uuid/uuid.dart';
 import 'store.dart';
 
 /// Turns a push deep link into the notification payload format the app routes on.
-/// kabinet://alert/<id> -> alert:<id>, kabinet://pack/<id> -> pack:<id>
+/// kabinet://alert/<id> -> alert:<id>, kabinet://pack/<id> -> pack:<id>, kabinet://join/<token> ->
+/// join:<token>, kabinet://family/<id>/person/<fm> -> family:<id>/person/<fm>, kabinet://digest -> digest:
 String? payloadFromDeepLink(String? link) {
   if (link == null || !link.startsWith('kabinet://')) return null;
   final rest = link.substring('kabinet://'.length);
+  if (rest.isEmpty) return null;
   final i = rest.indexOf('/');
-  if (i <= 0) return null;
+  // kabinet://digest and kabinet://sweep have no id.
+  if (i < 0) return '$rest:';
+  if (i == 0) return null;
   return '${rest.substring(0, i)}:${rest.substring(i + 1)}';
 }
 

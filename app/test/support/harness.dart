@@ -6,6 +6,7 @@ import 'package:kabinet/app.dart';
 import 'package:kabinet/services/notifications.dart';
 import 'package:kabinet/services/store.dart';
 import 'package:kabinet/state/app_state.dart';
+import 'package:kabinet/state/care.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
@@ -38,7 +39,12 @@ Future<AppState> sampleState({String lang = 'en', bool signedIn = true, bool con
   s.signedIn = signedIn;
   s.hasConsent = consent;
   s.memberIdentity = 'amina@example.com';
-  s.familyCareFlag = familyCare;
+  if (familyCare) {
+    a.care.families
+      ..clear()
+      ..add(a.care.sampleFamily());
+    s.families = [Family.fromJson(a.care.sampleFamily())];
+  }
   s.dangerSigns = {
     'en': ['Cannot drink or breastfeed, or vomits everything', 'Is confused, very sleepy or hard to wake', 'Has a fit (convulsion)', 'Is breathing fast or finding it hard to breathe'],
     'pcm': ['No fit drink anything or suck breast, or e dey vomit everything', 'E dey confused, e too dey sleep, or e hard to wake am', 'E dey jerk or shake (convulsion)', 'E dey breathe fast or e hard am to breathe'],

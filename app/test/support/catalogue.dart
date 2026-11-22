@@ -1,6 +1,13 @@
 import 'package:kabinet/screens/account.dart';
 import 'package:kabinet/screens/controls.dart';
-import 'package:kabinet/screens/family_care.dart';
+import 'package:kabinet/screens/care/appearance.dart';
+import 'package:kabinet/screens/care/billing.dart';
+import 'package:kabinet/screens/care/diary.dart';
+import 'package:kabinet/screens/care/doctor_card.dart';
+import 'package:kabinet/screens/care/family.dart';
+import 'package:kabinet/screens/care/fasting.dart';
+import 'package:kabinet/screens/care/insights.dart';
+import 'package:kabinet/screens/care/readings.dart';
 import 'package:kabinet/screens/followups.dart';
 import 'package:kabinet/screens/health.dart';
 import 'package:kabinet/screens/onboarding.dart';
@@ -9,6 +16,7 @@ import 'package:kabinet/screens/settings.dart';
 import 'package:kabinet/screens/snap.dart';
 import 'package:kabinet/screens/tabs.dart';
 import 'package:kabinet/state/app_state.dart';
+import 'package:kabinet/state/care.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
@@ -24,6 +32,10 @@ class ScreenCase {
   final String lang;
   const ScreenCase(this.name, this.build, this.expectText, {this.setup, this.signedIn = true, this.familyCare = false, this.lang = 'en'});
 }
+
+void Function(AppState) _flags(Map<String, bool> on) => (s) => s.features = {...s.features, for (final e in on.entries) e.key: (on: e.value, message: const {'en': 'Off', 'pcm': 'Off'})};
+
+void _sweep(AppState s) => s.sweep = Sweep.fromJson({'expired': <String>[], 'finished': <String>[], 'recalled': ['k-alt'], 'disposal': {'en': 'Do not flush medicines or throw them in open bins. Take expired, finished or recalled medicines back to a pharmacy.', 'pcm': 'No flush medicine.'}});
 
 void _draft(AppState s, String verdict, {String? personId}) {
   s.draft = SnapDraft()
@@ -67,12 +79,29 @@ final screens = <ScreenCase>[
   ScreenCase('31_escalate', () => const EscalateScreen(), 'Has a fit (convulsion)'),
   ScreenCase('32_nafdac_report', () => const NafdacReportScreen(packId: 'k-alt', alertId: 'a-042'), 'Copy text and open NAFDAC'),
   ScreenCase('33_expiry_reminder', () => const ExpiryReminderScreen(packId: 'k-aml'), 'A medicine expires soon'),
-  ScreenCase('34_invite_family', () => const InviteFamilyScreen(), 'Send invite on WhatsApp', familyCare: true),
-  ScreenCase('35_caregiver_weekly', () => const CaregiverWeeklyScreen(), 'This week', familyCare: true),
+  ScreenCase('34_family', () => const FamilyDetailScreen(familyId: 'f-1'), 'Family Care is free for your family.', familyCare: true),
+  ScreenCase('35_family_person', () => const FamilyPersonScreen(familyId: 'f-1', fmId: 'fm-dad'), 'Emergency card', familyCare: true),
   ScreenCase('36_settings', () => const SettingsScreen(), 'Play voice notes by themselves'),
   ScreenCase('37_consent_detail', () => const ConsentDetailScreen(), 'Withdraw consent'),
   ScreenCase('38_maintenance', () => const MaintenanceScreen(), 'Kabinet is being updated'),
   ScreenCase('39_update_required', () => const ForceUpdateScreen(), 'Please update Kabinet'),
   ScreenCase('40_account_paused', () => const SuspendedScreen(), 'Contact abdulrafiu@izusoft.tech'),
+  ScreenCase('42_emergency_card', () => const EmergencyCardScreen(familyId: 'f-1', fmId: 'fm-dad'), 'Penicillin', familyCare: true),
+  ScreenCase('43_my_sharing', () => const FamilyPersonScreen(familyId: 'f-1', fmId: 'fm-me'), 'What I share with this family', familyCare: true),
+  ScreenCase('44_join_family', () => const JoinFamilyScreen(token: 'tok-abcdefghijklmnopqrstu'), 'Okafor family'),
+  ScreenCase('45_create_family', () => const CreateFamilyScreen(), 'Family name'),
+  ScreenCase('46_their_cabinet', () => const TheirCabinetScreen(familyId: 'f-1', fmId: 'fm-dad'), 'Amlodipine 5 mg Tablets', familyCare: true),
+  ScreenCase('47_diary', () => const DiaryScreen(personId: 'p-musa'), 'Nothing written yet.'),
+  ScreenCase('48_readings', () => const ReadingsScreen(personId: 'p-musa'), 'Add blood pressure'),
+  ScreenCase('49_doctor_card', () => const DoctorCardScreen(personId: 'p-musa'), 'This is not a medical record.'),
+  ScreenCase('50_fasting', () => const FastingScreen(personId: 'p-musa'), 'See the changes', setup: _flags({'fasting_mode': true})),
+  ScreenCase('51_sweep', () => const SweepScreen(), 'Named in a NAFDAC alert', setup: _sweep),
+  ScreenCase('52_digest', () => const DigestScreen(), 'This week for Grandpa Musa'),
+  ScreenCase('53_appearance', () => const AppearanceScreen(), 'High contrast'),
+  ScreenCase('54_features', () => const FeaturesScreen(), 'Refill reminders'),
+  ScreenCase('55_paywall', () => const PaywallScreen(familyId: 'f-1'), 'Restore purchases', familyCare: true),
+  ScreenCase('56_sponsor_code', () => const SponsorCodeScreen(familyId: 'f-1'), 'Use code', familyCare: true),
+  ScreenCase('57_today_insights', () => const HomeShell(), 'Did you do a malaria test?'),
+  ScreenCase('58_clinic_qr', () => const DoctorCardScreen(personId: 'p-musa'), 'Show the clinic a QR code', setup: _flags({'clinic_qr': true})),
   ScreenCase('41_banner', () => const HomeShell(), 'Checks may be slow this evening', setup: (s) => s.banner = (level: 'warning', text: {'en': 'Checks may be slow this evening.', 'pcm': 'Check fit slow this evening.'}, link: null)),
 ];

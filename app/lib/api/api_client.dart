@@ -52,16 +52,24 @@ abstract class Api {
   Future<NotifyPrefs> notifyPrefs();
   Future<NotifyPrefs> setNotifyPrefs(NotifyPrefs p, {String? phone});
   Future<void> requestExport();
+
+  /// v1.1.0 calls (Family Care, health extras, billing) go through one generic method, so the
+  /// fixed interface above stays small. [actFor] acts for a family member (X-Act-For).
+  Future<Json> call(String method, String path, {Object? body, Map<String, String>? query, String? actFor});
+  Future<Json> uploadAudio(String path, Uint8List audio, {String? actFor});
+  Future<Uint8List> getBytes(String path, {Map<String, String>? query});
 }
 
 class HttpApi implements Api {
+  /// Sent as X-App-Version so the server can keep new features from older apps.
+  static String appVersion = '';
   final Store store;
   final http.Client _http;
   final String base;
   HttpApi(this.store, {http.Client? client, this.base = kApiBase}) : _http = client ?? http.Client();
 
   Future<Map<String, String>> _headers({bool json = true}) async {
-    final h = <String, String>{'X-Device-Id': await store.deviceId(), 'Accept': 'application/json'};
+    final h = <String, String>{'X-Device-Id': await store.deviceId(), 'Accept': 'application/json', if (appVersion.isNotEmpty) 'X-App-Version': appVersion};
     if (json) h['Content-Type'] = 'application/json';
     final t = await store.accessToken();
     if (t != null) h['Authorization'] = 'Bearer $t';
@@ -306,5 +314,40 @@ class HttpApi implements Api {
     await _post('/api/account/delete');
     await store.clearSession();
     await store.clearCache();
+  }
+
+  @override
+  Future<Json> call(String method, String path, {Object? body, Map<String, String>? query, String? actFor}) async {
+    final r = await _send((h) {
+      if (actFor != null) h['X-Act-For'] = actFor;
+      final u = _u(path, query);
+      final b = body == null ? null : jsonEncode(body);
+      return switch (method) {
+        'GET' => _http.get(u, headers: h),
+        'POST' => _http.post(u, headers: h, body: b ?? '{}'),
+        'PATCH' => _http.patch(u, headers: h, body: b ?? '{}'),
+        'PUT' => _http.put(u, headers: h, body: b ?? '{}'),
+        'DELETE' => _http.delete(u, headers: h),
+        _ => throw ArgumentError(method),
+      };
+    });
+    return r.body.isEmpty ? <String, dynamic>{} : jsonDecode(r.body) as Json;
+  }
+
+  @override
+  Future<Json> uploadAudio(String path, Uint8List audio, {String? actFor}) async {
+    final r = await _send((h) async {
+      if (actFor != null) h['X-Act-For'] = actFor;
+      final req = http.MultipartRequest('POST', _u(path))..headers.addAll(h);
+      req.files.add(http.MultipartFile.fromBytes('audio', audio, filename: 'note.wav', contentType: http.MediaType('audio', 'wav')));
+      return http.Response.fromStream(await _http.send(req));
+    }, json: false);
+    return jsonDecode(r.body) as Json;
+  }
+
+  @override
+  Future<Uint8List> getBytes(String path, {Map<String, String>? query}) async {
+    final r = await _send((h) => _http.get(_u(path, query), headers: h), json: false);
+    return r.bodyBytes;
   }
 }

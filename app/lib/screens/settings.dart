@@ -9,6 +9,7 @@ import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
+import 'care/appearance.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -47,7 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 minTileHeight: 52,
                 title: Text(name, style: TextStyle(color: active ? K.ink : K.muted, fontWeight: FontWeight.w600)),
-                trailing: active ? Icon(s.lang == code ? Icons.radio_button_checked : Icons.radio_button_off, color: K.green) : Text(s.t('soon'), style: const TextStyle(color: K.muted)),
+                trailing: active ? Icon(s.lang == code ? Icons.radio_button_checked : Icons.radio_button_off, color: K.green) : Text(s.t('soon'), style: TextStyle(color: K.muted)),
                 enabled: active,
                 onTap: active ? () => s.setLang(code) : null,
               ),
@@ -57,6 +58,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SwitchListTile(title: Text(s.t('autoplay')), value: s.autoplayVoice, onChanged: s.setAutoplay),
             SwitchListTile(title: Text(s.t('reduceMotion')), subtitle: Text(s.t('reduceMotionBody')), value: s.reduceMotion, onChanged: s.setReduceMotion),
           ]),
+          SectionTitle(s.t('appearance')),
+          group([
+            tile(Icons.palette_outlined, s.t('appearance'), subtitle: '${s.t(switch (s.themeId) { 'light' => 'themeLight', 'dark' => 'themeDark', 'contrast' => 'themeContrast', _ => 'themeSystem' })} · ${s.t('icon${s.iconId[0].toUpperCase()}${s.iconId.substring(1)}')}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppearanceScreen()))),
+            tile(Icons.tune, s.t('features'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FeaturesScreen()))),
+          ]),
           SectionTitle(s.t('notifications')),
           group([
             SwitchListTile(title: Text(s.t('localReminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications),
@@ -64,7 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SwitchListTile(title: Text(s.t('channelPush')), value: s.notifyPrefs.push, onChanged: (v) => _setChannel(context, push: v)),
               SwitchListTile(title: Text(s.t('channelSms')), subtitle: Text(s.featureOn('notify_sms') ? s.t('smsNotYet') : s.featureMessage('notify_sms')), value: s.notifyPrefs.sms, onChanged: (v) => _toggleSms(context, v)),
               SwitchListTile(title: Text(s.t('channelEmail')), value: s.notifyPrefs.email, onChanged: (v) => _setChannel(context, email: v)),
-              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(s.t('channelsNote'), style: const TextStyle(color: K.muted, fontSize: 13.5))),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(s.t('channelsNote'), style: TextStyle(color: K.muted, fontSize: 13.5))),
             ],
           ]),
           SectionTitle(s.t('consentStore')),
@@ -82,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const Disclaimer(compact: true),
           const SizedBox(height: 12),
-          Center(child: Text('${s.t('version')} ${s.appVersion}', style: const TextStyle(color: K.muted))),
+          Center(child: Text('${s.t('version')} ${s.appVersion}', style: TextStyle(color: K.muted))),
         ]),
       ),
     );
@@ -171,7 +177,7 @@ class ConsentDetailScreen extends StatelessWidget {
       appBar: AppBar(title: Text(s.t('consentStore'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          KCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final i in items) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.check, color: K.green, size: 20), const SizedBox(width: 10), Expanded(child: Text(i))]))])),
+          KCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final i in items) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.check, color: K.green, size: 20), const SizedBox(width: 10), Expanded(child: Text(i))]))])),
           const SizedBox(height: 20),
           if (s.signedIn && s.hasConsent)
             SecondaryButton(s.t('withdraw'), onPressed: () async {

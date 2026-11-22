@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
@@ -12,10 +13,12 @@
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_classic"
+        android:roundIcon="@mipmap/ic_classic_round">
         <!-- Launcher entry: hands every launch to MainActivity without starting Flutter. A
              notification tap goes into the existing task (one activity, one Flutter engine);
-             a launcher tap brings the task forward unchanged, so open pickers stay open. -->
+             a launcher tap brings the task forward unchanged, so open pickers stay open.
+             The home screen icon is one of three aliases below; exactly one is enabled. -->
         <activity
             android:name=".LaunchActivity"
             android:exported="true"
@@ -23,10 +26,48 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="kabinet" android:host="join"/>
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".IconClassic"
+            android:targetActivity=".LaunchActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_classic"
+            android:roundIcon="@mipmap/ic_classic_round">
+            <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconDoodle"
+            android:targetActivity=".LaunchActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_doodle"
+            android:roundIcon="@mipmap/ic_doodle_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconNight"
+            android:targetActivity=".LaunchActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_night"
+            android:roundIcon="@mipmap/ic_night_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- singleTop keeps activities started from Kabinet (photo picker, file chooser) when the
              app is brought back. Only LaunchActivity starts it, so it is not exported. The empty
              taskAffinity stays, to prevent task hijacking. -->
@@ -53,6 +94,19 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Home screen widget (small and medium). Taken runs in the background through home_widget;
+             the broadcast receiver is not exported, the widget's own PendingIntent reaches it. -->
+        <receiver android:name=".KabinetWidgetSmall" android:exported="true" android:label="@string/widget_small_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small" />
+        </receiver>
+        <receiver android:name=".KabinetWidgetMedium" android:exported="true" android:label="@string/widget_medium_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_medium" />
+        </receiver>
+        <receiver android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver" android:exported="false">
+            <intent-filter><action android:name="es.antonborri.home_widget.action.BACKGROUND" /></intent-filter>
+        </receiver>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -81,6 +135,9 @@
             <action android:name="android.intent.action.DIAL" />
         </intent>
         <package android:name="com.whatsapp" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'care/diary.dart';
 import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -40,9 +41,9 @@ class DoseReminderScreen extends StatelessWidget {
         child: ScrollFill(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(width: 72, height: 72, decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.alarm, color: K.green, size: 38)),
+            Container(width: 72, height: 72, decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(20)), child: Icon(Icons.alarm, color: K.green, size: 38)),
             const SizedBox(height: 18),
-            Text(s.t('doseTime'), style: const TextStyle(color: K.muted, fontSize: 16)),
+            Text(s.t('doseTime'), style: TextStyle(color: K.muted, fontSize: 16)),
             Semantics(header: true, child: Text(p.name, style: Theme.of(context).textTheme.headlineMedium)),
             const SizedBox(height: 6),
             Text([if (who != null) who.displayName, if (time != null) time!].join(' · '), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
@@ -50,11 +51,11 @@ class DoseReminderScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(color: K.card, border: Border(left: BorderSide(color: K.green, width: 4))),
+                decoration: BoxDecoration(color: K.card, border: Border(left: BorderSide(color: K.green, width: 4))),
                 child: Text('“${p.scheduleSource}”', style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 16)),
               ),
               const SizedBox(height: 6),
-              Text(s.t('leafletQuotesNote'), style: const TextStyle(color: K.muted, fontSize: 13)),
+              Text(s.t('leafletQuotesNote'), style: TextStyle(color: K.muted, fontSize: 13)),
             ],
             const Spacer(),
             PrimaryButton(s.t('taken'), icon: Icons.check, onPressed: () => act('taken')),
@@ -111,16 +112,24 @@ class _CheckinScreenState extends State<CheckinScreen> {
         child: ScrollFill(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(s.t('day3'), style: const TextStyle(color: K.muted, fontSize: 16)),
+            Text(s.t('day3'), style: TextStyle(color: K.muted, fontSize: 16)),
             Semantics(header: true, child: Text(s.t('checkinTitle', {'name': name}), style: Theme.of(context).textTheme.headlineMedium)),
             const SizedBox(height: 8),
-            Text(s.t('checkinBody', {'medicine': p.name}), style: const TextStyle(fontSize: 17, color: K.muted)),
+            Text(s.t('checkinBody', {'medicine': p.name}), style: TextStyle(fontSize: 17, color: K.muted)),
             const Spacer(),
             PrimaryButton(s.t('yes'), busy: _busy, onPressed: () => answer('yes')),
             const SizedBox(height: 10),
             SecondaryButton(s.t('no'), onPressed: _busy ? null : () => answer('no')),
             const SizedBox(height: 10),
             SecondaryButton(s.t('notSure'), onPressed: _busy ? null : () => answer('not_sure')),
+            if (s.signedIn && s.userOn('side_effect_diary') && p.personId != null) ...[
+              const SizedBox(height: 6),
+              TextButton.icon(
+                icon: const Icon(Icons.edit_note),
+                label: Text(s.t('diary')),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DiaryScreen(personId: p.personId!, packId: p.id))),
+              ),
+            ],
           ]),
         ),
       ),
@@ -151,12 +160,12 @@ class EscalateScreen extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(color: K.redSoft, borderRadius: BorderRadius.circular(K.cardRadius)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [const Icon(Icons.emergency_outlined, color: K.red), const SizedBox(width: 10), Expanded(child: Text(s.t('dangerTitle'), style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)))]),
+              Row(children: [Icon(Icons.emergency_outlined, color: K.red), const SizedBox(width: 10), Expanded(child: Text(s.t('dangerTitle'), style: TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)))]),
               const SizedBox(height: 12),
               for (final d in signs)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('•  ', style: TextStyle(color: K.red, fontSize: 18, fontWeight: FontWeight.w800)), Expanded(child: Text(d, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)))]),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('•  ', style: TextStyle(color: K.red, fontSize: 18, fontWeight: FontWeight.w800)), Expanded(child: Text(d, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)))]),
                 ),
             ]),
           ),
@@ -207,7 +216,7 @@ class _NafdacReportScreenState extends State<NafdacReportScreen> {
       appBar: AppBar(title: Text(s.t('nafdacDraftTitle'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Text(s.t('nafdacDraftBody'), style: const TextStyle(color: K.muted, fontSize: 16)),
+          Text(s.t('nafdacDraftBody'), style: TextStyle(color: K.muted, fontSize: 16)),
           const SizedBox(height: 16),
           TextField(controller: _c, maxLines: 9, decoration: const InputDecoration(alignLabelWithHint: true)),
           const SizedBox(height: 20),
@@ -246,7 +255,7 @@ class ExpiryReminderScreen extends StatelessWidget {
         child: ScrollFill(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(width: 72, height: 72, decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.event_busy_outlined, color: K.amber, size: 38)),
+            Container(width: 72, height: 72, decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(20)), child: Icon(Icons.event_busy_outlined, color: K.amber, size: 38)),
             const SizedBox(height: 18),
             Semantics(header: true, child: Text(s.t('expiringTitle'), style: Theme.of(context).textTheme.headlineMedium)),
             const SizedBox(height: 10),

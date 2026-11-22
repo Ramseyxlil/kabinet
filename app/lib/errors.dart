@@ -30,7 +30,15 @@ enum UserAction {
   deleteAccount('ACCOUNT'),
   signIn('SIGNIN'),
   voice('VOICE'),
-  document('DOC');
+  document('DOC'),
+  family('FAM'),
+  diary('DIARY'),
+  reading('READING'),
+  fasting('FAST'),
+  card('CARD'),
+  billing('BILL'),
+  appearance('LOOK'),
+  widget('WIDGET');
 
   final String code;
   const UserAction(this.code);

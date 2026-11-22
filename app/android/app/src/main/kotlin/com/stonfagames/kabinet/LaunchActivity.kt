@@ -34,7 +34,9 @@ class LaunchActivity : Activity() {
             val id = info.persistentId
             val base = info.baseActivity?.className
             val top = info.topActivity?.className
-            id != taskId && (base == main || top == main || base == launch)
+            // A task started from the home screen has the enabled icon alias at its base.
+            val fromLauncher = base == launch || AppIcons.ALIASES.values.any { base == packageName + it }
+            id != taskId && (base == main || top == main || fromLauncher)
         }
         if (existing != null) {
             target.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

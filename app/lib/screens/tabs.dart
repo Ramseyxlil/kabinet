@@ -7,7 +7,10 @@ import '../widgets/common.dart';
 import '../widgets/doodle.dart';
 import 'account.dart';
 import 'controls.dart';
-import 'family_care.dart';
+import 'care/diary.dart';
+import 'care/family.dart';
+import 'care/insights.dart';
+import 'care/voice_mic.dart';
 import 'followups.dart';
 import 'health.dart';
 import 'results.dart';
@@ -38,6 +41,7 @@ class HomeShellState extends State<HomeShell> {
     final unseen = s.myAlerts.where((m) => !m.seen).length;
     const pages = [TodayScreen(), CabinetScreen(), SizedBox(), AlertsScreen(), FamilyScreen()];
     return Scaffold(
+      floatingActionButton: s.voiceFirst && s.flag('voice_first') ? const VoiceMicButton() : null,
       body: SafeArea(
         child: Column(children: [
           const ControlBanners(),
@@ -94,7 +98,7 @@ class KabinetNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Container(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: K.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: K.line))),
           height: height * text.scale(1).clamp(1.0, 1.3),
           child: Row(children: [
             for (var i = 0; i < items.length; i++) Expanded(child: _NavButton(item: items[i], selected: i == selected && !items[i].action, onTap: () => onSelect(i), textScaler: text)),
@@ -162,7 +166,7 @@ class _Header extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
         child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (subtitle != null) Text(subtitle!, style: const TextStyle(color: K.muted, fontSize: 15)),
+            if (subtitle != null) Text(subtitle!, style: TextStyle(color: K.muted, fontSize: 15)),
             Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
           ])),
           if (action != null) action!,
@@ -200,16 +204,17 @@ class TodayScreen extends StatelessWidget {
                   color: K.redSoft,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))),
                   child: Row(children: [
-                    const Icon(Icons.warning_amber_rounded, color: K.red, size: 30),
+                    Icon(Icons.warning_amber_rounded, color: K.red, size: 30),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.lang == 'pcm' ? 'NAFDAC alert for ${m.packName}' : 'NAFDAC alert: ${m.packName}', style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text(s.t('stopUsing'), style: const TextStyle(color: K.red)),
+                      Text(s.lang == 'pcm' ? 'NAFDAC alert for ${m.packName}' : 'NAFDAC alert: ${m.packName}', style: TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(s.t('stopUsing'), style: TextStyle(color: K.red)),
                     ])),
-                    const Icon(Icons.chevron_right, color: K.red),
+                    Icon(Icons.chevron_right, color: K.red),
                   ]),
                 ),
               ),
+            const TodayInsights(),
             if (checkins.isNotEmpty) ...[
               SectionTitle(s.t('openCheckins')),
               for (final p in checkins)
@@ -219,16 +224,16 @@ class TodayScreen extends StatelessWidget {
                     color: K.amberSoft,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CheckinScreen(packId: p.id))),
                     child: Row(children: [
-                      const Icon(Icons.sentiment_satisfied_alt_outlined, color: K.amber),
+                      Icon(Icons.sentiment_satisfied_alt_outlined, color: K.amber),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(s.t('checkinTitle', {'name': s.person(p.personId)?.displayName ?? (s.lang == 'pcm' ? 'the person' : 'they')}), style: const TextStyle(fontWeight: FontWeight.w700, color: K.amber))),
+                      Expanded(child: Text(s.t('checkinTitle', {'name': s.person(p.personId)?.displayName ?? (s.lang == 'pcm' ? 'the person' : 'they')}), style: TextStyle(fontWeight: FontWeight.w700, color: K.amber))),
                     ]),
                   ),
                 ),
             ],
             SectionTitle(s.t('dosesToday')),
             if (doses.isEmpty)
-              KCard(child: Text(s.signedIn ? s.t('noDoses') : s.t('firstSnapBody'), style: const TextStyle(color: K.muted)))
+              KCard(child: Text(s.signedIn ? s.t('noDoses') : s.t('firstSnapBody'), style: TextStyle(color: K.muted)))
             else
               for (final entry in byPerson.entries) ...[
                 Padding(
@@ -272,7 +277,7 @@ class _CabinetScreenState extends State<CabinetScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(children: [
-            if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t('emptyCabinet'), style: const TextStyle(color: K.muted)))]))),
+            if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t('emptyCabinet'), style: TextStyle(color: K.muted)))]))),
             for (final p in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -285,9 +290,9 @@ class _CabinetScreenState extends State<CabinetScreen> {
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: p.status == 'active' ? K.ink : K.muted)),
                       const SizedBox(height: 2),
-                      Text([s.person(p.personId)?.displayName, if (p.expiryDate != null) '${s.t('expiry')} ${fmtMonth(p.expiryDate)}', if (p.status != 'active') p.status].whereType<String>().join(' · '), style: const TextStyle(color: K.muted, fontSize: 14)),
+                      Text([s.person(p.personId)?.displayName, if (p.expiryDate != null) '${s.t('expiry')} ${fmtMonth(p.expiryDate)}', if (p.status != 'active') p.status].whereType<String>().join(' · '), style: TextStyle(color: K.muted, fontSize: 14)),
                     ])),
-                    const Icon(Icons.chevron_right, color: K.muted),
+                    Icon(Icons.chevron_right, color: K.muted),
                   ]),
                 ),
               ),
@@ -314,7 +319,7 @@ class PackDetailScreen extends StatelessWidget {
           VerdictPill(p.verdict, p.verdict == 'green' ? s.t('looksRight') : p.verdict == 'red' ? s.t('callPharmacist') : s.lang == 'pcm' ? 'We no fit confirm' : 'Could not confirm'),
           const SizedBox(height: 12),
           for (final m in matches)
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: KCard(color: K.redSoft, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))), child: Text(m.alert.title, style: const TextStyle(color: K.red, fontWeight: FontWeight.w700)))),
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: KCard(color: K.redSoft, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))), child: Text(m.alert.title, style: TextStyle(color: K.red, fontWeight: FontWeight.w700)))),
           KCard(
             child: Column(children: [
               if (s.person(p.personId) != null) InfoRow(s.t('family'), s.person(p.personId)!.displayName),
@@ -326,6 +331,9 @@ class PackDetailScreen extends StatelessWidget {
               if (p.times.isNotEmpty) InfoRow(s.t('reminders'), p.times.join(', ')),
             ]),
           ),
+          const SizedBox(height: 10),
+          CourseLine(packId: p.id),
+          if (s.insights[p.id]?.clashes.isNotEmpty == true) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClashCard(pack: p, clashes: s.insights[p.id]!.clashes)),
           SectionTitle(s.t('whyThis')),
           for (final r in p.reasons)
             Padding(
@@ -334,7 +342,7 @@ class PackDetailScreen extends StatelessWidget {
             ),
           const SizedBox(height: 16),
           if (p.pending) ...[
-            KCard(color: K.amberSoft, child: Row(children: [const Icon(Icons.cloud_upload_outlined, color: K.amber), const SizedBox(width: 10), Expanded(child: Text(s.t('savedOffline'), style: const TextStyle(color: K.amber, fontWeight: FontWeight.w600)))])),
+            KCard(color: K.amberSoft, child: Row(children: [Icon(Icons.cloud_upload_outlined, color: K.amber), const SizedBox(width: 10), Expanded(child: Text(s.t('savedOffline'), style: TextStyle(color: K.amber, fontWeight: FontWeight.w600)))])),
             const SizedBox(height: 12),
           ],
           if (p.productId != null)
@@ -344,6 +352,10 @@ class PackDetailScreen extends StatelessWidget {
                 })),
           const SizedBox(height: 10),
           SecondaryButton(s.t('share'), icon: Icons.share_outlined, onPressed: () => shareCheck(context, packId: p.id, verdict: p.verdict, name: p.name)),
+          if (s.signedIn && s.userOn('side_effect_diary') && p.personId != null && !p.pending) ...[
+            const SizedBox(height: 10),
+            SecondaryButton(s.t('diary'), icon: Icons.edit_note, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DiaryScreen(personId: p.personId!, packId: p.id, title: p.name)))),
+          ],
           if (!p.pending) PackSettings(pack: p),
         ]),
       ),
@@ -380,7 +392,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (s.signedIn) ...[
               SectionTitle(s.t('messages')),
-              if (s.inbox.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.bottle, size: 48, motion: DoodleMotion.still), const SizedBox(width: 12), Expanded(child: Text(s.t('noMessages'), style: const TextStyle(color: K.muted)))])),
+              if (s.inbox.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.bottle, size: 48, motion: DoodleMotion.still), const SizedBox(width: 12), Expanded(child: Text(s.t('noMessages'), style: TextStyle(color: K.muted)))])),
               for (final m in s.inbox.take(10))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -389,9 +401,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                     semanticLabel: '${m.title[s.lang] ?? m.title['en']}. ${m.body[s.lang] ?? m.body['en']}',
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        if (!m.read) Container(width: 8, height: 8, margin: const EdgeInsets.only(right: 8), decoration: const BoxDecoration(color: K.green, shape: BoxShape.circle)),
+                        if (!m.read) Container(width: 8, height: 8, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: K.green, shape: BoxShape.circle)),
                         Expanded(child: Text(m.title[s.lang] ?? m.title['en'] ?? '', style: TextStyle(fontWeight: FontWeight.w800, color: m.priority == 'critical' ? K.red : K.ink))),
-                        Text(fmtDate(m.createdAt), style: const TextStyle(color: K.muted, fontSize: 13)),
+                        Text(fmtDate(m.createdAt), style: TextStyle(color: K.muted, fontSize: 13)),
                       ]),
                       const SizedBox(height: 4),
                       Text(m.body[s.lang] ?? m.body['en'] ?? ''),
@@ -408,9 +420,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   color: K.redSoft,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: m.alert.id, match: m))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(m.packName ?? '', style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 16)),
+                    Text(m.packName ?? '', style: TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 16)),
                     const SizedBox(height: 4),
-                    Text(m.alert.title, style: const TextStyle(color: K.ink)),
+                    Text(m.alert.title, style: TextStyle(color: K.ink)),
                   ]),
                 ),
               ),
@@ -422,9 +434,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertDetailScreen(alertId: a.id, info: a))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(6)), child: Text(a.alertType, style: const TextStyle(color: K.amber, fontWeight: FontWeight.w700, fontSize: 12))),
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(6)), child: Text(a.alertType, style: TextStyle(color: K.amber, fontWeight: FontWeight.w700, fontSize: 12))),
                       const SizedBox(width: 8),
-                      Text(fmtDate(a.publishedAt), style: const TextStyle(color: K.muted, fontSize: 13)),
+                      Text(fmtDate(a.publishedAt), style: TextStyle(color: K.muted, fontSize: 13)),
                     ]),
                     const SizedBox(height: 6),
                     Text(a.title, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -455,7 +467,7 @@ class AlertDetailScreen extends StatelessWidget {
           if (a != null) ...[
             Text(a.title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 6),
-            Text('NAFDAC · ${fmtDate(a.publishedAt)}', style: const TextStyle(color: K.muted)),
+            Text('NAFDAC · ${fmtDate(a.publishedAt)}', style: TextStyle(color: K.muted)),
           ],
           if (match != null) ...[
             const SizedBox(height: 16),
@@ -463,8 +475,8 @@ class AlertDetailScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: K.redSoft, borderRadius: BorderRadius.circular(K.cardRadius)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.lang == 'pcm' ? 'E match ${match!.packName} for your cabinet' : 'This matches ${match!.packName} in your cabinet', style: const TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)),
-                if (s.person(match!.personId) != null) Text(s.person(match!.personId)!.displayName, style: const TextStyle(color: K.red)),
+                Text(s.lang == 'pcm' ? 'E match ${match!.packName} for your cabinet' : 'This matches ${match!.packName} in your cabinet', style: TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)),
+                if (s.person(match!.personId) != null) Text(s.person(match!.personId)!.displayName, style: TextStyle(color: K.red)),
               ]),
             ),
             SectionTitle(s.t('stopUsing')),
@@ -481,7 +493,7 @@ class AlertDetailScreen extends StatelessWidget {
                 }
               })
             else if (pack != null && pack.status == 'stopped')
-              KCard(child: Row(children: [const Icon(Icons.check_circle, color: K.green), const SizedBox(width: 10), Expanded(child: Text(s.t('packStopped'), style: const TextStyle(fontWeight: FontWeight.w700)))])),
+              KCard(child: Row(children: [Icon(Icons.check_circle, color: K.green), const SizedBox(width: 10), Expanded(child: Text(s.t('packStopped'), style: const TextStyle(fontWeight: FontWeight.w700)))])),
             const SizedBox(height: 10),
             SecondaryButton(s.t('reportNafdac'), icon: Icons.outgoing_mail, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NafdacReportScreen(packId: match!.packId, alertId: a?.id)))),
             const SizedBox(height: 10),
@@ -519,7 +531,7 @@ class FamilyScreen extends StatelessWidget {
           if (s.persons.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: KCard(child: Row(children: [const Doodle(DoodleKind.heart, size: 56), const SizedBox(width: 12), Expanded(child: Text(s.t('noPeopleYet'), style: const TextStyle(color: K.muted)))])),
+              child: KCard(child: Row(children: [const Doodle(DoodleKind.heart, size: 56), const SizedBox(width: 12), Expanded(child: Text(s.t('noPeopleYet'), style: TextStyle(color: K.muted)))])),
             ),
           for (final p in s.persons)
             Padding(
@@ -532,16 +544,18 @@ class FamilyScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(p.displayName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                    Text('${ageLabel(p.health.ageBand, s.lang)} · ${s.packs.where((k) => k.personId == p.id && k.status == 'active').length} ${s.t('medicines').toLowerCase()}', style: const TextStyle(color: K.muted)),
+                    Text('${ageLabel(p.health.ageBand, s.lang)} · ${s.packs.where((k) => k.personId == p.id && k.status == 'active').length} ${s.t('medicines').toLowerCase()}', style: TextStyle(color: K.muted)),
                   ])),
-                  const Icon(Icons.chevron_right, color: K.muted),
+                  Icon(Icons.chevron_right, color: K.muted),
                 ]),
               ),
             ),
           SecondaryButton(s.t('addPerson'), icon: Icons.person_add_alt_1_outlined, onPressed: add),
-          if (s.familyCareFlag) ...[
+          const SizedBox(height: 4),
+          const FamilyCareSection(),
+          if (s.signedIn && s.userOn('weekly_voice_digest')) ...[
             const SizedBox(height: 10),
-            SecondaryButton(s.t('invite'), icon: Icons.group_add_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InviteFamilyScreen()))),
+            SecondaryButton(s.t('digestTitle'), icon: Icons.graphic_eq, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DigestScreen()))),
           ],
           const SizedBox(height: 10),
           SecondaryButton(s.t('settings'), icon: Icons.settings_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
@@ -632,7 +646,7 @@ class _PackSettingsState extends State<PackSettings> {
           for (final t in p.times)
             InputChip(
               label: Text(t, style: const TextStyle(fontSize: 16)),
-              avatar: const Icon(Icons.alarm, size: 18, color: K.green),
+              avatar: Icon(Icons.alarm, size: 18, color: K.green),
               onPressed: _busy ? null : () => _editTime(p, t),
               onDeleted: _busy ? null : () => _setTimes(p, p.times.where((x) => x != t).toList()),
               deleteButtonTooltipMessage: '${s.t('remove')} $t',
@@ -662,7 +676,7 @@ class _PackSettingsState extends State<PackSettings> {
         SecondaryButton(s.t('markFinished'), icon: Icons.done_all, onPressed: _busy ? null : () => _apply(() => s.setPackStatus(p, 'finished'), done: 'packFinished', retry: () => _apply(() => s.setPackStatus(p, 'finished')))),
       ] else ...[
         const SizedBox(height: 16),
-        KCard(child: Text(s.t(p.status == 'stopped' ? 'packStoppedNote' : 'packFinishedNote'), style: const TextStyle(color: K.muted))),
+        KCard(child: Text(s.t(p.status == 'stopped' ? 'packStoppedNote' : 'packFinishedNote'), style: TextStyle(color: K.muted))),
         const SizedBox(height: 10),
         SecondaryButton(s.t('backToActive'), icon: Icons.undo, onPressed: _busy ? null : () => _apply(() => s.setPackStatus(p, 'active'), done: 'remindersSaved')),
       ],
@@ -709,12 +723,12 @@ class DoseRow extends StatelessWidget {
         Expanded(
           child: Text(pack.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: taken ? K.muted : K.ink, decoration: taken ? TextDecoration.lineThrough : null)),
         ),
-        if (pack.pending) Padding(padding: const EdgeInsets.only(right: 6), child: Text(s.t('saving'), style: const TextStyle(color: K.amber, fontSize: 13))),
+        if (pack.pending) Padding(padding: const EdgeInsets.only(right: 6), child: Text(s.t('saving'), style: TextStyle(color: K.amber, fontSize: 13))),
         SizedBox(
           width: 108,
           height: 48,
           child: taken
-              ? TextButton.icon(onPressed: pack.pending ? null : toggle, icon: const Icon(Icons.check_circle, color: K.green), label: Text(s.t('takenDone'), style: const TextStyle(color: K.green, fontWeight: FontWeight.w700)))
+              ? TextButton.icon(onPressed: pack.pending ? null : toggle, icon: Icon(Icons.check_circle, color: K.green), label: Text(s.t('takenDone'), style: TextStyle(color: K.green, fontWeight: FontWeight.w700)))
               : OutlinedButton(onPressed: pack.pending ? null : toggle, style: OutlinedButton.styleFrom(padding: EdgeInsets.zero), child: Text(s.t('taken'))),
         ),
       ]),

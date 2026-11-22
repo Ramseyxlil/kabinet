@@ -106,7 +106,7 @@ class _SignInScreenState extends State<SignInScreen> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Semantics(header: true, child: Text(s.t('signInTitle'), style: Theme.of(context).textTheme.headlineMedium)),
           const SizedBox(height: 8),
-          Text(s.t('signInBody'), style: const TextStyle(color: K.muted, fontSize: 16)),
+          Text(s.t('signInBody'), style: TextStyle(color: K.muted, fontSize: 16)),
           const SizedBox(height: 24),
           TextField(
             controller: _c,
@@ -115,7 +115,7 @@ class _SignInScreenState extends State<SignInScreen> {
             decoration: InputDecoration(labelText: s.t(sms ? 'phone' : 'email'), prefixIcon: Icon(sms ? Icons.phone_outlined : Icons.mail_outline)),
             onSubmitted: (_) => _send(),
           ),
-          if (!sms) ...[const SizedBox(height: 10), Text(s.t('smsSoon'), style: const TextStyle(color: K.muted, fontSize: 14))],
+          if (!sms) ...[const SizedBox(height: 10), Text(s.t('smsSoon'), style: TextStyle(color: K.muted, fontSize: 14))],
           if (_error != null) ...[const SizedBox(height: 12), ErrorBanner(_error!)],
           const SizedBox(height: 20),
           PrimaryButton(s.t('sendCode'), busy: _busy, onPressed: _send),
@@ -165,7 +165,7 @@ class _OtpScreenState extends State<OtpScreen> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Semantics(header: true, child: Text(s.t('enterCode'), style: Theme.of(context).textTheme.headlineMedium)),
           const SizedBox(height: 8),
-          Text('${s.t('codeSentTo')} ${widget.identity}', style: const TextStyle(color: K.muted, fontSize: 16)),
+          Text('${s.t('codeSentTo')} ${widget.identity}', style: TextStyle(color: K.muted, fontSize: 16)),
           const SizedBox(height: 24),
           Semantics(
             label: s.t('enterCode'),
@@ -210,7 +210,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
       appBar: AppBar(),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Container(width: 64, height: 64, decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.shield_outlined, color: K.green, size: 34)),
+          Container(width: 64, height: 64, decoration: BoxDecoration(color: K.greenSoft, borderRadius: BorderRadius.circular(18)), child: Icon(Icons.shield_outlined, color: K.green, size: 34)),
           const SizedBox(height: 16),
           Semantics(header: true, child: Text(s.t('consentTitle'), style: Theme.of(context).textTheme.headlineMedium)),
           const SizedBox(height: 12),
@@ -221,7 +221,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
               for (final line in s.t('consentPoints').split('\n'))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.check, color: K.green, size: 20), const SizedBox(width: 10), Expanded(child: Text(line, style: const TextStyle(fontSize: 15)))]),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.check, color: K.green, size: 20), const SizedBox(width: 10), Expanded(child: Text(line, style: const TextStyle(fontSize: 15)))]),
                 ),
             ]),
           ),

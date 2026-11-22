@@ -132,7 +132,14 @@ class Health {
   bool breastfeeding;
   List<String> allergies;
   List<String> conditions;
-  Health({this.ageBand, this.sex, this.weightKg, this.pregnant = false, this.breastfeeding = false, List<String>? allergies, List<String>? conditions})
+
+  /// v1.1.0, optional: 'normal', 'deficient' or 'unknown'. Used only for amber G6PD notes.
+  String? g6pd;
+
+  /// v1.1.0, optional: AA, AS, SS, AC, SC or 'unknown'. Stored only; no rules use it yet.
+  String? genotype;
+  ({String name, String phone})? emergencyContact;
+  Health({this.ageBand, this.sex, this.weightKg, this.pregnant = false, this.breastfeeding = false, List<String>? allergies, List<String>? conditions, this.g6pd, this.genotype, this.emergencyContact})
       : allergies = allergies ?? [],
         conditions = conditions ?? [];
   factory Health.fromJson(Json j) => Health(
@@ -143,8 +150,22 @@ class Health {
         breastfeeding: j['breastfeeding'] == true,
         allergies: (j['allergies'] as List? ?? []).map((e) => e.toString()).toList(),
         conditions: (j['conditions'] as List? ?? []).map((e) => e.toString()).toList(),
+        g6pd: j['g6pd'] as String?,
+        genotype: j['genotype'] as String?,
+        emergencyContact: j['emergencyContact'] is Map ? (name: (j['emergencyContact'] as Map)['name'] as String, phone: (j['emergencyContact'] as Map)['phone'] as String) : null,
       );
-  Json toJson() => {'ageBand': ageBand, 'sex': sex, 'weightKg': weightKg, 'pregnant': pregnant, 'breastfeeding': breastfeeding, 'allergies': allergies, 'conditions': conditions};
+  Json toJson() => {
+        'ageBand': ageBand,
+        'sex': sex,
+        'weightKg': weightKg,
+        'pregnant': pregnant,
+        'breastfeeding': breastfeeding,
+        'allergies': allergies,
+        'conditions': conditions,
+        'g6pd': g6pd,
+        'genotype': genotype,
+        'emergencyContact': emergencyContact == null ? null : {'name': emergencyContact!.name, 'phone': emergencyContact!.phone},
+      };
 }
 
 class Person {

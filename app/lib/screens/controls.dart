@@ -30,7 +30,7 @@ class _CalmScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Semantics(header: true, liveRegion: true, child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
               const SizedBox(height: 10),
-              Text(body, style: const TextStyle(fontSize: 17, height: 1.45, color: K.ink)),
+              Text(body, style: TextStyle(fontSize: 17, height: 1.45, color: K.ink)),
               const Spacer(),
               if (action != null) action!,
             ]),
@@ -128,7 +128,7 @@ class ControlBanners extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
         decoration: BoxDecoration(color: K.card, border: Border.all(color: K.line), borderRadius: BorderRadius.circular(K.cardRadius)),
         child: Row(children: [
-          const Icon(Icons.system_update_outlined, color: K.green),
+          Icon(Icons.system_update_outlined, color: K.green),
           const SizedBox(width: 10),
           Expanded(child: Text(s.t('updateSuggested'))),
           TextButton(onPressed: () => openStore(context, s.playStoreUrl), child: Text(s.t('updateNow'))),

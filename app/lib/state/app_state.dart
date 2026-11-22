@@ -14,6 +14,9 @@ import '../services/background.dart';
 import '../services/notifications.dart';
 import '../services/push.dart';
 import '../services/store.dart';
+import 'care.dart';
+import '../services/voice.dart';
+import '../services/widget_sync.dart';
 
 /// A check in progress: photos, what was read, who it is for, and the result.
 class SnapDraft {
@@ -26,8 +29,10 @@ class SnapDraft {
   bool typed = false;
 }
 
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier with CareState {
+  @override
   final Api api;
+  @override
   final Store store;
   final Notifier notifier;
   final bool cameraAvailable;
@@ -46,6 +51,7 @@ class AppState extends ChangeNotifier {
       : queueDir = queueDir ?? getApplicationSupportDirectory,
         push = push ?? NoopPush();
 
+  @override
   String lang = 'en';
   bool onboarded = false;
   bool autoplayVoice = false;
@@ -53,10 +59,10 @@ class AppState extends ChangeNotifier {
   /// The app's own reduce motion switch (the phone's remove animations setting is also honoured).
   bool reduceMotion = false;
   bool notificationsOn = true;
+  @override
   bool signedIn = false;
   bool hasConsent = false;
   String? memberIdentity;
-  bool familyCareFlag = false;
   bool checksPaused = false;
   List<String> otpChannels = const ['email'];
   Map<String, List<String>> dangerSigns = const {};
@@ -71,6 +77,7 @@ class AppState extends ChangeNotifier {
   bool maintenance = false;
   String? maintenanceMessage;
   DateTime? maintenanceUntil;
+  @override
   Map<String, ({bool on, Map<String, String> message})> features = {};
   String minVersion = '0.0.0';
   String latestVersion = '0.0.0';
@@ -89,10 +96,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Checks config every 30 minutes while the app is open (also on open and resume).
+  /// Checks config every minute while the app is open (also on open and resume).
   void startConfigPolling() {
     _configTimer?.cancel();
-    _configTimer = Timer.periodic(const Duration(minutes: 30), (_) => refreshConfig());
+    // Flag changes from admin reach an open app within a minute.
+    _configTimer = Timer.periodic(const Duration(seconds: 60), (_) => refreshConfig());
   }
 
   @override
@@ -131,7 +139,6 @@ class AppState extends ChangeNotifier {
 
   void _applyConfig(Json c) {
     checksPaused = c['checksPaused'] == true;
-    familyCareFlag = (c['flags'] as Map?)?['familyCare'] == true;
     otpChannels = ((c['otpChannels'] as List?) ?? ['email']).map((e) => e.toString()).toList();
     dangerSigns = ((c['dangerSigns'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), (v as List).map((e) => e.toString()).toList()));
     nafdac = ((c['nafdac'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
@@ -219,6 +226,7 @@ class AppState extends ChangeNotifier {
     onboarded = prefs['onboarded'] == true || markers['onboarded'] == true || hadAccount;
     autoplayVoice = prefs['autoplay'] == true;
     reduceMotion = prefs['reduceMotion'] == true;
+    loadCarePrefs(prefs);
     notificationsOn = prefs['notifications'] != false;
     signedIn = await store.refreshToken() != null;
     // Had an account here but no session now: ask them to sign in again, never onboarding.
@@ -245,8 +253,19 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _savePrefs() async {
-    await store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'reduceMotion': reduceMotion});
+    await store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'reduceMotion': reduceMotion, ...carePrefs()});
     await _saveMarkers();
+  }
+
+  @override
+  Future<void> saveAllPrefs() => _savePrefs();
+
+  @override
+  Future<void> resyncReminders() async {
+    if (!notificationsOn) return;
+    for (final p in activePacks) {
+      await notifier.syncPack(p, lang: lang);
+    }
   }
 
   Future<void> _saveMarkers() => store.writeMarkers({'onboarded': onboarded, 'lang': lang, 'hadAccount': hadAccount, 'identity': memberIdentity});
@@ -330,8 +349,45 @@ class AppState extends ChangeNotifier {
     await flushQueue();
     await _flushPackQueue();
     await _flushDoseQueue();
-    if (signedIn) await refreshDoses();
+    if (signedIn) {
+      await refreshDoses();
+      await flushWidgetQueue();
+      try {
+        await loadInsights();
+      } catch (_) {}
+      if (flag('family_care')) {
+        try {
+          await loadFamilies();
+        } catch (_) {}
+      }
+    }
     notifyListeners();
+  }
+
+  /// Taken taps made on the home screen widget while offline.
+  Future<void> flushWidgetQueue() async {
+    for (final q in await takeWidgetQueue()) {
+      final p = pack(q.packId);
+      if (p == null) continue;
+      final t = '${q.slot.hour.toString().padLeft(2, '0')}:${q.slot.minute.toString().padLeft(2, '0')}';
+      await markDose(p, t, 'taken', screen: 'widget');
+    }
+  }
+
+  bool _widgetScheduled = false;
+
+  /// Every change also refreshes the home screen widget (once per burst of changes) and the
+  /// voice guide. A microtask, not a timer, so nothing is left pending when a screen closes.
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    VoiceGuide.instance.setEnabled(voiceFirst && flag('voice_first'), lang);
+    if (_widgetScheduled) return;
+    _widgetScheduled = true;
+    scheduleMicrotask(() {
+      _widgetScheduled = false;
+      unawaited(WidgetSync.update(packs: packs, personId: widgetPersonId, state: (p, t) => doseState(p, t), now: clock(), enabled: signedIn && userOn('home_widget'), lang: lang));
+    });
   }
 
   void _applyCabinet(Json j) {

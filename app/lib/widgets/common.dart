@@ -22,7 +22,7 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = busy
-        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+        ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: K.onGreen))
         : Row(mainAxisSize: MainAxisSize.min, children: [if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)], Flexible(child: Text(label, textAlign: TextAlign.center))]);
     return Semantics(
       container: true,
@@ -113,9 +113,9 @@ class Disclaimer extends StatelessWidget {
         padding: EdgeInsets.all(compact ? 12 : 14),
         decoration: BoxDecoration(color: K.card, borderRadius: BorderRadius.circular(K.cardRadius), border: Border.all(color: K.line)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.info_outline, color: K.muted, size: 20),
+          Icon(Icons.info_outline, color: K.muted, size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(s.t('disclaimer'), style: const TextStyle(color: K.muted, fontSize: 14, height: 1.4))),
+          Expanded(child: Text(s.t('disclaimer'), style: TextStyle(color: K.muted, fontSize: 14, height: 1.4))),
         ]),
       ),
     );
@@ -289,7 +289,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
           ]),
         ),
         const SizedBox(width: 12),
-        Text(_fmt(_playing || _pos > Duration.zero ? _pos : total), style: const TextStyle(color: K.muted, fontFeatures: [FontFeature.tabularFigures()])),
+        Text(_fmt(_playing || _pos > Duration.zero ? _pos : total), style: TextStyle(color: K.muted, fontFeatures: [FontFeature.tabularFigures()])),
       ]),
     );
   }
@@ -303,7 +303,7 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: K.muted))),
+          SizedBox(width: 130, child: Text(label, style: TextStyle(color: K.muted))),
           Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
         ]),
       );
@@ -311,9 +311,11 @@ class InfoRow extends StatelessWidget {
 
 class ErrorBanner extends StatelessWidget {
   final String text;
-  final Color color;
-  final Color bg;
-  const ErrorBanner(this.text, {super.key, this.color = K.amber, this.bg = K.amberSoft});
+  final Color? _color;
+  final Color? _bg;
+  Color get color => _color ?? K.amber;
+  Color get bg => _bg ?? K.amberSoft;
+  const ErrorBanner(this.text, {super.key, Color? color, Color? bg}) : _color = color, _bg = bg;
   @override
   Widget build(BuildContext context) => Semantics(
         liveRegion: true,
@@ -367,13 +369,13 @@ class ErrorPanel extends StatelessWidget {
         decoration: BoxDecoration(color: K.amberSoft, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, color: K.amber, size: 20)),
+            Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline, color: K.amber, size: 20)),
             const SizedBox(width: 10),
-            Expanded(child: Text(s.t(error.messageKey), style: const TextStyle(color: K.amber, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(s.t(error.messageKey), style: TextStyle(color: K.amber, fontWeight: FontWeight.w600))),
           ]),
           Row(children: [
             const SizedBox(width: 30),
-            Text('${s.t('errorCode')} ${error.code}', style: const TextStyle(color: K.muted, fontSize: 12)),
+            Text('${s.t('errorCode')} ${error.code}', style: TextStyle(color: K.muted, fontSize: 12)),
             const Spacer(),
             if (onRetry != null && error.retry) TextButton(onPressed: onRetry, child: Text(s.t('retry'))),
           ]),

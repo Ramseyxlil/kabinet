@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'screens/care/family.dart';
+import 'screens/care/insights.dart';
 import 'screens/controls.dart';
+import 'services/push.dart' show payloadFromDeepLink;
+import 'services/voice.dart';
 import 'screens/followups.dart';
 import 'screens/onboarding.dart';
 import 'screens/tabs.dart';
@@ -11,6 +17,7 @@ import 'theme.dart';
 final navigatorKey = GlobalKey<NavigatorState>();
 
 String? _pendingPayload;
+String? _lastPalette;
 
 /// Routes a notification tap ("dose:<id>", "snooze|dose:<id>", "checkin:<id>", "expiry:<id>", "alert:<id>").
 /// A tap that starts the app arrives before the first screen exists; it is kept and opened as
@@ -34,7 +41,18 @@ void openPayload(AppState s, String payload) {
     s.doseAction(pack, action!);
     return;
   }
+  if (kind == 'family') {
+    final parts = id.split('/');
+    final fid = parts.first;
+    final fm = parts.length >= 3 && parts[1] == 'person' ? parts[2] : null;
+    nav.push(MaterialPageRoute(builder: (_) => fm == null ? FamilyDetailScreen(familyId: fid) : FamilyPersonScreen(familyId: fid, fmId: fm)));
+    unawaited(s.loadFamilies().catchError((_) {}));
+    return;
+  }
   final Widget? screen = switch (kind) {
+    'join' => JoinFamilyScreen(token: id),
+    'digest' => const DigestScreen(),
+    'sweep' => const SweepScreen(),
     'dose' => DoseReminderScreen(packId: id),
     'checkin' => CheckinScreen(packId: id),
     'expiry' => ExpiryReminderScreen(packId: id),
@@ -43,6 +61,12 @@ void openPayload(AppState s, String payload) {
     _ => null,
   };
   if (screen != null) nav.push(MaterialPageRoute(builder: (_) => screen));
+}
+
+/// A kabinet:// link from outside the app (an invite link tapped in WhatsApp, for example).
+void openLinkPayload(AppState s, String? link) {
+  final p = payloadFromDeepLink(link);
+  if (p != null) openPayload(s, p);
 }
 
 /// Opens a tap that arrived before the app was ready. Called after every frame until it is used.
@@ -63,12 +87,34 @@ class KabinetApp extends StatelessWidget {
       child: Consumer<AppState>(
         builder: (context, s, _) {
           WidgetsBinding.instance.addPostFrameCallback((_) => openPendingPayload(s));
+          // Theme: System, Light, Dark or High contrast. A change re-renders every screen in place
+          // (no restart, routes and inputs kept), and the colour tokens follow at once.
+          final platform = MediaQuery.maybePlatformBrightnessOf(context) ?? WidgetsBinding.instance.platformDispatcher.platformBrightness;
+          final palette = s.palette(platform);
+          final changed = _lastPalette != null && _lastPalette != palette.id;
+          _lastPalette = palette.id;
+          if (changed) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final c = navigatorKey.currentContext;
+              if (c != null) rebuildAll(c);
+            });
+          }
           return MaterialApp(
           title: 'Kabinet',
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
-          theme: kabinetTheme(),
-          builder: (context, child) => TabletFrame(child: child ?? const SizedBox.shrink()),
+          theme: kabinetTheme(palette),
+          themeAnimationDuration: Duration.zero,
+          navigatorObservers: [VoiceRouteObserver()],
+          builder: (context, child) {
+            Widget body = TabletFrame(child: child ?? const SizedBox.shrink());
+            // Voice-first mode: larger text and buttons everywhere.
+            if (s.voiceFirst && s.flag('voice_first')) {
+              final mq = MediaQuery.of(context);
+              body = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear((mq.textScaler.scale(16) / 16) * 1.2)), child: body);
+            }
+            return body;
+          },
           home: s.storageError != null
               ? const StorageErrorScreen()
               : s.sessionExpired

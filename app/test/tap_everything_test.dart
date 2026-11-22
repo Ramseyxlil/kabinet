@@ -28,6 +28,11 @@ void main() {
   setUp(() {
     // The audio player starts its plugin in the background; on a phone the plugin is there.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.ryanheise.just_audio.methods'), (_) async => <String, dynamic>{});
+    // Microphone, share sheet and Play Billing: present on a phone; here they answer like a
+    // phone that said no (no mic permission, share dismissed, billing unavailable).
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(const MethodChannel('com.llfbandit.record/messages'), (c) async => c.method == 'hasPermission' ? false : null);
+    m.setMockMethodCallHandler(const MethodChannel('dev.fluttercommunity.plus/share'), (_) async => 'dev.fluttercommunity.plus/share/unavailable');
   });
   for (final c in screens) {
     testWidgets('tap everything: ${c.name}', (t) async {

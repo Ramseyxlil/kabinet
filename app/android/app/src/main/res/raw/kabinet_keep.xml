@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources used only by name from Dart or by the notification plugin; keep them through shrinking. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_classic_monochrome,@mipmap/ic_classic,@mipmap/ic_doodle,@mipmap/ic_night,@layout/widget_*,@drawable/widget_*" />

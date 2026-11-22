@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_ink">#FF14201B</color>
+    <color name="widget_muted">#FF4F5A54</color>
+    <color name="widget_green">#FF0E6B4C</color>
+    <color name="widget_on_green">#FFFFFFFF</color>
+    <string name="widget_small_label">Kabinet: next dose</string>
+    <string name="widget_medium_label">Kabinet: today</string>
+</resources>

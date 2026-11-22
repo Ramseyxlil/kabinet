@@ -7,6 +7,10 @@ import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'care/diary.dart';
+import 'care/doctor_card.dart';
+import 'care/fasting.dart';
+import 'care/readings.dart';
 import 'tabs.dart';
 
 const kConditions = ['Diabetes', 'High blood pressure', 'Asthma', 'Sickle cell', 'Epilepsy', 'Kidney disease', 'Liver disease', 'Heart disease', 'HIV', 'Ulcer'];
@@ -88,7 +92,20 @@ class _HealthDetailsScreenState extends State<HealthDetailsScreen> {
     super.initState();
     final p = appOf(context, listen: false).person(widget.personId);
     final h = p?.health ?? Health();
-    _h = Health(ageBand: h.ageBand, sex: h.sex, weightKg: h.weightKg, pregnant: h.pregnant, breastfeeding: h.breastfeeding, allergies: [...h.allergies], conditions: [...h.conditions]);
+    _h = Health(ageBand: h.ageBand, sex: h.sex, weightKg: h.weightKg, pregnant: h.pregnant, breastfeeding: h.breastfeeding, allergies: [...h.allergies], conditions: [...h.conditions], g6pd: h.g6pd, genotype: h.genotype, emergencyContact: h.emergencyContact);
+    _ecName.text = h.emergencyContact?.name ?? '';
+    _ecPhone.text = h.emergencyContact?.phone ?? '';
+  }
+
+  final _ecName = TextEditingController();
+  final _ecPhone = TextEditingController();
+
+  @override
+  void dispose() {
+    _allergy.dispose();
+    _ecName.dispose();
+    _ecPhone.dispose();
+    super.dispose();
   }
 
   void _addAllergy(String a) {
@@ -125,21 +142,41 @@ class _HealthDetailsScreenState extends State<HealthDetailsScreen> {
             SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(s.t('pregnant')), value: _h.pregnant, onChanged: (v) => setState(() => _h.pregnant = v)),
             SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(s.t('breastfeeding')), value: _h.breastfeeding, onChanged: (v) => setState(() => _h.breastfeeding = v)),
           ],
+          // G6PD and genotype: optional, explained, encrypted with the rest of the health details.
+          SectionTitle(s.t('g6pd')),
+          Text(s.t('g6pdHelp'), style: TextStyle(color: K.muted)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final v in ['normal', 'deficient', 'unknown'])
+              ChoiceChip(label: Text(s.t('g6pd_$v')), selected: _h.g6pd == v, onSelected: (on) => setState(() => _h.g6pd = on ? v : null)),
+          ]),
+          if (_h.g6pd == 'unknown') Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('g6pdUnknownNudge'), style: TextStyle(color: K.muted))),
+          SectionTitle(s.t('genotype')),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final v in ['AA', 'AS', 'SS', 'AC', 'SC', 'unknown'])
+              ChoiceChip(label: Text(v == 'unknown' ? s.t('genotype_unknown') : v), selected: _h.genotype == v, onSelected: (on) => setState(() => _h.genotype = on ? v : null)),
+          ]),
+          SectionTitle(s.t('emergencyContact')),
+          TextField(controller: _ecName, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: s.t('emergencyContactName'))),
+          const SizedBox(height: 10),
+          TextField(controller: _ecPhone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s.t('emergencyContactPhone'))),
           const SizedBox(height: 12),
           KCard(
             onTap: s.featureOn('documents')
                 ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SnapDocumentScreen(personId: widget.personId)))
                 : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.featureMessage('documents')))),
             child: Row(children: [
-              const Icon(Icons.document_scanner_outlined, color: K.green),
+              Icon(Icons.document_scanner_outlined, color: K.green),
               const SizedBox(width: 12),
-              Expanded(child: Text(s.t('snapPrescription'), style: const TextStyle(fontWeight: FontWeight.w700, color: K.green))),
-              const Icon(Icons.chevron_right, color: K.muted),
+              Expanded(child: Text(s.t('snapPrescription'), style: TextStyle(fontWeight: FontWeight.w700, color: K.green))),
+              Icon(Icons.chevron_right, color: K.muted),
             ]),
           ),
           const SizedBox(height: 22),
           PrimaryButton(s.t('save'), busy: _busy, onPressed: () async {
             setState(() => _busy = true);
+            final n = _ecName.text.trim(), ph = _ecPhone.text.trim();
+            _h.emergencyContact = n.isNotEmpty && ph.length >= 5 ? (name: n, phone: ph) : null;
             try {
               final updated = await s.updatePerson(widget.personId, health: _h);
               if (context.mounted) Navigator.of(context).pop(updated);
@@ -186,13 +223,13 @@ class _SnapDocumentScreenState extends State<SnapDocumentScreen> {
       appBar: AppBar(title: Text(s.t('snapPrescription'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Text(s.t('snapPrescriptionBody'), style: const TextStyle(fontSize: 16, color: K.muted)),
+          Text(s.t('snapPrescriptionBody'), style: TextStyle(fontSize: 16, color: K.muted)),
           const SizedBox(height: 16),
           Container(
             height: 220,
             decoration: BoxDecoration(color: K.card, borderRadius: BorderRadius.circular(K.cardRadius), border: Border.all(color: K.line, width: 2)),
             child: _pages.isEmpty
-                ? const Center(child: Icon(Icons.description_outlined, size: 72, color: K.line, semanticLabel: 'No pages yet'))
+                ? Center(child: Icon(Icons.description_outlined, size: 72, color: K.line, semanticLabel: 'No pages yet'))
                 : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(10), children: [for (final p in _pages) Padding(padding: const EdgeInsets.only(right: 10), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(p, height: 200, semanticLabel: 'Document page')))]),
           ),
           const SizedBox(height: 16),
@@ -253,14 +290,14 @@ class _ReviewExtractedScreenState extends State<ReviewExtractedScreen> {
       appBar: AppBar(title: Text(s.t('reviewItems'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Text(s.t('snapPrescriptionBody'), style: const TextStyle(color: K.muted)),
+          Text(s.t('snapPrescriptionBody'), style: TextStyle(color: K.muted)),
           if (widget.items.conditions.isNotEmpty) ...[SectionTitle(s.t('conditions')), for (final c in widget.items.conditions) tick(c, _c)],
           if (widget.items.allergies.isNotEmpty) ...[SectionTitle(s.t('allergies')), for (final a in widget.items.allergies) tick(a, _a)],
           if (widget.items.medicines.isNotEmpty) ...[
             SectionTitle(s.t('medicines')),
             for (final m in widget.items.medicines) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $m')),
             const SizedBox(height: 6),
-            Text(s.lang == 'pcm' ? 'To add medicine to your cabinet, snap the pack.' : 'To add a medicine to your cabinet, snap its pack.', style: const TextStyle(color: K.muted, fontSize: 14)),
+            Text(s.lang == 'pcm' ? 'To add medicine to your cabinet, snap the pack.' : 'To add a medicine to your cabinet, snap its pack.', style: TextStyle(color: K.muted, fontSize: 14)),
           ],
           Align(alignment: Alignment.centerLeft, child: ReportThisButton(kind: 'document', refId: widget.items.documentId, text: [...widget.items.conditions, ...widget.items.allergies, ...widget.items.medicines].join('\n'))),
           const SizedBox(height: 16),
@@ -301,7 +338,7 @@ class PersonProfileScreen extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.displayName, style: Theme.of(context).textTheme.headlineMedium),
-              Text([ageLabel(h.ageBand, s.lang), if (h.sex != null) s.t(h.sex!), if (h.weightKg != null) '${h.weightKg!.toStringAsFixed(0)} kg'].join(' · '), style: const TextStyle(color: K.muted)),
+              Text([ageLabel(h.ageBand, s.lang), if (h.sex != null) s.t(h.sex!), if (h.weightKg != null) '${h.weightKg!.toStringAsFixed(0)} kg'].join(' · '), style: TextStyle(color: K.muted)),
             ])),
           ]),
           const SizedBox(height: 16),
@@ -314,18 +351,36 @@ class PersonProfileScreen extends StatelessWidget {
             ]),
           ),
           SectionTitle(s.t('medicines')),
-          if (packs.isEmpty) Text(s.t('emptyCabinet'), style: const TextStyle(color: K.muted)),
+          if (packs.isEmpty) Text(s.t('emptyCabinet'), style: TextStyle(color: K.muted)),
           for (final k in packs)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: KCard(
                 padding: const EdgeInsets.all(14),
                 onTap: k.pending ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackDetailScreen(packId: k.id))),
-                child: Row(children: [VerdictDot(k.verdict), const SizedBox(width: 12), Expanded(child: Text(k.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))), Text(k.pending ? s.t('saving') : k.status == 'active' ? (k.times.isEmpty ? '' : k.times.join(', ')) : k.status, style: const TextStyle(color: K.muted))]),
+                child: Row(children: [VerdictDot(k.verdict), const SizedBox(width: 12), Expanded(child: Text(k.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))), Text(k.pending ? s.t('saving') : k.status == 'active' ? (k.times.isEmpty ? '' : k.times.join(', ')) : k.status, style: TextStyle(color: K.muted))]),
               ),
             ),
+          if (s.signedIn) ...[
+            const SizedBox(height: 6),
+            for (final (key, icon, on, screen) in <(String, IconData, bool, Widget Function())>[
+              ('diary', Icons.edit_note, s.userOn('side_effect_diary'), () => DiaryScreen(personId: p.id)),
+              ('readings', Icons.monitor_heart_outlined, s.userOn('bp_sugar_log'), () => ReadingsScreen(personId: p.id)),
+              ('doctorCard', Icons.assignment_ind_outlined, s.flag('doctor_card'), () => DoctorCardScreen(personId: p.id)),
+              ('fasting', Icons.nights_stay_outlined, s.userOn('fasting_mode'), () => FastingScreen(personId: p.id)),
+            ])
+              if (on)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: KCard(
+                    semanticLabel: s.t(key),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen())),
+                    child: Row(children: [Icon(icon, color: K.green), const SizedBox(width: 12), Expanded(child: Text(s.t(key), style: const TextStyle(fontWeight: FontWeight.w700))), Icon(Icons.chevron_right, color: K.muted)]),
+                  ),
+                ),
+          ],
           SectionTitle(s.t('history')),
-          for (final k in packs) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${fmtDate(k.addedAt)}: ${s.lang == 'pcm' ? 'Add' : 'Added'} ${k.name}', style: const TextStyle(color: K.muted))),
+          for (final k in packs) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${fmtDate(k.addedAt)}: ${s.lang == 'pcm' ? 'Add' : 'Added'} ${k.name}', style: TextStyle(color: K.muted))),
           const SizedBox(height: 16),
           SecondaryButton(s.t('editPerson'), icon: Icons.edit_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddPersonScreen(editing: p, onSaved: (_) => Navigator.of(context).pop())))),
           const SizedBox(height: 10),

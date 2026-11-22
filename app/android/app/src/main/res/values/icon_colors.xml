@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_classic_background">#1F8A5B</color>
+    <color name="ic_doodle_background">#FFF4DC</color>
+    <color name="ic_night_background">#12203A</color>
+</resources>

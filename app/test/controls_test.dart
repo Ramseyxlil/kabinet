@@ -126,6 +126,8 @@ void main() {
     final s = await sampleState(api: api);
     await pumpScreen(tester, s, const SettingsScreen());
     await tester.pump();
+    // Appearance sits above the notification switches since 1.1.0.
+    await tester.scrollUntilVisible(find.text('Push notifications'), 200);
     expect(find.text('Push notifications'), findsOneWidget);
     expect(find.text('SMS'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Email'), 200);

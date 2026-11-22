@@ -396,7 +396,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: _error == null
-              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(color: K.green), const SizedBox(height: 20), Text(s.t('readingPack'), style: const TextStyle(fontSize: 17))]))
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: K.green), const SizedBox(height: 20), Text(s.t('readingPack'), style: const TextStyle(fontSize: 17))]))
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   const Center(child: Doodle(DoodleKind.bottleThinking, size: 96, motion: DoodleMotion.sway)),
                   const SizedBox(height: 16),
@@ -487,7 +487,7 @@ class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
           decoration: InputDecoration(
             labelText: label,
             helperText: low ? s.t('lowConfidence') : null,
-            helperStyle: const TextStyle(color: K.amber, fontWeight: FontWeight.w600),
+            helperStyle: TextStyle(color: K.amber, fontWeight: FontWeight.w600),
             suffixIcon: const Icon(Icons.edit_outlined, size: 20, semanticLabel: 'Edit'),
             enabledBorder: low ? OutlineInputBorder(borderRadius: BorderRadius.circular(K.buttonRadius), borderSide: const BorderSide(color: Color(0xFFE0A84B), width: 1.5)) : null,
           ),
@@ -499,7 +499,7 @@ class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
       appBar: AppBar(title: Text(s.t('confirmTitle'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
-          Text(widget.typed ? s.t('typeNrn') : s.t('confirmBody'), style: const TextStyle(color: K.muted, fontSize: 16)),
+          Text(widget.typed ? s.t('typeNrn') : s.t('confirmBody'), style: TextStyle(color: K.muted, fontSize: 16)),
           const SizedBox(height: 16),
           field('nrn', s.t('nrn'), 'nrn'),
           field('name', s.t('name'), 'name'),
@@ -534,7 +534,7 @@ class WhoIsThisForScreen extends StatelessWidget {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Semantics(header: true, child: Text(s.t('whoFor'), style: Theme.of(context).textTheme.headlineMedium)),
           const SizedBox(height: 8),
-          Text(s.t('whoForBody'), style: const TextStyle(color: K.muted, fontSize: 16)),
+          Text(s.t('whoForBody'), style: TextStyle(color: K.muted, fontSize: 16)),
           const SizedBox(height: 20),
           for (final p in s.persons)
             Padding(
@@ -547,9 +547,9 @@ class WhoIsThisForScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(p.displayName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                    Text(ageLabel(p.health.ageBand, s.lang), style: const TextStyle(color: K.muted)),
+                    Text(ageLabel(p.health.ageBand, s.lang), style: TextStyle(color: K.muted)),
                   ])),
-                  const Icon(Icons.chevron_right, color: K.muted),
+                  Icon(Icons.chevron_right, color: K.muted),
                 ]),
               ),
             ),
@@ -559,9 +559,9 @@ class WhoIsThisForScreen extends StatelessWidget {
               if (added != null && context.mounted) _choose(context, added);
             },
             child: Row(children: [
-              Container(width: 46, height: 46, decoration: const BoxDecoration(color: K.greenSoft, shape: BoxShape.circle), child: const Icon(Icons.person_add_alt_1_outlined, color: K.green)),
+              Container(width: 46, height: 46, decoration: BoxDecoration(color: K.greenSoft, shape: BoxShape.circle), child: Icon(Icons.person_add_alt_1_outlined, color: K.green)),
               const SizedBox(width: 14),
-              Expanded(child: Text(s.t('addSomeone'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: K.green))),
+              Expanded(child: Text(s.t('addSomeone'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: K.green))),
             ]),
           ),
           const SizedBox(height: 20),
@@ -631,7 +631,7 @@ class _CheckingScreenState extends State<CheckingScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Semantics(header: true, liveRegion: true, child: Text(s.t('checking'), style: Theme.of(context).textTheme.headlineMedium)),
                   const SizedBox(height: 6),
-                  Text(s.draft.fields.name ?? s.draft.fields.nrn ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.muted, fontSize: 17)),
+                  Text(s.draft.fields.name ?? s.draft.fields.nrn ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: K.muted, fontSize: 17)),
                 ]),
               ),
               const Doodle(DoodleKind.phoneSearch, size: 76),
@@ -647,10 +647,10 @@ class _CheckingScreenState extends State<CheckingScreen> {
                       width: 28,
                       height: 28,
                       child: i < _step
-                          ? const Icon(Icons.check_circle, color: K.green, size: 28, semanticLabel: 'Done')
+                          ? Icon(Icons.check_circle, color: K.green, size: 28, semanticLabel: 'Done')
                           : i == _step
-                              ? const Padding(padding: EdgeInsets.all(3), child: CircularProgressIndicator(strokeWidth: 3, color: K.green))
-                              : const Icon(Icons.radio_button_unchecked, color: K.line, size: 28),
+                              ? Padding(padding: EdgeInsets.all(3), child: CircularProgressIndicator(strokeWidth: 3, color: K.green))
+                              : Icon(Icons.radio_button_unchecked, color: K.line, size: 28),
                     ),
                     const SizedBox(width: 14),
                     Expanded(child: Text(steps[i], style: TextStyle(fontSize: 16, fontWeight: i <= _step ? FontWeight.w700 : FontWeight.w500, color: i <= _step ? K.ink : K.muted))),
