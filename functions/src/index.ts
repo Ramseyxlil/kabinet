@@ -163,7 +163,7 @@ app.http("agent-trigger", {
       try {
         return { jsonBody: await play().listSubscriptions() };
       } catch (e) {
-        return { jsonBody: { status: 0, products: [], error: (e as Error).message.slice(0, 300) } };
+        return { jsonBody: { status: 0, products: [], error: (e as Error).message.slice(0, 1200) } };
       }
     }
     return { status: 400, jsonBody: { error: "unknown agent" } };

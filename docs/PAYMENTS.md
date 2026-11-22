@@ -25,13 +25,21 @@ Fallback, only if federation cannot be set up: a service account key stored as t
 
 Done in project `<google-project>` (number <google-project-number>): the four APIs, the service accounts `kabinet-play-billing` and `kabinet-rtdn-push`, the workload identity pool `azure` with provider `kabinet-azure` (limited to the Function App and Web App identities `<function-app-identity-object-id>` and `<web-app-identity-object-id>`), the topic `play-billing` and the authenticated push subscription `play-billing-to-azure`. In Play Console `kabinet-play-billing` has app access to Kabinet. The five settings are on both App Services and in `infra/main.bicep`.
 
+Provider `kabinet-azure` settings that work (checked from the Function App on 22 November 2026):
+
+- Issuer: `https://login.microsoftonline.com/<tenant-id>/v2.0`
+- Allowed audience: `fb60f99c-7a34-4190-8149-302f77469936`
+- The Azure token is still requested for `api://AzureADTokenExchange/.default`; its `aud` claim comes back as the id above and its `sub` is the identity's object id.
+
+With these, the Function App exchanges its token at Google STS, impersonates `kabinet-play-billing` and calls the Play Developer API (read-only `monetization.subscriptions.list` for `com.stonfagames.kabinet` answered with success).
+
 ## Manual steps for Ramsey
 
 ### Google Cloud (project <google-project>)
 
 1. Enable APIs: **Google Play Android Developer API**, **Cloud Pub/Sub API**, **IAM Service Account Credentials API**, **Security Token Service API**.
 2. Create a service account `<play-billing-sa>@<google-project>.iam.gserviceaccount.com` (no keys).
-3. Workload identity federation: IAM > Workload Identity Federation > create pool `azure` and an **OIDC provider** `kabinet-azure` with issuer `https://sts.windows.net/<your Entra tenant id>/` and allowed audience `api://AzureADTokenExchange`. Attribute mapping: `google.subject = assertion.sub`. Add a condition so only the Kabinet managed identity can use it: `assertion.sub == "<object id of the Web App and Function App identity>"` (one provider condition per identity, or `in [...]`).
+3. Workload identity federation: IAM > Workload Identity Federation > create pool `azure` and an **OIDC provider** `kabinet-azure` with issuer `https://login.microsoftonline.com/<your Entra tenant id>/v2.0` and allowed audience `fb60f99c-7a34-4190-8149-302f77469936` (the `aud` of the managed identity token that Azure issues for `api://AzureADTokenExchange`; Azure sends v2.0 tokens, so the `https://sts.windows.net/...` issuer does not match). Attribute mapping: `google.subject = assertion.sub`. Add a condition so only the Kabinet managed identity can use it: `assertion.sub == "<object id of the Web App and Function App identity>"` (one provider condition per identity, or `in [...]`).
 4. On the service account, grant **Workload Identity User** (`roles/iam.workloadIdentityUser`) to `principal://iam.googleapis.com/projects/<project number>/locations/global/workloadIdentityPools/azure/subject/<identity object id>` for each identity.
 5. Pub/Sub: create topic `play-billing`. Grant **Pub/Sub Publisher** on the topic to `google-play-developer-notifications@system.gserviceaccount.com`.
 6. Create a second service account `<rtdn-push-sa>@<google-project>.iam.gserviceaccount.com` for signing pushes. Create a **push subscription** on `play-billing` to `https://<function-app-host>/api/play-rtdn`, with **Enable authentication** using `kabinet-rtdn-push@...` and audience `https://<function-app-host>/api/play-rtdn`. Set the Function settings `RTDN_PUSH_SA` and `RTDN_AUDIENCE` to those two values.

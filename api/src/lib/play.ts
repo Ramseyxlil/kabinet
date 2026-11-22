@@ -49,15 +49,22 @@ async function federatedToken(): Promise<string> {
       subject_token: azure.token,
     }),
   });
-  if (!sts.ok) throw new Error(`google sts HTTP ${sts.status}`);
-  const fed = ((await sts.json()) as { access_token: string }).access_token;
+  if (!sts.ok) {
+    // The Azure token's issuer, audience and subject (no secret) and Google's reason, for setup checks.
+    const claims = JSON.parse(Buffer.from(azure.token.split(".")[1] ?? "", "base64url").toString("utf8") || "{}") as Record<string, unknown>;
+    throw new Error(`google sts HTTP ${sts.status}: ${(await sts.text()).slice(0, 300)} | azure token iss=${claims.iss} aud=${claims.aud} sub=${claims.sub}`);
+  }
+  const stsText = await sts.text();
+  if (!stsText) throw new Error(`google sts HTTP ${sts.status}: empty body`);
+  const fed = (JSON.parse(stsText) as { access_token: string }).access_token;
   const imp = await fetch(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(sa)}:generateAccessToken`, {
     method: "POST",
     headers: { Authorization: `Bearer ${fed}`, "Content-Type": "application/json" },
     body: JSON.stringify({ scope: [SCOPE], lifetime: "3600s" }),
   });
-  if (!imp.ok) throw new Error(`google impersonation HTTP ${imp.status}`);
-  return ((await imp.json()) as { accessToken: string }).accessToken;
+  const impText = await imp.text();
+  if (!imp.ok || !impText) throw new Error(`google impersonation HTTP ${imp.status}: ${impText.slice(0, 300) || "empty body"}`);
+  return (JSON.parse(impText) as { accessToken: string }).accessToken;
 }
 
 async function keyVaultToken(): Promise<string> {
@@ -98,7 +105,8 @@ class GooglePlay implements PlayClient {
     const r = await fetch(`${BASE}/subscriptions`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
     const text = await r.text();
     if (!r.ok) return { status: r.status, products: [], error: text.slice(0, 300) };
-    const j = JSON.parse(text) as { subscriptions?: Array<{ productId: string }> };
+    // An app with no subscription products can answer with an empty body.
+    const j = (text ? JSON.parse(text) : {}) as { subscriptions?: Array<{ productId: string }> };
     return { status: r.status, products: (j.subscriptions ?? []).map((x) => x.productId) };
   }
   async getSubscription(token: string) {
