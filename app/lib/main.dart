@@ -40,7 +40,11 @@ Future<void> main() async {
     } catch (_) {
       // No push on this phone right now: in-app alerts and the 3-hourly check still run.
     }
-    await registerBackgroundWork().catchError((_) {});
+    try {
+      await registerBackgroundWork();
+    } catch (_) {
+      // The 3-hourly check is a backup; alerts are also checked on open and resume.
+    }
   }());
   // Android may close the app while the camera is open on the side photo. On the next start,
   // go straight back to the side photo with the front photo kept.

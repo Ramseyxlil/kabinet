@@ -66,8 +66,9 @@ def center(n):
 
 
 def labels(n):
-    # Flutter puts a text field's label in the hint attribute; the class lets us find fields by type.
-    return [(n.get("text") or ""), (n.get("content-desc") or ""), (n.get("hint") or ""), (n.get("class") or "")]
+    # Flutter puts a text field's label in the hint attribute; the class lets us find fields by type;
+    # the resource id finds system picker items that have no text.
+    return [(n.get("text") or ""), (n.get("content-desc") or ""), (n.get("hint") or ""), (n.get("class") or ""), (n.get("resource-id") or "")]
 
 
 def find(pattern, root=None):
@@ -158,12 +159,33 @@ def tap(pattern, timeout=40, scroll=False):
     time.sleep(1.2)
 
 
+def hide_keyboard():
+    out = adb("shell", "dumpsys", "input_method").decode(errors="ignore")
+    if "mInputShown=true" in out:
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(0.8)
+
+
+def close_verdict():
+    """Closes the verdict with its close button, or the back key where the button has no label."""
+    try:
+        tap(r"^Done$", timeout=10)
+    except TimeoutError:
+        adb("shell", "input", "keyevent", "4")
+        note("closed the verdict with back")
+        time.sleep(1.2)
+
+
 def type_text(s):
     adb("shell", "input", "text", s.replace(" ", "%s"))
     time.sleep(0.5)
 
 
 def push_photo(file):
+    # Only one photo in the gallery at a time, so "the newest" is always the one just pushed
+    # (adb push keeps the fixture's old file date, so newest-first order is not reliable).
+    adb("shell", "rm", "-f", "/sdcard/Pictures/*")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
     dest = f"/sdcard/Pictures/{int(time.time())}-{file}"
     adb("push", os.path.join(FIX, file), dest, check=True)
     adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
@@ -182,7 +204,7 @@ def pick_newest_photo():
             continue
         # Android 13+ photo picker labels items "Photo taken on ..."; the older file chooser shows
         # the file name, which push_photo starts with a timestamp.
-        n = find(r"^Photo taken|^Image taken|^\d{9,}-", root)
+        n = find(r"^Photo taken|^Image taken|^\d{9,}-|id/icon_thumb$|id/icon_mime_lg$", root)
         if n is None:
             tab = find(r"^Photos$", root)
             if tab is not None:
@@ -252,6 +274,14 @@ def push_test():
 
 
 def verdict_of(node):
+    root = dump()
+    for v in ("RED", "AMBER", "GREEN"):
+        if find(rf"^{v}\b", root) is not None:
+            return v.lower()
+    return verdict_of_node(node)
+
+
+def verdict_of_node(node):
     text = " ".join(labels(node)).upper()
     return "green" if "GREEN" in text or "REGISTERED AND IN DATE" in text else "red" if "RED" in text or "DO NOT TAKE" in text else "amber"
 
@@ -296,7 +326,7 @@ def onboarding():
     wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
     tap(r"^Continue$", scroll=True)
-    tap(r"^Not now$")
+    tap(r"^Not now$", scroll=True)
     wait_for(r"Check your first medicine")
 
 
@@ -380,7 +410,7 @@ def full_mode():
     wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
     tap(r"^Continue$", scroll=True)
-    tap(r"^Not now$")
+    tap(r"^Not now$", scroll=True)
     wait_for(r"Check your first medicine")
 
     v = snap_from_gallery("green-front.png")
@@ -391,12 +421,12 @@ def full_mode():
     screenshot("02-how-to-take")
     adb("shell", "input", "keyevent", "4")
     time.sleep(1)
-    tap(r"^Done$")  # close the verdict (X button tooltip)
+    close_verdict()
 
     v = snap_from_gallery("amber-front.png")
     results["amber"] = verdict_of(v)
     screenshot("03-verdict-amber")
-    tap(r"^Done$")
+    close_verdict()
 
     # Sign in with the reviewer account by adding a family member.
     tap(r"^Family", timeout=30)
@@ -421,7 +451,8 @@ def full_mode():
         adb("shell", "input", "tap", str(x), str(y))
     type_text("Tobi")
     adb("shell", "input", "keyevent", "111")
-    tap(r"^1 to 5 years$")
+    hide_keyboard()
+    tap(r"^1 to 5 years$", scroll=True)
     tap(r"^Continue$", scroll=True)
     wait_for(r"Conditions", timeout=60)
     tap(r"^Save$", scroll=True)

@@ -617,7 +617,13 @@ class AppState extends ChangeNotifier {
 
   void _report(UserError u, String screen, UserAction action, {int? status}) {
     if (!u.unexpected) return;
-    unawaited(api.clientError(code: u.code, screen: screen, action: action.code, status: status, appVersion: appVersion).catchError((_) {}));
+    unawaited(() async {
+      try {
+        await api.clientError(code: u.code, screen: screen, action: action.code, status: status, appVersion: appVersion);
+      } catch (_) {
+        // Offline: the error log is best effort and never becomes an error itself.
+      }
+    }());
   }
 
   Future<void> _queueSnap() async {
