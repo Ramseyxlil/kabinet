@@ -156,6 +156,14 @@ def wait_for(pattern, timeout=60, scroll=False):
     raise TimeoutError(f"not found: {pattern}")
 
 
+def tap_snap(*_args, **_kw):
+    """The Snap tab is always on screen; the "Snap a medicine" button can be below the fold."""
+    if find(r"^Snap$", dump()) is not None:
+        tap(r"^Snap$")
+    else:
+        tap(r"^Snap a medicine$", scroll=True)
+
+
 def tap(pattern, timeout=40, scroll=False):
     n = wait_for(pattern, timeout, scroll)
     x, y = center(n)
@@ -271,7 +279,7 @@ def pick_newest_photo():
 
 def snap_from_gallery(photo, person=None):
     push_photo(photo)
-    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    tap_snap()
     wait_for(r"Snap the front of the pack")
     tap(r"^Choose from gallery$")
     pick_newest_photo()
@@ -386,7 +394,7 @@ def camera_mode():
     """Both photos with the emulator's camera, confirming each. With DONT_KEEP the app is sent home
     on the side step and reopened: the front photo and the side step must come back."""
     onboarding()
-    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    tap_snap()
     wait_for(r"Snap the front of the pack")
     time.sleep(3)
     tap(r"^Take photo$")
@@ -419,7 +427,7 @@ def offline_mode():
     adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
     note("airplane mode on")
     time.sleep(3)
-    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    tap_snap()
     wait_for(r"Snap the front of the pack")
     tap(r"^Choose from gallery$")
     pick_newest_photo()
@@ -543,7 +551,7 @@ def resume_checks(pack_id):
     back through the launcher icon; a notification tap opens one activity and Back returns to
     the step with the photo kept."""
     tap(r"^Today", timeout=30)
-    tap(r"^Snap a medicine$|^Snap$", scroll=True)
+    tap_snap()
     wait_for(r"Snap the front of the pack")
     # Step 1: Home, then the launcher icon.
     adb("shell", "input", "keyevent", "3")
@@ -668,6 +676,11 @@ def launch_mode():
     return results
 
 
+# Exit codes: 3 = the app itself failed (crash, wrong verdict, a failed app check). Never retried.
+# 1 = anything else (the script, adb, a slow emulator), which run_e2e.sh retries once.
+APP_FAILURE = 3
+
+
 def main():
     setup_device()
     if MODE == "camera":
@@ -687,11 +700,13 @@ def main():
         f.write("\n".join(log) + "\n" + str(results) + "\n")
     if bad:
         print("\n".join(bad[:40]))
-        sys.exit(1)
+        sys.exit(APP_FAILURE)
     if MODE == "full":
         verdicts = {k: results.get(k) for k in ("green", "amber", "red")}
         push_needed = os.environ.get("NOTIF") != "deny" and os.environ.get("PUSH") != "skip"
-        if verdicts != {"green": "green", "amber": "amber", "red": "red"} or (push_needed and results.get("push_seconds") is None):
+        if verdicts != {"green": "green", "amber": "amber", "red": "red"}:
+            sys.exit(APP_FAILURE)
+        if push_needed and results.get("push_seconds") is None:
             sys.exit(1)
 
 
@@ -823,7 +838,13 @@ def full_mode():
 
 if __name__ == "__main__":
     try:
-        main()
+        try:
+            main()
+        except AssertionError as e:
+            # Assertions check the app (one activity per tap, launcher entries, pickers kept).
+            note(f"app check failed: {e}")
+            screenshot("fail-app-check")
+            sys.exit(APP_FAILURE)
     finally:
         with open(os.path.join(OUT, "log.txt"), "w") as f:
             f.write("\n".join(log))
