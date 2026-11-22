@@ -383,7 +383,15 @@ def check_logcat():
 def onboarding():
     adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
     note("launched release app")
-    wait_for(r"Check every medicine before your family takes it", timeout=90)
+    try:
+        wait_for(r"Check every medicine before your family takes it", timeout=60)
+    except TimeoutError:
+        # 1.0.3 (the update test's old version) could start blank on API 30, a bug fixed since.
+        # Start it once more the way the launcher does.
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        note("relaunched from the launcher")
+        wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
     tap(r"^Continue$", scroll=True)
     tap(r"^Not now$", scroll=True)

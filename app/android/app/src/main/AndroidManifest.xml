@@ -25,6 +25,17 @@
             android:taskAffinity=""
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <!-- Android 13+ only delivers an explicit intent to an exported component when it
+                 matches one of its filters: a plain start (widget, shortcuts) and a notification
+                 tap must match here too. MAIN without LAUNCHER adds no home screen icon. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="SELECT_NOTIFICATION"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
