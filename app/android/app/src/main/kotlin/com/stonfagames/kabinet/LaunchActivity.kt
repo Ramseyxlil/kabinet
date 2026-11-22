@@ -27,18 +27,24 @@ class LaunchActivity : Activity() {
             component = ComponentName(this@LaunchActivity, MainActivity::class.java)
             flags = 0
         }
-        val main = MainActivity::class.java.name
-        val launch = LaunchActivity::class.java.name
-        val existing = getSystemService(ActivityManager::class.java)?.appTasks?.firstOrNull { t ->
+        // Kabinet keeps one task. Any other live task of this app is that task, whatever started
+        // it (launcher icon, an icon alias, a notification, a widget or adb): bring it forward
+        // instead of starting a second MainActivity.
+        val tasks = getSystemService(ActivityManager::class.java)?.appTasks.orEmpty()
+        val existing = tasks.firstOrNull { t ->
             val info = runCatching { t.taskInfo }.getOrNull() ?: return@firstOrNull false
-            val id = info.persistentId
-            val base = info.baseActivity?.className
-            val top = info.topActivity?.className
-            // A task started from the home screen has the enabled icon alias at its base.
-            val fromLauncher = base == launch || AppIcons.ALIASES.values.any { base == packageName + it }
-            id != taskId && (base == main || top == main || fromLauncher)
+            @Suppress("DEPRECATION")
+            val id = if (android.os.Build.VERSION.SDK_INT >= 29) info.taskId else info.persistentId
+            id != taskId && info.numActivities > 0
         }
-        if (existing != null) {
+        android.util.Log.i("KabinetLaunch", "tasks=${tasks.size} existing=${existing != null} action=${intent.action}")
+        val fromLauncher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.data == null
+        if (existing != null && fromLauncher) {
+            // Home screen icon: bring the task back exactly as it was (an open picker stays open).
+            existing.moveToFront()
+            finishAndRemoveTask()
+        } else if (existing != null) {
+            // Notification, widget or link: hand it to the one MainActivity (onNewIntent).
             target.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             existing.moveToFront()
             existing.startActivity(this, target, null)

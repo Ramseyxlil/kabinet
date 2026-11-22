@@ -61,6 +61,15 @@ export async function checkOtp(channel: Channel, rawIdentity: string, code: stri
   if (!identity) throw new HttpError(400, "invalid_identity");
   const d = db();
   const idHash = await identityHash(channel, identity);
+  // The review and test account signs in with its fixed code from Key Vault. Many emulator jobs
+  // sign in at once, so it must not depend on one pending challenge that another job consumes.
+  if (purpose === "signin" && (await isReviewer(channel, identity))) {
+    const fixed = await getSecret("reviewer-otp-code").catch(() => "");
+    if (fixed && safeEqual(code, fixed)) {
+      await d.auditLog.create({ data: { actor: "reviewer", action: "reviewer_login", target: channel } });
+      return { identity, idHash };
+    }
+  }
   const ch = await d.otpChallenge.findFirst({ where: { identityHash: idHash, purpose, consumedAt: null }, orderBy: { createdAt: "desc" } });
   if (!ch || ch.expiresAt.getTime() < Date.now()) throw new HttpError(400, "code_expired", "That code has expired. Ask for a new one.");
   if (ch.attempts >= fixedLimits.otpMaxAttempts) throw new HttpError(429, "too_many_tries", "Too many tries. Ask for a new code.");
