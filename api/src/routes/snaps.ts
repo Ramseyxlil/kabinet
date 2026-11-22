@@ -39,8 +39,10 @@ async function featureOn(f: "snaps"): Promise<void> {
 async function enforceCap(a: ReturnType<typeof actor>): Promise<void> {
   let since = new Date(`${watDayKey()}T00:00:00+01:00`);
   if (a.memberId) {
-    const m = await db().member.findUnique({ where: { id: a.memberId }, select: { snapCapResetAt: true } });
+    const m = await db().member.findUnique({ where: { id: a.memberId }, select: { snapCapResetAt: true, isReviewer: true } });
     if (m?.snapCapResetAt && m.snapCapResetAt > since) since = m.snapCapResetAt;
+    // The Play review and test account runs the full device matrix many times a day.
+    if (m?.isReviewer) return;
   }
   const where = a.householdId ? { householdId: a.householdId, createdAt: { gte: since } } : { deviceId: a.deviceId!, householdId: null, createdAt: { gte: since } };
   const n = await db().snap.count({ where });

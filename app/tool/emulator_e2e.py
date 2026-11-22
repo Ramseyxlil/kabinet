@@ -198,25 +198,23 @@ def push_photo(file):
 
 
 def pick_newest_photo():
-    """System photo picker: tap the first (newest) photo in the grid."""
-    # Only grid items ("Photo taken on ..."), never the "Photos" or "Albums" tabs.
+    """System photo picker: tap the first (newest) photo. The file chooser on some Android
+    versions does not pick from its grid with a tap; then switch to list view and tap the row."""
+    def chooser_open():
+        return any("documentsui" in (e.get("package") or "") for e in dump().iter("node"))
+
+    def find_photo(root):
+        # Android 13+ photo picker labels items "Photo taken on ..."; the file chooser shows the
+        # file name, which push_photo starts with a timestamp.
+        return find(r"^Photo taken|^Image taken|^\d{9,}-", root) or find(r"id/icon_thumb$|id/icon_mime_lg$", root)
+
     end = time.time() + 40
     n = None
     while time.time() < end and n is None:
         root = dump()
         if handle_system_dialogs(root):
             continue
-        # The Android 11 file chooser does not pick from its grid with a tap; its list rows do.
-        grid = find(r"^List view$", root)
-        if grid is not None and any("documentsui" in (e.get("package") or "") for e in root.iter("node")):
-            gx, gy = center(grid)
-            adb("shell", "input", "tap", str(gx), str(gy))
-            note("file chooser: switched to list view")
-            time.sleep(2)
-            root = dump()
-        # Android 13+ photo picker labels items "Photo taken on ..."; the older file chooser shows
-        # the file name, which push_photo starts with a timestamp.
-        n = find(r"^Photo taken|^Image taken|^\d{9,}-", root) or find(r"id/icon_thumb$|id/icon_mime_lg$", root)
+        n = find_photo(root)
         if n is None:
             in_photo_picker = any("photopicker" in (x.get("package") or "") or "providers.media" in (x.get("package") or "") for x in root.iter("node"))
             tab = find(r"^Photos$", root) if in_photo_picker else None
@@ -228,13 +226,24 @@ def pick_newest_photo():
         screenshot("fail-photo-picker")
         raise TimeoutError("no photo in the picker")
     x, y = center(n)
-    for attempt in range(4):
+    switched = False
+    for attempt in range(5):
         adb("shell", "input", "tap", str(x), str(y))
         time.sleep(2.5)
-        still = dump()
-        if not any("documentsui" in (e.get("package") or "") for e in still.iter("node")):
+        if not chooser_open():
             break
-        note(f"file chooser still open, tapping the photo again ({attempt + 1})")
+        note(f"file chooser still open after tap {attempt + 1}")
+        root = dump()
+        lv = find(r"^List view$", root)
+        if not switched and lv is not None:
+            gx, gy = center(lv)
+            adb("shell", "input", "tap", str(gx), str(gy))
+            note("file chooser: switched to list view")
+            switched = True
+            time.sleep(2)
+            n2 = find_photo(dump())
+            if n2 is not None:
+                x, y = center(n2)
     note("picked newest photo")
     time.sleep(1.5)
     # Some picker versions need a confirm tap.
@@ -546,6 +555,9 @@ def launch_mode():
         adb("install", old, check=True)
         note("installed the previous release")
         adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
+        # 1.0.3 has no LaunchActivity; start it as the home screen launcher does.
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(4)
         onboarding()
         sign_in_and_add_child()
         adb("install", "-r", new, check=True)

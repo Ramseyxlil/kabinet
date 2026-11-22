@@ -24,6 +24,24 @@ export type Message = {
   channels?: Channel[];
 };
 
+/**
+ * Push text can show on a lock screen, so it never names a medicine or a person. The inbox in the
+ * app keeps the full text. Types not listed here already use generic text.
+ */
+export function lockScreenText(type: string, lang: "en" | "pcm"): { title: string; body: string } | null {
+  const pcm = lang === "pcm";
+  switch (type) {
+    case "alert_match":
+      return { title: "NAFDAC alert", body: pcm ? "One pack for your cabinet dey NAFDAC alert. Open Kabinet make you see which one." : "A pack in your cabinet is named in a NAFDAC alert. Open Kabinet to see which one." };
+    case "alert_match_family":
+      return { title: "NAFDAC alert", body: pcm ? "One pack for your family cabinet dey NAFDAC alert. Open Kabinet make you see." : "A pack in your family's cabinet is named in a NAFDAC alert. Open Kabinet to see." };
+    case "alert_retracted":
+      return { title: "Kabinet update", body: pcm ? "One alert no concern your pack again. Open Kabinet make you see." : "An alert no longer applies to one of your packs. Open Kabinet to see." };
+    default:
+      return null;
+  }
+}
+
 export interface PushSender {
   enabled(): Promise<boolean>;
   send(installationIds: string[], m: { title: string; body: string; deepLink?: string; priority: Priority }): Promise<{ id: string }>;
@@ -100,7 +118,8 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
       const devices = await d.pushDevice.findMany({ where: { memberId: mem.id, disabledAt: null } });
       if (devices.length && (await pushSender.enabled())) {
         try {
-          const r = await pushSender.send(devices.map((x) => x.installationId), { title, body, deepLink: m.deepLink, priority: m.priority });
+          const lock = lockScreenText(m.type, lang);
+          const r = await pushSender.send(devices.map((x) => x.installationId), { title: lock?.title ?? title, body: lock?.body ?? body, deepLink: m.deepLink, priority: m.priority });
           await log("push", "sent", r.id);
           outsideDelivered = true;
         } catch (e) {
@@ -162,7 +181,8 @@ export async function sendDeferredPush(d: Db, sendId: string): Promise<boolean> 
     return false;
   }
   try {
-    const r = await pushSender.send(devices.map((x) => x.installationId), { title: lang === "pcm" ? n.titlePcm : n.titleEn, body: lang === "pcm" ? n.bodyPcm : n.bodyEn, deepLink: n.deepLink ?? undefined, priority: "normal" });
+    const lock = lockScreenText(n.type, lang);
+    const r = await pushSender.send(devices.map((x) => x.installationId), { title: lock?.title ?? (lang === "pcm" ? n.titlePcm : n.titleEn), body: lock?.body ?? (lang === "pcm" ? n.bodyPcm : n.bodyEn), deepLink: n.deepLink ?? undefined, priority: "normal" });
     await d.notificationSend.update({ where: { id: sendId }, data: { status: "sent", providerId: r.id } });
     return true;
   } catch (e) {
