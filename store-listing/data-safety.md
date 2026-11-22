@@ -1,6 +1,6 @@
 # Data safety form answers
 
-Play Console > Policy > App content > Data safety. These answers match the code in this repo as of version 1.0.0.
+Play Console > Policy > App content > Data safety. These answers match the code in this repo as of version 1.1.0. The rows marked **New in 1.1.0** are the changes to make in Play Console before releasing 1.1.0.
 
 ## Overview questions
 
@@ -12,7 +12,7 @@ Play Console > Policy > App content > Data safety. These answers match the code 
 
 ## Data shared with third parties
 
-**None.** All processing is by Microsoft Azure acting as our service provider, which Play does not count as sharing. Sharing a check card on WhatsApp is started by the user, so it is not sharing either.
+**None.** (1.1.0: a family member sees only what another adult chose to share in the app; Play counts user-initiated sharing inside the app as not sharing.) All processing is by Microsoft Azure acting as our service provider, which Play does not count as sharing. Sharing a check card on WhatsApp is started by the user, so it is not sharing either.
 
 ## Data collected
 
@@ -26,11 +26,16 @@ For every type below: **Collected: Yes. Shared: No. Processed ephemerally: No. E
 | Photos and videos | Photos | Optional (the user can type the NAFDAC number instead) | App functionality | Pack photos, and optional prescription or hospital note photos. Deleted after 90 days |
 | App activity | App interactions | Optional | Analytics, App functionality | Events such as dose taken, check-in answered, card shared, app opened. Sent only to our own API |
 | App activity | Other user-generated content | Optional | App functionality | Medicines saved to the cabinet, reminder times, "Report this" feedback, NAFDAC report drafts |
+| Health and fitness | Health info (**New in 1.1.0**, extends the row above) | Optional | App functionality | Also: G6PD status, genotype, diary notes, blood pressure and sugar readings, doses marked taken. Encrypted |
+| Audio | Voice or sound recordings (**New in 1.1.0**) | Optional | App functionality | Spoken diary notes and voice commands. Sent to Azure Speech to turn into text, then discarded: tick **Processed ephemerally: Yes** |
+| Financial info | Purchase history (**New in 1.1.0**) | Optional | App functionality, Account management | Family Care subscription state and end date from Google Play. No card details |
+| Personal info | Name (**New in 1.1.0**, extends the row above) | Optional | App functionality | Names people use inside a family, and an emergency contact name |
+| Personal info | Phone number (**New in 1.1.0**) | Optional | App functionality | Only an emergency contact's phone number, if the user adds one, for the one-tap call on the emergency card |
 | Device or other IDs | Device or other IDs | Required | App functionality, Fraud prevention, security and compliance | A random ID created by the app (not the Android ID or advertising ID). Used for checks without an account and for daily limits |
 
 ## Data types NOT collected
 
-Location (approximate or precise), phone number (SMS sign-in is not live in 1.0.0), financial info, messages, contacts, calendar, audio recordings, music, files and docs, web browsing, installed apps, crash logs, diagnostics from the device, advertising ID.
+Location (approximate or precise), messages, contacts, calendar, music, files and docs, web browsing, installed apps, crash logs, diagnostics from the device, advertising ID. (Phone number, purchase history and voice recordings are collected from 1.1.0, as listed above.)
 
 Note: if SMS sign-in is turned on later (`OTP_SMS_ENABLED`), add **Personal info > Phone number** with the same answers as Email address.
 

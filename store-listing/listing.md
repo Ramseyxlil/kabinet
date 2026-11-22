@@ -28,6 +28,12 @@ Kabinet explains the medicine in plain English or Nigerian Pidgin, as text and a
 YOUR FAMILY'S CABINET
 Add the people you care for, with their age group and allergies. Save packs to your cabinet. Get dose reminders, a day-3 check-in for malaria and antibiotic courses, and a reminder before a pack expires. If NAFDAC later issues an alert that matches a pack in your cabinet, Kabinet tells you.
 
+FAMILY CARE
+Look after the people you care for, even in another house. Start a family, invite by link, and add children or older relatives who have no phone. Each adult chooses what to share. Caregivers can see shared cabinets, mark doses, and get a missed dose alert if a dose is not marked. One-tap emergency card with allergies, conditions and current medicines.
+
+MORE WAYS KABINET HELPS
+Refill reminders before a pack runs out. Cabinet clash watch when a new pack is added. A "How are you feeling?" diary by text or voice. A blood pressure and sugar log. A doctor visit card you can save as a PDF. An antibiotic course countdown. A monthly cabinet check with safe disposal guidance. A weekly voice summary. Voice-first mode with bigger buttons. A home screen widget with a Taken button. Light, dark and high contrast themes, and three app icons.
+
 SHARE WITH FAMILY
 Share a check on WhatsApp. The share card shows the product, the result and the expiry date. It never shows anyone's name or health details.
 
@@ -38,7 +44,7 @@ LANGUAGES
 English and Nigerian Pidgin. Yoruba, Hausa and Igbo are coming soon.
 
 IMPORTANT
-Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor. If someone is very ill, go to a clinic or hospital at once.
+Kabinet is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't replace your pharmacist or doctor. If someone is very ill, go to a clinic or hospital at once.
 
 Kabinet uses public information from NAFDAC's Greenbook and NAFDAC's public alerts. Kabinet is not made by or connected to NAFDAC.
 

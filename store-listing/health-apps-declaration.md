@@ -6,12 +6,14 @@ Play Console > Policy > App content > Health apps.
 
 - **Medication and treatment management**: checking medicine packs, medicine information from the leaflet, dose reminders, expiry reminders.
 - **Health and safety alerts**: showing public NAFDAC recalls and alerts, and matching them to packs the user saved.
+- **New in 1.1.0, also tick: Health and symptom tracking / personal health records**: the "How are you feeling?" diary, blood pressure and sugar log, and the doctor visit card made from the user's own records.
+- **New in 1.1.0, also tick: Caregiving**: Family Care lets caregivers follow medicines for people who share with them.
 
 Do not tick: clinical decision support, diagnosis, disease management, health research, physical activity, nutrition, sleep, mental health, reproductive health tracking, medical device features, or anything that connects to a medical device.
 
 ## Is your app a medical device?
 
-**No.** Kabinet is informational. It does not diagnose, treat, cure or prevent any disease, and it does not calculate doses. It has no regulatory clearance as a medical device in any country, and it does not claim any.
+**No.** Kabinet is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Kabinet is informational. It does not diagnose, treat, cure or prevent any disease, and it does not calculate doses. It has no regulatory clearance as a medical device in any country, and it does not claim any.
 
 ## What the app does and does not do (for the reviewer notes field)
 

@@ -8,7 +8,7 @@ export const SITE = {
   builder: "Stonfa Labs",
   developer: "Stonfa Games",
   contact: "abdulrafiu@izusoft.tech",
-  effectiveDate: "21 November 2026",
+  effectiveDate: "1 December 2026",
   disclaimer: "Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.",
 };
 
@@ -25,7 +25,13 @@ export const privacy = () => `
 <ul>
 <li><strong>Your sign-in identifier.</strong> Your email address (or, when SMS sign-in is available, your phone number). We store it encrypted, plus a keyed hash so we can find your account.</li>
 <li><strong>Household and person profiles.</strong> The names you give the people you care for (for example "Mama" or "Tobi").</li>
-<li><strong>Health details.</strong> For each person, if you choose to add them: age group, sex, weight, whether they are pregnant or breastfeeding, allergies and conditions. These are sensitive personal data. We only store them after you give explicit consent in the app.</li>
+<li><strong>Health details.</strong> For each person, if you choose to add them: age group, sex, weight, whether they are pregnant or breastfeeding, allergies and conditions, G6PD status, genotype and an emergency contact. These are sensitive personal data. We only store them after you give explicit consent in the app.</li>
+<li><strong>Diary notes.</strong> If you use "How are you feeling?", the note you type or speak, the date and which medicine it is about. Spoken notes are turned into text and the recording is not kept.</li>
+<li><strong>Blood pressure and sugar readings.</strong> If you log them: the numbers, the date and time.</li>
+<li><strong>Doses taken.</strong> When you mark a dose taken, missed or snoozed, and who marked it.</li>
+<li><strong>Family Care.</strong> If you join or start a family: the family name, the names people use in it, each person's role, what each adult chose to share, and missed dose alert settings.</li>
+<li><strong>Subscriptions.</strong> If you pay for Family Care through Google Play: the purchase token Google gives us (stored encrypted), the plan, its state and its end date. Google handles the payment; we never see your card or your Google account.</li>
+<li><strong>Feedback.</strong> Messages you send us from Settings, and the error code shown on screen if there was one.</li>
 <li><strong>Photos.</strong> Photos of medicine packs you snap. If you choose to snap a prescription, hospital note or lab result, that photo too.</li>
 <li><strong>Medicines and reminders.</strong> The packs you save to your cabinet, what we read from them, their verdicts, and the reminder times you set.</li>
 <li><strong>Usage events.</strong> Simple events such as "dose taken", "check-in answered", "shared a card" and "app opened". These go only to our own server. We use no third-party analytics or advertising tools.</li>
@@ -39,6 +45,9 @@ export const privacy = () => `
 <li>To explain how to take a medicine, using its leaflet, as text and a voice note.</li>
 <li>To schedule reminders and check-ins, and to tell you if NAFDAC issues an alert for a pack in your cabinet.</li>
 <li>To keep the service safe and working: preventing abuse, fixing errors, and counting how the app is used.</li>
+<li>For Family Care: to show the people you look after what each of them chose to share with that family, and to send missed dose alerts that the person agreed to.</li>
+<li>To find refills, clashes, red flag words and readings past a threshold, using fixed reviewed rules, never AI.</li>
+<li>To make a doctor visit card you can share as a PDF or, if you choose, as a read-only clinic link that ends after 24 hours.</li>
 </ul>
 <p>We do not sell your data. We do not use it for advertising. We do not use your photos or health details to train AI models.</p>
 
@@ -58,14 +67,25 @@ export const privacy = () => `
 <li>Database, photo storage, encryption keys, voice notes and the app server: Azure region <strong>South Africa North</strong> (Johannesburg).</li>
 <li>Azure OpenAI: the service is set up in South Africa North with a "Global" deployment. Microsoft may process a request in another Azure region to answer it. Microsoft does not use this data to train its models.</li>
 <li>Emails (sign-in codes, alerts and account messages): Azure Communication Services, with data location <strong>Africa</strong>. They come from kabinet@izusoft.tech; replies go to ${SITE.contact}.</li>
+<li>Google Play processes Family Care payments. We receive only the subscription state from Google's Play Developer API and real-time notifications, through Google Cloud Pub/Sub. Push notifications are delivered by Firebase Cloud Messaging. Push and lock screen text never names a medicine or a person.</li>
 </ul>
 <p>Some of these locations are outside Nigeria. We rely on Microsoft's contractual safeguards for these transfers, as the NDPA allows.</p>
 <p>When you choose to share a card on WhatsApp, or open NAFDAC's reporting page, that information goes to WhatsApp or NAFDAC under their own policies. The share card shows only the product name, the verdict, the expiry date and a link. It never shows a person's name or health details.</p>
+<h2>Family Care and sharing</h2>
+<ul>
+<li>Nothing is shared with a family by default. Each adult chooses, item by item, what the family's caregivers can see: cabinet, doses taken, alerts, diary, health details, and blood pressure and sugar. You can change this at any time, and leaving a family ends access at once.</li>
+<li>Children and other dependants without a phone are managed by the family's owner and caregivers. A dependant can later take over their own profile.</li>
+<li>Your Google account and payment details are never shown to the family. The family sees only who pays and until when.</li>
+<li><strong>Clinic view.</strong> A clinic QR code opens a read-only copy of the doctor visit card for 24 hours, without a login. You can stop it at any time. It is off unless you create one.</li>
+</ul>
 
 <h2>How long we keep it</h2>
 <ul>
 <li>Account, people, cabinet and reminders: until you delete them or your account.</li>
 <li>Pack and document photos: deleted automatically after 90 days.</li>
+<li>Diary notes, readings and dose records: until you delete them, the person or your account.</li>
+<li>Clinic links: they stop working after 24 hours or when you stop them.</li>
+<li>Subscription records: as long as the law requires for payment records, without health data.</li>
 <li>Records of checks made without an account: 12 months.</li>
 <li>Sign-in codes: deleted after one day.</li>
 <li>Technical logs: 30 days.</li>
@@ -78,7 +98,7 @@ export const privacy = () => `
 <li>All stored data is encrypted at rest by Azure.</li>
 <li>Health details and sign-in identifiers are also encrypted field by field with a key held in Azure Key Vault.</li>
 <li>Our services sign in to each other with managed identities. There are no shared passwords in our code.</li>
-<li>Only the owner can open the admin dashboard, with Microsoft sign-in. Viewing a pack photo there is logged.</li>
+<li>The admin dashboard needs Microsoft sign-in with two-step verification. Support staff cannot see health data, and a pharmacist reviewer sees only the rules. Viewing health data or a pack photo needs a written reason and is logged.</li>
 <li>On your phone, the cached cabinet is stored encrypted.</li>
 </ul>
 
@@ -129,6 +149,11 @@ export const terms = () => `
 <li>Keep your sign-in email or phone safe. You are responsible for what happens in your account.</li>
 <li>Only add other people's details if you care for them and have the right to do so.</li>
 </ul>
+
+<h2>Family Care and subscriptions</h2>
+<p>Family Care is free at launch. If it later needs a subscription, the price is shown in Google Play before you pay, the first month is free for new families, and you can cancel at any time in Google Play. A subscription covers the whole family. If the person who pays leaves or cancels, the family stays covered until the paid period ends, and anyone in the family can take over. If two people pay at the same time, we keep the first payment and refund the second in full. Checks, verdicts, your own cabinet, reminders, recall alerts and voice notes are never behind a paywall.</p>
+<p>Sponsor codes from a clinic, employer or other sponsor give Family Care until the date the sponsor chose. We never ask you to pay outside Google Play.</p>
+<p>Fasting times, refill dates, course days and readings past a threshold come from fixed rules reviewed by a pharmacist. They are reminders, not medical advice. Ask your pharmacist or doctor before you change how you take a medicine.</p>
 
 <h2>Fair use</h2>
 <ul>
