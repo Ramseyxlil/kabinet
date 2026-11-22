@@ -293,6 +293,12 @@ def push_test():
     if not url or not key:
         note("push test skipped: FUNC_URL or FUNC_KEY not set")
         return None
+    # The review account is shared by every job; another job (notifications denied) may have
+    # switched push off for it. Switch it back on for this test.
+    try:
+        reviewer_api()("PUT", "/api/me/notifications", {"push": True, "sms": False, "email": True})
+    except Exception as e:
+        note(f"could not switch push on: {e}")
     req = urllib.request.Request(f"{url}/api/agent-trigger", data=json.dumps({"agent": "test-push"}).encode(),
                                  headers={"x-functions-key": key, "content-type": "application/json"}, method="POST")
     t0 = time.time()
@@ -356,7 +362,12 @@ def check_logcat():
     raw = adb("logcat", "-d", "-v", "brief").decode("utf-8", errors="ignore")
     with open(os.path.join(OUT, "logcat.txt"), "w", encoding="utf-8") as f:
         f.write(raw)
-    bad = [l for l in raw.splitlines() if ("FATAL EXCEPTION" in l) or ("E/flutter" in l and "Unhandled Exception" in l) or (f"Process: {PKG}" in l)]
+    lines = raw.splitlines()
+    # A FATAL EXCEPTION counts only when the next line names Kabinet's process; other apps on the
+    # emulator image (Gmail, for example) sometimes crash on their own.
+    bad = [l for i, l in enumerate(lines) if ("E/flutter" in l and "Unhandled Exception" in l)
+           or ("FATAL EXCEPTION" in l and any(f"Process: {PKG}" in x for x in lines[i + 1:i + 3]))
+           or (f"Process: {PKG}," in l)]
     note(f"logcat: {len(bad)} crash lines")
     return bad
 
@@ -665,6 +676,8 @@ def main():
         results = launch_mode()
     elif MODE == "offline":
         results = offline_mode()
+    elif MODE == "icons":
+        results = icons_mode()
     else:
         results = full_mode()
     bad = check_logcat()
@@ -717,6 +730,50 @@ def sign_in_and_add_child():
     tap(r"^Save$", scroll=True)
     time.sleep(3)
     note(f"signed in as reviewer and added {CHILD} (1 to 5)")
+
+
+def launcher_entries():
+    """Kabinet's launcher activities as Android reports them: must always be exactly one."""
+    out = adb("shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", PKG).decode(errors="ignore")
+    return [l.strip() for l in out.splitlines() if PKG + "/" in l]
+
+
+def icons_mode():
+    """Settings > Appearance > App icon: after every switch there is exactly one launcher entry,
+    and the app opens from the launcher and from a dose notification."""
+    results = {}
+    onboarding()
+    sign_in_and_add_child()
+    pack_id = None
+    for icon, alias in [("Doodle", ".IconDoodle"), ("Night", ".IconNight"), ("Classic", ".IconClassic")]:
+        tap(r"^Today", timeout=30)
+        adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
+        tap(r"^Settings$|settings", timeout=30)
+        tap(r"^Appearance", timeout=30, scroll=True)
+        tap(rf"App icon: {icon}|^{icon}$", timeout=30, scroll=True)
+        time.sleep(6)
+        entries = launcher_entries()
+        note(f"{icon}: launcher entries {entries}")
+        if len(entries) != 1 or not entries[0].endswith(alias):
+            screenshot(f"fail-icon-{icon.lower()}")
+            raise AssertionError(f"after choosing {icon} there were {len(entries)} launcher entries: {entries}")
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(2)
+        launcher_icon()
+        wait_for(r"Appearance|Doses today|^Today", timeout=30)
+        note(f"{icon}: opens from the launcher")
+        if pack_id is None:
+            try:
+                pack_id = api_pack_id(CHILD)
+            except Exception:
+                pack_id = None
+        if pack_id:
+            adb("shell", "input", "keyevent", "3")
+            time.sleep(2)
+            tap_dose_notification(pack_id, f"icon-{icon.lower()}", back_to=r"Appearance|Doses today|^Today")
+        screenshot(f"40-icon-{icon.lower()}")
+        results[f"icon_{icon.lower()}"] = "ok"
+    return results
 
 
 def full_mode():
