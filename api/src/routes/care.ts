@@ -329,7 +329,7 @@ export async function careRoutes(app: FastifyInstance) {
     const d = db();
     await requireFeature(req, d, "weekly_voice_digest");
     const q = z.object({ personId: z.string().uuid(), lang: z.enum(["en", "pcm"]).default("en") }).parse(req.query);
-    const people = await digestFor(d, c.hh, new Date());
+    const people = await familyDigestFor(d, c.hh, c.sub, new Date());
     const p = people.find((x) => x.personId === q.personId);
     if (!p) throw new HttpError(404, "person_not_found");
     const { speech } = await import("../lib/speech.js");
@@ -343,7 +343,7 @@ export async function careRoutes(app: FastifyInstance) {
     const c = member(req);
     const d = db();
     await requireFeature(req, d, "weekly_voice_digest");
-    return { people: await digestFor(d, c.hh, new Date()) };
+    return { people: await familyDigestFor(d, c.hh, c.sub, new Date()) };
   });
 }
 
@@ -386,8 +386,24 @@ export async function doctorCard(d: Db, hh: string, personId: string, now = new 
   };
 }
 
-export async function digestFor(d: Db, hh: string, now: Date) {
-  const persons = await d.person.findMany({ where: { householdId: hh, deletedAt: null } });
+/** Own household, plus (for Family Care) everyone in the caller's families who shares doses with them. */
+export async function familyDigestFor(d: Db, hh: string, memberId: string, now: Date) {
+  const own = await digestFor(d, hh, now);
+  const { myFamilies, can } = await import("../services/family.js");
+  const extra: Awaited<ReturnType<typeof digestFor>> = [];
+  for (const me of await myFamilies(d, memberId)) {
+    const rows = await d.familyMember.findMany({ where: { familyId: me.familyId, leftAt: null } });
+    for (const t of rows) {
+      if (!t.personId || t.householdId === hh || !can(me, t as never, "doses")) continue;
+      if (extra.some((x) => x.personId === t.personId)) continue;
+      extra.push(...(await digestFor(d, t.householdId, now, t.personId)).map((x) => ({ ...x, name: t.displayName, text: weeklyDigest({ person: t.displayName, taken: x.taken, missed: x.missed, refillsDue: x.refillsDue, alerts: x.alerts }) })));
+    }
+  }
+  return [...own, ...extra];
+}
+
+export async function digestFor(d: Db, hh: string, now: Date, onlyPersonId?: string) {
+  const persons = await d.person.findMany({ where: { householdId: hh, deletedAt: null, ...(onlyPersonId ? { id: onlyPersonId } : {}) } });
   const since = new Date(now.getTime() - 7 * DAY);
   const out = [];
   for (const p of persons) {
