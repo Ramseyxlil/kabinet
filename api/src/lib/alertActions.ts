@@ -73,6 +73,24 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
       dedupeKey: `alert:${alertId}:pack:${pack.id}`,
     });
     if (res.notificationId) notified++;
+    // Family Care: the family's caregivers hear about it too, where alerts are shared with them.
+    const { carersFor } = await import("../services/family.js");
+    const carers = await carersFor(d, pack.householdId, pack.personId, "alerts").catch(() => []);
+    for (const hh of new Set(carers.map((c) => c.householdId).filter((h) => h !== m.householdId))) {
+      const fm = carers.find((c) => c.householdId === hh)!;
+      await notifyHousehold(d, {
+        householdId: hh,
+        type: "alert_match_family",
+        priority: "critical",
+        title: { en: `NAFDAC alert: ${pack.name}`, pcm: `NAFDAC alert: ${pack.name}` },
+        body: {
+          en: `NAFDAC has issued an alert that matches ${pack.name} in your family's cabinet. Check with them today.`,
+          pcm: `NAFDAC don put alert wey match ${pack.name} for your family cabinet. Check with them today.`,
+        },
+        deepLink: `kabinet://family/${fm.familyId}`,
+        dedupeKey: `alert:${alertId}:pack:${pack.id}:family:${hh}`,
+      }).catch(() => undefined);
+    }
   }
   return { newMatches: r.newMatches, notified };
 }

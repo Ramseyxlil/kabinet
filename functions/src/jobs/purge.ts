@@ -21,6 +21,12 @@ export async function purgeDeleted(d: Db, log: Logger): Promise<Record<string, n
         const members = await d.member.findMany({ where: { householdId: hh }, select: { id: true } });
         const memberIds = members.map((m) => m.id);
         await d.schedule.deleteMany({ where: { packId: { in: packIds } } });
+        await d.doseLog.deleteMany({ where: { householdId: hh } });
+        await d.diaryEntry.deleteMany({ where: { householdId: hh } });
+        await d.reading.deleteMany({ where: { householdId: hh } });
+        await d.clinicShare.deleteMany({ where: { householdId: hh } });
+        await d.fastingPlan.deleteMany({ where: { householdId: hh } });
+        await d.familyMember.deleteMany({ where: { householdId: hh } });
         await d.alertMatch.deleteMany({ where: { householdId: hh } });
         await d.pack.deleteMany({ where: { householdId: hh } });
         await d.person.deleteMany({ where: { householdId: hh } });

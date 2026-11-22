@@ -14,6 +14,10 @@ export async function exportHousehold(d: Db, householdId: string) {
   const snaps = await d.snap.findMany({ where: { householdId }, orderBy: { createdAt: "desc" }, take: 1000 });
   const docs = await d.document.findMany({ where: { householdId, deletedAt: null } });
   const inbox = await d.notification.findMany({ where: { householdId }, orderBy: { createdAt: "desc" }, take: 500 });
+  const doses = await d.doseLog.findMany({ where: { householdId }, orderBy: { scheduledFor: "desc" }, take: 10000 });
+  const diary = await d.diaryEntry.findMany({ where: { householdId, deletedAt: null } });
+  const readings = await d.reading.findMany({ where: { householdId, deletedAt: null } });
+  const families = await d.familyMember.findMany({ where: { householdId, leftAt: null } });
   return {
     exportedAt: new Date().toISOString(),
     householdId,
@@ -26,5 +30,9 @@ export async function exportHousehold(d: Db, householdId: string) {
     documents: await Promise.all(docs.map(async (x) => ({ id: x.id, createdAt: x.createdAt, items: x.extractedEnc ? await decryptJson(x.extractedEnc) : null }))),
     notifications: inbox.map((n) => ({ type: n.type, title: n.titleEn, body: n.bodyEn, at: n.createdAt })),
     events: events.map((e) => ({ type: e.type, props: pj(e.props, {}), at: e.createdAt })),
+    doses: doses.map((x) => ({ packId: x.packId, scheduledFor: x.scheduledFor, action: x.action, at: x.at })),
+    diary: await Promise.all(diary.map(async (x) => ({ personId: x.personId, packId: x.packId, at: x.at, text: await decryptField(x.textEnc), source: x.source }))),
+    readings: await Promise.all(readings.map(async (x) => ({ personId: x.personId, kind: x.kind, at: x.at, values: await decryptJson(x.valuesEnc) }))),
+    families: families.map((f) => ({ familyId: f.familyId, role: f.role, displayName: f.displayName, share: pj(f.share, {}), joinedAt: f.joinedAt })),
   };
 }

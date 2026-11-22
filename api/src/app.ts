@@ -21,6 +21,9 @@ import { snapRoutes } from "./routes/snaps.js";
 import { agentRoutes } from "./routes/agents.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { operatorRoutes } from "./routes/operator.js";
+import { familyRoutes } from "./routes/family.js";
+import { careRoutes } from "./routes/care.js";
+import { billingRoutes } from "./routes/billing.js";
 import { getControls, setControlsDb } from "./lib/appControls.js";
 import { db } from "./lib/db.js";
 
@@ -75,6 +78,9 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(async (s) => agentRoutes(s));
   await app.register(async (s) => notificationRoutes(s));
   await app.register(async (s) => operatorRoutes(s));
+  await app.register(async (s) => familyRoutes(s));
+  await app.register(async (s) => careRoutes(s));
+  await app.register(async (s) => billingRoutes(s));
 
   const root = opts.staticRoot;
   if (root && existsSync(join(root, "site"))) {
@@ -93,6 +99,15 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
       return payload;
     });
     for (const page of SITE_PAGES) app.get(`/${page}`, (_req, reply) => reply.sendFile(`${page}.html`));
+    // Clinic view and family invites: private links, never cached, indexed or sent on as a referrer.
+    for (const page of ["clinic", "join"]) {
+      app.get(`/${page}`, (_req, reply) => {
+        reply.header("Cache-Control", "no-store");
+        reply.header("Referrer-Policy", "no-referrer");
+        reply.header("X-Robots-Tag", "noindex");
+        return reply.sendFile(`${page}.html`);
+      });
+    }
     if (existsSync(join(root, "admin"))) {
       await app.register(fastifyStatic, { root: join(root, "admin"), prefix: "/admin/", decorateReply: false, maxAge: "1h" });
       app.get("/admin", (_req, reply) => reply.redirect("/admin/"));

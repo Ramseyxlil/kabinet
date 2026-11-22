@@ -16,6 +16,10 @@ export type HealthProfile = {
   breastfeeding?: boolean;
   allergies?: string[];
   conditions?: string[];
+  /** v1.1.0, optional: used only by the G6PD rules (amber) behind pgx_checks. */
+  g6pd?: "normal" | "deficient" | "unknown" | null;
+  genotype?: "AA" | "AS" | "SS" | "AC" | "SC" | "unknown" | null;
+  emergencyContact?: { name: string; phone: string } | null;
 };
 
 export type RulePerson = { id: string; displayName: string; health: HealthProfile };

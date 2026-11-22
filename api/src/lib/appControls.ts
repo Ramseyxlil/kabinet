@@ -3,19 +3,47 @@ import { getState, setState } from "./agents.js";
 
 // Operator controls, stored in SystemState ("app-controls") and cached briefly in each instance.
 
-export const FEATURES = ["snaps", "explanations", "documents", "signups", "sharing", "notify_push", "notify_sms", "notify_email"] as const;
+export const FEATURES = [
+  "snaps", "explanations", "documents", "signups", "sharing", "notify_push", "notify_sms", "notify_email",
+  // v1.1.0
+  "family_care", "paywall_family_care", "refill", "clash_watch", "side_effect_diary", "doctor_card", "clinic_qr",
+  "fasting_mode", "monthly_sweep", "voice_first", "home_widget", "weekly_voice_digest", "pgx_checks",
+  "antibiotic_course", "malaria_nudge", "discharge_mode", "bp_sugar_log", "pharmacy_check",
+] as const;
 export type Feature = (typeof FEATURES)[number];
 export type Lang2 = { en: string; pcm: string };
 
 export type AppControls = {
   maintenance: { on: boolean; message: Lang2; until: string | null };
-  features: Record<Feature, { on: boolean; message: Lang2 }>;
+  features: Record<Feature, Flag>;
   /** Below this the app must update. */
   minVersion: string;
   /** Below this the app suggests an update. */
   latestVersion: string;
   banner: { level: "info" | "warning" | "critical"; text: Lang2; link: string | null; expiresAt: string | null } | null;
+  billing: Billing;
 };
+
+/**
+ * Family Care subscription settings. Product and base plan ids live here and in admin, never in
+ * the app; the app shows Play's live price from the Billing library. `listPrices` is what was set
+ * in Play Console, for admin and the report only.
+ */
+export type Billing = {
+  productId: string;
+  basePlans: { monthly: string; yearly: string };
+  trialDays: number;
+  /** When the paywall turns on: launch_free families keep Family Care forever, or for graceDays. */
+  earlyFamilies: { mode: "forever" | "grace"; graceDays: number };
+  listPrices: Record<string, { monthly: string; yearly: string }>;
+};
+
+/**
+ * One feature flag. `on` is the master switch. When on, `allowList` (member ids) always gets it,
+ * then `rolloutPct` decides for everyone else by a stable hash, and `minAppVersion` keeps it from
+ * older apps that do not have the feature. Resolved on the server; the app only sees on or off.
+ */
+export type Flag = { on: boolean; message: Lang2; rolloutPct?: number; minAppVersion?: string | null; allowList?: string[] };
 
 const offMsg = (what: string): Lang2 => ({ en: `${what} is paused for now. Please try again later.`, pcm: `${what} don pause for now. Abeg try again later.` });
 
@@ -30,10 +58,35 @@ export const DEFAULT_CONTROLS: AppControls = {
     notify_push: { on: true, message: offMsg("Push notifications") },
     notify_sms: { on: true, message: offMsg("SMS") },
     notify_email: { on: true, message: offMsg("Email") },
+    family_care: { on: true, message: offMsg("Family Care"), minAppVersion: "1.1.0" },
+    paywall_family_care: { on: false, message: offMsg("Subscriptions"), minAppVersion: "1.1.0" },
+    refill: { on: true, message: offMsg("Refill reminders"), minAppVersion: "1.1.0" },
+    clash_watch: { on: true, message: offMsg("Cabinet clash watch"), minAppVersion: "1.1.0" },
+    side_effect_diary: { on: true, message: offMsg("The diary"), minAppVersion: "1.1.0" },
+    doctor_card: { on: true, message: offMsg("The doctor visit card"), minAppVersion: "1.1.0" },
+    clinic_qr: { on: false, message: offMsg("Clinic view"), minAppVersion: "1.1.0" },
+    fasting_mode: { on: false, message: offMsg("Fasting mode"), minAppVersion: "1.1.0" },
+    monthly_sweep: { on: true, message: offMsg("The monthly sweep"), minAppVersion: "1.1.0" },
+    voice_first: { on: true, message: offMsg("Voice-first mode"), minAppVersion: "1.1.0" },
+    home_widget: { on: true, message: offMsg("The home screen widget"), minAppVersion: "1.1.0" },
+    weekly_voice_digest: { on: true, message: offMsg("The weekly voice digest"), minAppVersion: "1.1.0" },
+    pgx_checks: { on: false, message: offMsg("G6PD and genotype checks"), minAppVersion: "1.1.0" },
+    antibiotic_course: { on: true, message: offMsg("The antibiotic course tracker"), minAppVersion: "1.1.0" },
+    malaria_nudge: { on: true, message: offMsg("The malaria test reminder"), minAppVersion: "1.1.0" },
+    discharge_mode: { on: true, message: offMsg("Discharge mode"), minAppVersion: "1.1.0" },
+    bp_sugar_log: { on: true, message: offMsg("The BP and sugar log"), minAppVersion: "1.1.0" },
+    pharmacy_check: { on: false, message: offMsg("The pharmacy licence check"), minAppVersion: "1.1.0" },
   },
   minVersion: "1.0.0",
-  latestVersion: "1.0.2",
+  latestVersion: "1.0.4",
   banner: null,
+  billing: {
+    productId: "family_care",
+    basePlans: { monthly: "monthly", yearly: "yearly" },
+    trialDays: 30,
+    earlyFamilies: { mode: "forever", graceDays: 30 },
+    listPrices: { NG: { monthly: "NGN 1,500", yearly: "NGN 15,000" }, GB: { monthly: "GBP 3.99", yearly: "GBP 39.90" }, US: { monthly: "USD 4.99", yearly: "USD 49.90" } },
+  },
 };
 
 let cache: { at: number; value: AppControls } | undefined;
@@ -51,6 +104,7 @@ export async function getControls(d?: Db, maxAgeMs = 30_000): Promise<AppControl
     ...DEFAULT_CONTROLS,
     ...(stored ?? {}),
     maintenance: { ...DEFAULT_CONTROLS.maintenance, ...(stored?.maintenance ?? {}) },
+    billing: { ...DEFAULT_CONTROLS.billing, ...(stored?.billing ?? {}), earlyFamilies: { ...DEFAULT_CONTROLS.billing.earlyFamilies, ...(stored?.billing?.earlyFamilies ?? {}) } },
     features: Object.fromEntries(FEATURES.map((f) => [f, { ...DEFAULT_CONTROLS.features[f], ...(stored?.features?.[f] ?? {}) }])) as AppControls["features"],
   };
   // An expired maintenance window or banner switches itself off.
@@ -88,4 +142,35 @@ export function maskIdentity(id: string): string {
     return `${u.slice(0, 1)}***@${(host ?? "").slice(0, 1)}***.${tld.join(".")}`;
   }
   return `${id.slice(0, 4)}***${id.slice(-4)}`;
+}
+
+
+/** Who is asking, for flag targeting. */
+export type FlagSubject = { memberId?: string | null; deviceId?: string | null; appVersion?: string | null };
+
+/** Stable 0 to 99 bucket for a subject and flag, so a rollout percentage keeps the same people in. */
+export function rolloutBucket(feature: string, subject: string): number {
+  let h = 0x811c9dc5;
+  for (const c of `${feature}:${subject}`) {
+    h ^= c.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h % 100;
+}
+
+/** Whether one flag is on for this subject. */
+export function flagOn(feature: Feature, f: Flag, who: FlagSubject): boolean {
+  if (!f.on) return false;
+  if (f.minAppVersion && who.appVersion && cmpVersion(who.appVersion, f.minAppVersion) < 0) return false;
+  if (who.memberId && f.allowList?.includes(who.memberId)) return true;
+  const pct = f.rolloutPct ?? 100;
+  if (pct >= 100) return true;
+  if (pct <= 0) return false;
+  const subject = who.memberId ?? who.deviceId ?? "";
+  return subject !== "" && rolloutBucket(feature, subject) < pct;
+}
+
+/** The features this subject sees: on or off and the message, nothing about targeting. */
+export function resolveFeatures(c: AppControls, who: FlagSubject): Record<Feature, { on: boolean; message: Lang2 }> {
+  return Object.fromEntries(FEATURES.map((k) => [k, { on: flagOn(k, c.features[k], who), message: c.features[k].message }])) as Record<Feature, { on: boolean; message: Lang2 }>;
 }

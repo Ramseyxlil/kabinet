@@ -20,6 +20,9 @@ export async function encryptHealth(h: HealthProfile): Promise<string> {
     breastfeeding: !!h.breastfeeding,
     allergies: (h.allergies ?? []).slice(0, 30),
     conditions: (h.conditions ?? []).slice(0, 30),
+    g6pd: h.g6pd ?? null,
+    genotype: h.genotype ?? null,
+    emergencyContact: h.emergencyContact ?? null,
   });
 }
 

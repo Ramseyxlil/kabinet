@@ -10,7 +10,7 @@ import { DISCLAIMER, type Verdict } from "../lib/verdict.js";
 import { actor, HttpError, member, requireMember } from "../auth.js";
 import { explainProduct } from "../services/explain.js";
 import { triggerAgent } from "../lib/functionsClient.js";
-import { getControls } from "../lib/appControls.js";
+import { getControls, resolveFeatures } from "../lib/appControls.js";
 
 export const DANGER_SIGNS = {
   en: [
@@ -35,19 +35,39 @@ export const NAFDAC_CHANNELS = {
 };
 
 export async function publicRoutes(app: FastifyInstance) {
+  // Clinic view of a doctor visit card: no login, read only, 24 hours, revocable.
+  app.get("/api/clinic/:token", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const { token } = req.params as { token: string };
+    const { clinicCard } = await import("./care.js");
+    const r = await clinicCard(db(), token);
+    reply.header("Cache-Control", "no-store");
+    if (!r) throw new HttpError(404, "card_not_available", "This card has ended or was stopped.");
+    return r;
+  });
+
   app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));
 
   /** Public sign-in settings for the admin SPA (not secrets). */
   app.get("/api/admin-config", async () => ({ tenantId: env.entraTenantId, clientId: env.entraAdminClientId, scope: `api://${env.entraAdminClientId}/admin.access` }));
 
-  app.get("/api/config", async () => {
+  app.get("/api/config", async (req) => {
     let paused = false;
     try {
       await ensureTokenBudget();
     } catch (e) {
       paused = e instanceof ChecksPausedError;
     }
-    const controls = await getControls(db()).catch(() => null);
+    const raw = await getControls(db()).catch(() => null);
+    // Each caller gets on or off per feature; targeting (allow lists, rollout) never leaves the server.
+    let who: { memberId: string | null; deviceId: string | null } = { memberId: null, deviceId: null };
+    try {
+      who = actor(req);
+    } catch {
+      // No device id (for example a health check): no targeting, flags at 100% still apply.
+    }
+    const appVersion = String(req.headers["x-app-version"] ?? "") || null;
+    const features = raw ? resolveFeatures(raw, { memberId: who.memberId, deviceId: who.deviceId, appVersion }) : null;
+    const controls = raw && features ? { ...raw, features } : null;
     return {
       controls,
       languages: [
@@ -57,7 +77,7 @@ export async function publicRoutes(app: FastifyInstance) {
         { code: "ha", name: "Hausa", active: false },
         { code: "ig", name: "Igbo", active: false },
       ],
-      flags: { familyCare: false, smsOtp: env.otpSmsEnabled },
+      flags: { familyCare: features?.family_care.on ?? false, smsOtp: env.otpSmsEnabled },
       otpChannels: env.otpSmsEnabled ? ["sms", "email"] : ["email"],
       checksPaused: paused,
       disclaimer: DISCLAIMER,

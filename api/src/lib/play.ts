@@ -1,0 +1,118 @@
+// Google Play Developer API from Azure. Preferred: workload identity federation (the App Service
+// managed identity token is exchanged at Google STS, then a service account is impersonated), so no
+// key file exists. Fallback: a service account key stored only in Key Vault ("play-sa-key").
+import { importPKCS8, SignJWT } from "jose";
+import { azureCredential, getSecret } from "./azure.js";
+
+export const PLAY_PACKAGE = process.env.PLAY_PACKAGE ?? "com.stonfagames.kabinet";
+const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
+const BASE = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PLAY_PACKAGE}`;
+
+export type SubscriptionV2 = {
+  subscriptionState: string;
+  latestOrderId?: string;
+  linkedPurchaseToken?: string;
+  regionCode?: string;
+  startTime?: string;
+  testPurchase?: Record<string, never>;
+  acknowledgementState?: string;
+  externalAccountIdentifiers?: { obfuscatedExternalAccountId?: string; obfuscatedExternalProfileId?: string };
+  lineItems?: Array<{ productId: string; expiryTime?: string; autoRenewingPlan?: { autoRenewEnabled?: boolean }; offerDetails?: { basePlanId?: string; offerId?: string } }>;
+};
+
+export interface PlayClient {
+  getSubscription(token: string): Promise<SubscriptionV2>;
+  acknowledge(productId: string, token: string): Promise<void>;
+  /** Revokes access now and refunds in full (double payment). */
+  revokeAndRefund(token: string): Promise<void>;
+  listSubscriptions?(): Promise<unknown>;
+}
+
+let cached: { token: string; until: number } | undefined;
+
+async function federatedToken(): Promise<string> {
+  const provider = process.env.GOOGLE_WIF_PROVIDER; // //iam.googleapis.com/projects/N/locations/global/workloadIdentityPools/P/providers/R
+  const sa = process.env.GOOGLE_PLAY_SA; // play-billing@<google-project>.iam.gserviceaccount.com
+  if (!provider || !sa) throw new Error("play_not_configured");
+  const azure = await azureCredential().getToken(`${process.env.GOOGLE_WIF_AZURE_AUDIENCE ?? "api://AzureADTokenExchange"}/.default`);
+  if (!azure) throw new Error("no azure token for google");
+  const sts = await fetch("https://sts.googleapis.com/v1/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+      audience: provider,
+      scope: "https://www.googleapis.com/auth/cloud-platform",
+      requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
+      subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+      subject_token: azure.token,
+    }),
+  });
+  if (!sts.ok) throw new Error(`google sts HTTP ${sts.status}`);
+  const fed = ((await sts.json()) as { access_token: string }).access_token;
+  const imp = await fetch(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(sa)}:generateAccessToken`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${fed}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ scope: [SCOPE], lifetime: "3600s" }),
+  });
+  if (!imp.ok) throw new Error(`google impersonation HTTP ${imp.status}`);
+  return ((await imp.json()) as { accessToken: string }).accessToken;
+}
+
+async function keyVaultToken(): Promise<string> {
+  const raw = await getSecret("play-sa-key");
+  const key = JSON.parse(raw) as { client_email: string; private_key: string; token_uri?: string };
+  const now = Math.floor(Date.now() / 1000);
+  const jwt = await new SignJWT({ scope: SCOPE })
+    .setProtectedHeader({ alg: "RS256" })
+    .setIssuer(key.client_email)
+    .setAudience(key.token_uri ?? "https://oauth2.googleapis.com/token")
+    .setIssuedAt(now)
+    .setExpirationTime(now + 3600)
+    .sign(await importPKCS8(key.private_key, "RS256"));
+  const r = await fetch(key.token_uri ?? "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }),
+  });
+  if (!r.ok) throw new Error(`google oauth HTTP ${r.status}`);
+  return ((await r.json()) as { access_token: string }).access_token;
+}
+
+async function accessToken(): Promise<string> {
+  if (cached && cached.until > Date.now() + 60_000) return cached.token;
+  const token = process.env.GOOGLE_WIF_PROVIDER ? await federatedToken() : await keyVaultToken();
+  cached = { token, until: Date.now() + 50 * 60_000 };
+  return token;
+}
+
+async function call(path: string, init: RequestInit = {}): Promise<Response> {
+  const r = await fetch(`${BASE}${path}`, { ...init, headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  if (!r.ok) throw new Error(`play HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return r;
+}
+
+class GooglePlay implements PlayClient {
+  async getSubscription(token: string) {
+    return (await (await call(`/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`)).json()) as SubscriptionV2;
+  }
+  async acknowledge(productId: string, token: string) {
+    await call(`/purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}:acknowledge`, { method: "POST", body: "{}" });
+  }
+  async revokeAndRefund(token: string) {
+    try {
+      await call(`/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}:revoke`, { method: "POST", body: JSON.stringify({ revocationContext: { fullRefund: {} } }) });
+    } catch {
+      await call(`/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}:revoke`, { method: "POST", body: JSON.stringify({ revocationContext: { proratedRefund: {} } }) });
+    }
+  }
+}
+
+let client: PlayClient | undefined;
+export function play(): PlayClient {
+  client ??= new GooglePlay();
+  return client;
+}
+export function setPlayClient(c: PlayClient): void {
+  client = c;
+}

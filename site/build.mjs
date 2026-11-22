@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITE, privacy, terms, deleteAccount, notFound } from "./src/content.mjs";
+import { SITE, privacy, terms, deleteAccount, notFound, clinic, join as joinPage } from "./src/content.mjs";
 import { landing } from "./src/landing.mjs";
 import { SYMBOLS, A11Y_ICON } from "./src/art.mjs";
 
@@ -120,6 +120,8 @@ const pages = [
   { file: "privacy.html", path: "/privacy", title: "Privacy policy | Kabinet", description: "How Kabinet collects, uses and protects your data.", body: privacy() },
   { file: "terms.html", path: "/terms", title: "Terms of use | Kabinet", description: "Terms of use and medical disclaimer for Kabinet.", body: terms() },
   { file: "delete-account.html", path: "/delete-account", title: "Delete your account | Kabinet", description: "Request deletion of your Kabinet account and data.", body: deleteAccount(), scripts: ["/assets/delete.js"] },
+  { file: "clinic.html", path: "/clinic", title: "Doctor visit card | Kabinet", description: "A read-only doctor visit card shared from Kabinet.", body: clinic(), scripts: ["/assets/clinic.js"] },
+  { file: "join.html", path: "/join", title: "Join a family | Kabinet", description: "Join a family on Kabinet.", body: joinPage(), scripts: ["/assets/join.js"] },
   { file: "404.html", path: "/404", title: "Not found | Kabinet", description: "Page not found.", body: notFound() },
 ];
 
@@ -142,7 +144,7 @@ for (const p of pages) {
 
 writeFileSync(join(out, "csp.json"), JSON.stringify(csp, null, 1) + "\n");
 
-for (const f of ["site.js", "delete.js", "icon.svg"]) cpSync(join(root, "src", f), join(out, "assets", f));
+for (const f of ["site.js", "delete.js", "clinic.js", "join.js", "icon.svg"]) cpSync(join(root, "src", f), join(out, "assets", f));
 for (const w of ["Regular", "SemiBold", "Bold", "ExtraBold"]) cpSync(join(root, "src", "fonts", `PlusJakartaSans-${w}.woff2`), join(out, "assets", "fonts", `PlusJakartaSans-${w}.woff2`));
 for (const f of ["og-image.png", "favicon-32.png", "apple-touch-icon.png"]) {
   try {
@@ -151,7 +153,7 @@ for (const f of ["og-image.png", "favicon-32.png", "apple-touch-icon.png"]) {
     console.warn(`missing ${f}: run pnpm --filter @kabinet/api exec tsx scripts/make-site-images.ts`);
   }
 }
-writeFileSync(join(out, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /approve/\n");
+writeFileSync(join(out, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /approve/\nDisallow: /clinic\nDisallow: /join\n");
 const kb = (f) => readFileSync(join(out, f)).length;
 const landingWeight = kb("index.html") + kb("assets/site.js") + kb("assets/icon.svg") + kb("assets/fonts/PlusJakartaSans-Regular.woff2") + kb("assets/fonts/PlusJakartaSans-ExtraBold.woff2") + kb("assets/fonts/PlusJakartaSans-Bold.woff2");
 console.log(`site built: ${pages.length} pages; landing weight ${(landingWeight / 1024).toFixed(1)} KB`);

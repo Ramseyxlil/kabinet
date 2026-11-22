@@ -20,6 +20,9 @@ import { privacyTick } from "./agents/privacy.js";
 import { sendWeeklyDigest } from "./agents/digest.js";
 import { flushDeferredPushes } from "./agents/deferredPush.js";
 import { sendReviewerTestPush } from "./agents/testPush.js";
+import { fastingTick, missedDoseChain, monthlySweepPush, refillReminders, weeklyVoiceDigest } from "./agents/care.js";
+import { handleRtdn, type Rtdn } from "../../api/src/services/billing.js";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
 const logger = (ctx: InvocationContext) => (msg: string, data?: Record<string, unknown>) => ctx.log(JSON.stringify({ msg, ...data }));
@@ -102,6 +105,42 @@ app.timer("privacy-agent", { schedule: "0 10 * * * *", handler: async (_t, ctx) 
 
 // --- Weekly digest: Monday 08:00 WAT ---
 app.timer("weekly-digest", { schedule: "0 0 7 * * 1", handler: async () => void (await sendWeeklyDigest(db())) });
+
+// --- v1.1.0 care agents ---
+app.timer("missed-dose-chain", { schedule: "0 */10 * * * *", handler: async () => void (await missedDoseChain(db())) });
+app.timer("refill-reminders", { schedule: "0 0 8 * * *", handler: async () => void (await refillReminders(db())) }); // 09:00 WAT
+app.timer("monthly-sweep", { schedule: "0 0 9 * * 6", handler: async () => void (await monthlySweepPush(db())) }); // Saturdays 10:00 WAT, first Saturday only
+app.timer("weekly-voice-digest", { schedule: "0 0 17 * * 0", handler: async () => void (await weeklyVoiceDigest(db())) }); // Sunday 18:00 WAT
+app.timer("fasting-revert", { schedule: "0 5 * * * *", handler: async () => void (await fastingTick(db())) });
+
+// --- Google Play real-time developer notifications (Pub/Sub authenticated push) ---
+// Pub/Sub signs each push with a Google OIDC token for the push service account. We check the
+// signature, issuer, audience and account, then re-read the purchase from Play before changing anything.
+const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+app.http("play-rtdn", {
+  route: "play-rtdn",
+  authLevel: "anonymous",
+  methods: ["POST"],
+  handler: async (req, ctx) => {
+    const auth = req.headers.get("authorization") ?? "";
+    const audience = process.env.RTDN_AUDIENCE;
+    const pushAccount = process.env.RTDN_PUSH_SA;
+    if (!audience || !pushAccount || !auth.startsWith("Bearer ")) return { status: 401 };
+    try {
+      const { payload } = await jwtVerify(auth.slice(7), googleKeys, { issuer: ["https://accounts.google.com", "accounts.google.com"], audience });
+      if (payload.email !== pushAccount || payload.email_verified !== true) return { status: 403 };
+    } catch {
+      return { status: 401 };
+    }
+    const body = (await req.json()) as { message?: { data?: string; messageId?: string } };
+    if (!body.message?.data) return { status: 204 };
+    const n = JSON.parse(Buffer.from(body.message.data, "base64").toString("utf8")) as Rtdn;
+    // Errors return 500 so Pub/Sub retries with backoff.
+    const r = await handleRtdn(db(), n);
+    ctx.log(JSON.stringify({ msg: "rtdn", handled: r.handled, messageId: body.message.messageId }));
+    return { status: 204 };
+  },
+});
 
 // --- On-demand triggers from the API (function key) ---
 app.http("agent-trigger", {

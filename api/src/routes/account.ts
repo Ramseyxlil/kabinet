@@ -17,6 +17,25 @@ export async function softDeleteHousehold(d: Db, householdId: string): Promise<v
   await d.person.updateMany({ where: { householdId, deletedAt: null }, data: { deletedAt: now } });
   await d.pack.updateMany({ where: { householdId, deletedAt: null }, data: { deletedAt: now } });
   await d.document.updateMany({ where: { householdId, deletedAt: null }, data: { deletedAt: now } });
+  // v1.1.0: diary, readings and clinic links go now; family rows end at once (an owner hands over).
+  await d.diaryEntry.updateMany({ where: { householdId, deletedAt: null }, data: { deletedAt: now } });
+  await d.reading.updateMany({ where: { householdId, deletedAt: null }, data: { deletedAt: now } });
+  await d.clinicShare.updateMany({ where: { householdId, revokedAt: null }, data: { revokedAt: now } });
+  await d.fastingPlan.updateMany({ where: { householdId, revertedAt: null }, data: { revertedAt: now } });
+  const rows = await d.familyMember.findMany({ where: { householdId, leftAt: null } });
+  for (const r of rows) {
+    if (r.role === "owner") {
+      const next = (await d.familyMember.findMany({ where: { familyId: r.familyId, leftAt: null }, orderBy: { joinedAt: "asc" } })).find((x) => x.householdId !== householdId && x.memberId && (x.role === "caregiver" || x.role === "member"));
+      if (next) {
+        await d.familyMember.update({ where: { id: next.id }, data: { role: "owner" } });
+        await d.family.update({ where: { id: r.familyId }, data: { ownerMemberId: next.memberId! } });
+      } else {
+        await d.familyMember.updateMany({ where: { familyId: r.familyId, leftAt: null }, data: { leftAt: now } });
+        await d.family.update({ where: { id: r.familyId }, data: { deletedAt: now } });
+      }
+    }
+  }
+  await d.familyMember.updateMany({ where: { householdId, leftAt: null }, data: { leftAt: now } });
 }
 
 export async function accountRoutes(app: FastifyInstance) {

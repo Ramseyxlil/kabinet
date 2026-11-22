@@ -8,7 +8,20 @@ type Where = Record<string, unknown>;
 
 const DEFAULTS: Record<string, Row> = {
   snap: { photoPaths: "[]", timings: "{}", promptTokens: 0, completionTokens: 0, modelCalls: 0, cacheHit: false, source: "photo", status: "extracted", householdId: null, deviceId: null, personId: null, productId: null, nrn: null, verdict: null, confirmed: null, extracted: null, reasons: null },
-  pack: { status: "active", photoPaths: "[]", verdictReasons: "[]", checkinEnabled: false, expiryReminder: true, deletedAt: null, personId: null },
+  pack: { status: "active", photoPaths: "[]", verdictReasons: "[]", checkinEnabled: false, expiryReminder: true, deletedAt: null, personId: null, packSize: null, unitsPerDose: null, trackByDate: false, courseDays: null, courseStartedAt: null, clashes: "[]", addedByMemberId: null, productId: null },
+  family: { deletedAt: null },
+  familyMember: { share: "{}", missedWindowMin: 0, secondWindowMin: 0, missedConsentAt: null, leftAt: null, personId: null, memberId: null },
+  familyInvite: { usedAt: null, usedBy: null },
+  entitlement: { familyId: null, memberId: null, endAt: null, payerMemberId: null, subscriptionId: null, revokedAt: null, note: null },
+  subscription: { basePlanId: null, expiryAt: null, autoRenewing: false, linkedTokenHash: null, regionCode: null, lastEventAt: null },
+  sponsorBatch: { revokedAt: null },
+  sponsorCode: { redeemedFamilyId: null, redeemedAt: null },
+  diaryEntry: { packId: null, redFlags: "[]", byMemberId: null, deletedAt: null },
+  reading: { flag: null, byMemberId: null, deletedAt: null },
+  clinicShare: { revokedAt: null, viewCount: 0 },
+  fastingPlan: { prior: "{}", appliedAt: null, revertedAt: null },
+  ruleSignoff: { signedBy: null, signedAt: null, note: null },
+  supportTicket: { status: "open", replies: "[]", errorCode: null, memberId: null, body: null },
   alert: { status: "pending_review", products: "[]", nrns: "[]", batches: "[]", manufacturers: "[]", triageDecision: null, extracted: null, isMedicine: true, concernsNigeria: true, alertType: "other" },
   person: { deletedAt: null },
   member: { deletedAt: null, role: "owner", lang: "en", isReviewer: false, notifyPrefs: '{"push":true,"sms":true,"email":true}', phoneEnc: null, suspendedAt: null, sessionVersion: 0 },
@@ -23,7 +36,7 @@ const DEFAULTS: Record<string, Row> = {
   agentRun: { outcome: "running" },
 };
 const INT_IDS = new Set(["product", "leafletText", "explainCache", "event", "auditLog"]);
-const KEY_IDS: Record<string, string> = { systemState: "key", usageDay: "day" };
+const KEY_IDS: Record<string, string> = { systemState: "key", usageDay: "day", adminRole: "email" };
 
 function cmp(v: unknown, cond: unknown): boolean {
   if (cond === null) return v === null || v === undefined;
@@ -124,7 +137,7 @@ function model(name: string, tables: Map<string, Row[]>) {
   return {
     async create({ data }: { data: Row }) {
       const now = new Date();
-      const row: Row = { ...(DEFAULTS[name] ?? {}), createdAt: now, addedAt: now, grantedAt: now, requestedAt: now, fetchedAt: now, firstSeenAt: now, lastSeenAt: now, startedAt: now, ...data };
+      const row: Row = { ...(DEFAULTS[name] ?? {}), createdAt: now, addedAt: now, grantedAt: now, requestedAt: now, fetchedAt: now, firstSeenAt: now, lastSeenAt: now, startedAt: now, joinedAt: now, startAt: now, updatedAt: now, ...(name === "diaryEntry" ? { at: now } : {}), ...data };
       if (row.id === undefined && !KEY_IDS[name]) row.id = INT_IDS.has(name) ? ++seq : randomUUID();
       rows().push(row);
       return { ...row };
@@ -183,7 +196,7 @@ function model(name: string, tables: Map<string, Row[]>) {
 
 export function fakeDb() {
   const tables = new Map<string, Row[]>();
-  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast", "doseLog", "clientError"] as const;
+  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast", "doseLog", "clientError", "family", "familyMember", "familyInvite", "entitlement", "subscription", "sponsorBatch", "sponsorCode", "diaryEntry", "reading", "clinicShare", "fastingPlan", "ruleSignoff", "supportTicket", "adminRole"] as const;
   const client: Record<string, unknown> = { tables };
   for (const n of names) client[n] = model(n, tables);
   client.$executeRawUnsafe = async () => 0;

@@ -161,6 +161,18 @@ model Pack {
   updatedAt       DateTime  @updatedAt
   deletedAt       DateTime?
   verdictUpdatedAt DateTime?
+  /// Units in the pack (tablets, ml) and units per dose, for refill predictions. From the user.
+  packSize        Int?
+  unitsPerDose    Float?
+  /// Refill by date (days of supply from the start) instead of doses marked taken.
+  trackByDate     Boolean   @default(false)
+  /// Course length in days from the leaflet (antibiotics), and when the course started.
+  courseDays      Int?
+  courseStartedAt DateTime?
+  /// Clash watch: amber or red notes against other packs, from the rules file only.
+  clashes         String    @default("[]") @db.NVarChar(4000)
+  /// Who acted for this pack last ("done by Kemi"), as a family member id.
+  addedByMemberId String?   @db.UniqueIdentifier
   schedules       Schedule[]
 
   @@index([householdId])
@@ -568,4 +580,217 @@ model ClientError {
 
   @@index([code, createdAt])
   @@index([createdAt])
+}
+
+
+// ---------------- v1.1.0 ----------------
+
+/// A family: up to 6 people across households. Free at launch (entitlement launch_free).
+model Family {
+  id            String    @id @default(uuid()) @db.UniqueIdentifier
+  name          String    @db.NVarChar(80)
+  ownerMemberId String    @db.UniqueIdentifier
+  createdAt     DateTime  @default(now())
+  deletedAt     DateTime?
+
+  @@index([ownerMemberId])
+}
+
+/// One person in a family. An adult has an account (memberId) and shares from their own
+/// household; a dependant has no account and is a person in the owner's or a caregiver's household.
+model FamilyMember {
+  id               String    @id @default(uuid()) @db.UniqueIdentifier
+  familyId         String    @db.UniqueIdentifier
+  role             String    @db.NVarChar(12)
+  memberId         String?   @db.UniqueIdentifier
+  householdId      String    @db.UniqueIdentifier
+  personId         String?   @db.UniqueIdentifier
+  displayName      String    @db.NVarChar(80)
+  /// What this person lets the family see: cabinet, doses, alerts, diary, health, readings.
+  share            String    @default("{}") @db.NVarChar(400)
+  /// Missed dose chain, minutes: first and second caregiver windows (0 = off).
+  missedWindowMin  Int       @default(0)
+  secondWindowMin  Int       @default(0)
+  missedConsentAt  DateTime?
+  joinedAt         DateTime  @default(now())
+  leftAt           DateTime?
+
+  @@index([familyId])
+  @@index([memberId])
+  @@index([personId])
+}
+
+model FamilyInvite {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  familyId   String    @db.UniqueIdentifier
+  tokenHash  String    @unique @db.NVarChar(100)
+  role       String    @db.NVarChar(12)
+  createdBy  String    @db.UniqueIdentifier
+  expiresAt  DateTime
+  usedAt     DateTime?
+  usedBy     String?   @db.UniqueIdentifier
+  createdAt  DateTime  @default(now())
+
+  @@index([familyId])
+}
+
+/// Who may use what. The app only reads entitlements from the API.
+model Entitlement {
+  id            String    @id @default(uuid()) @db.UniqueIdentifier
+  familyId      String?   @db.UniqueIdentifier
+  memberId      String?   @db.UniqueIdentifier
+  entitlement   String    @db.NVarChar(30)
+  /// launch_free, play_subscription, promo, sponsor, admin_grant, early_family
+  source        String    @db.NVarChar(30)
+  startAt       DateTime  @default(now())
+  endAt         DateTime?
+  payerMemberId String?   @db.UniqueIdentifier
+  subscriptionId String?  @db.UniqueIdentifier
+  revokedAt     DateTime?
+  note          String?   @db.NVarChar(300)
+
+  @@index([familyId, entitlement])
+  @@index([memberId, entitlement])
+}
+
+/// A Google Play subscription, verified on the server with purchases.subscriptionsv2.
+model Subscription {
+  id                 String    @id @default(uuid()) @db.UniqueIdentifier
+  purchaseTokenHash  String    @unique @db.NVarChar(100)
+  purchaseTokenEnc   String    @db.NVarChar(2000)
+  productId          String    @db.NVarChar(100)
+  basePlanId         String?   @db.NVarChar(100)
+  familyId           String    @db.UniqueIdentifier
+  payerMemberId      String    @db.UniqueIdentifier
+  /// ACTIVE, IN_GRACE_PERIOD, ON_HOLD, PAUSED, CANCELED, EXPIRED, REVOKED, REFUNDED, PENDING
+  state              String    @db.NVarChar(30)
+  expiryAt           DateTime?
+  autoRenewing       Boolean   @default(false)
+  linkedTokenHash    String?   @db.NVarChar(100)
+  regionCode         String?   @db.NVarChar(8)
+  lastEventAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([familyId])
+  @@index([payerMemberId])
+}
+
+model SponsorBatch {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  sponsorName String    @db.NVarChar(120)
+  seats       Int
+  endsAt      DateTime
+  createdBy   String    @db.NVarChar(200)
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+}
+
+model SponsorCode {
+  id               String    @id @default(uuid()) @db.UniqueIdentifier
+  batchId          String    @db.UniqueIdentifier
+  codeHash         String    @unique @db.NVarChar(100)
+  redeemedFamilyId String?   @db.UniqueIdentifier
+  redeemedAt       DateTime?
+
+  @@index([batchId])
+}
+
+/// "How are you feeling?" Encrypted. Red flag codes come from the rules file only.
+model DiaryEntry {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String    @db.UniqueIdentifier
+  packId      String?   @db.UniqueIdentifier
+  at          DateTime  @default(now())
+  textEnc     String    @db.NVarChar(Max)
+  source      String    @db.NVarChar(8)
+  redFlags    String    @default("[]") @db.NVarChar(400)
+  byMemberId  String?   @db.UniqueIdentifier
+  deletedAt   DateTime?
+
+  @@index([householdId, personId, at])
+}
+
+/// Blood pressure or sugar reading. Values encrypted; the flag code comes from reviewed thresholds.
+model Reading {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String    @db.UniqueIdentifier
+  kind        String    @db.NVarChar(8)
+  valuesEnc   String    @db.NVarChar(1000)
+  at          DateTime
+  flag        String?   @db.NVarChar(30)
+  byMemberId  String?   @db.UniqueIdentifier
+  deletedAt   DateTime?
+
+  @@index([householdId, personId, at])
+}
+
+/// Read-only clinic view of a doctor visit card, 24 hours, revocable.
+model ClinicShare {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String    @db.UniqueIdentifier
+  tokenHash   String    @unique @db.NVarChar(100)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  viewCount   Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  @@index([householdId])
+}
+
+model FastingPlan {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String    @db.UniqueIdentifier
+  startDate   DateTime
+  endDate     DateTime
+  windowStart String    @db.NVarChar(5)
+  windowEnd   String    @db.NVarChar(5)
+  /// Pack id to the times before fasting, to turn back at the end.
+  prior       String    @default("{}") @db.NVarChar(4000)
+  appliedAt   DateTime?
+  revertedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([householdId, personId])
+}
+
+/// Pharmacist sign-off per rule. New rules stay behind their flag until approved here.
+model RuleSignoff {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  ruleId     String    @db.NVarChar(60)
+  version    String    @db.NVarChar(20)
+  status     String    @db.NVarChar(12)
+  signedBy   String?   @db.NVarChar(200)
+  signedAt   DateTime?
+  note       String?   @db.NVarChar(1000)
+  createdAt  DateTime  @default(now())
+
+  @@unique([ruleId, version])
+}
+
+model SupportTicket {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  kind       String    @db.NVarChar(12)
+  errorCode  String?   @db.NVarChar(40)
+  memberId   String?   @db.UniqueIdentifier
+  subject    String    @db.NVarChar(200)
+  body       String?   @db.NVarChar(4000)
+  status     String    @default("open") @db.NVarChar(10)
+  replies    String    @default("[]") @db.NVarChar(Max)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([errorCode])
+}
+
+/// Admin roles beyond the owner list: pharmacist (rules only) and support (no health data).
+model AdminRole {
+  email     String    @id @db.NVarChar(200)
+  role      String    @db.NVarChar(20)
+  createdAt DateTime  @default(now())
 }

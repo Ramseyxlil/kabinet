@@ -1,0 +1,93 @@
+{
+  "version": 2,
+  "note": "Rules added in v1.1.0. Every rule is pending pharmacist review and stays behind its feature flag until signed off in admin (Rules and content). The model never decides any of these: they are matched in code.",
+  "g6pd": {
+    "flag": "pgx_checks",
+    "severity": "amber",
+    "text": {
+      "en": "This medicine may not be right for people with G6PD deficiency. Ask your pharmacist or doctor before taking it.",
+      "pcm": "This medicine fit no good for person wey get G6PD deficiency. Ask your pharmacist or doctor before you take am."
+    },
+    "rules": [
+      { "id": "G6PD_PRIMAQUINE", "ingredients": ["primaquine"], "source": "CPIC Guideline for G6PD deficiency and medication use (Gammal et al., Clin Pharmacol Ther 2023); WHO Guidelines for malaria (G6PD testing before primaquine)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_TAFENOQUINE", "ingredients": ["tafenoquine"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023); tafenoquine prescribing information (G6PD testing required)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_DAPSONE", "ingredients": ["dapsone"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_METHYLENE_BLUE", "ingredients": ["methylene blue", "methylthioninium"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_RASBURICASE", "ingredients": ["rasburicase"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023); rasburicase prescribing information (contraindicated in G6PD deficiency)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_PEGLOTICASE", "ingredients": ["pegloticase"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023); pegloticase prescribing information", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_NITROFURANTOIN", "ingredients": ["nitrofurantoin"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "G6PD_SULFAMETHOXAZOLE", "ingredients": ["sulfamethoxazole", "sulfadoxine"], "source": "CPIC Guideline for G6PD deficiency (Gammal et al., 2023)", "reviewStatus": "pending_pharmacist_review" }
+    ],
+    "genotypeRules": [],
+    "genotypeNote": "No genotype rules yet: add them only with a published reference reviewed by a pharmacist."
+  },
+  "courses": {
+    "antibiotic": {
+      "flag": "antibiotic_course",
+      "ingredients": ["amoxicillin", "ampicillin", "cloxacillin", "flucloxacillin", "penicillin", "phenoxymethylpenicillin", "co-amoxiclav", "clavulanic acid", "cefuroxime", "cefixime", "ceftriaxone", "cefalexin", "cephalexin", "azithromycin", "clarithromycin", "erythromycin", "ciprofloxacin", "levofloxacin", "ofloxacin", "doxycycline", "tetracycline", "metronidazole", "tinidazole", "sulfamethoxazole", "trimethoprim", "nitrofurantoin", "gentamicin", "clindamycin"],
+      "text": {
+        "en": "Day {day} of {total}. Finish the whole course, even if you feel better.",
+        "pcm": "Day {day} out of {total}. Finish the whole course, even if body don better."
+      },
+      "source": "WHO antimicrobial resistance guidance on completing prescribed courses",
+      "reviewStatus": "pending_pharmacist_review"
+    },
+    "antimalarial": {
+      "flag": "malaria_nudge",
+      "ingredients": ["artemether", "lumefantrine", "artesunate", "amodiaquine", "dihydroartemisinin", "piperaquine", "sulfadoxine", "pyrimethamine", "quinine", "chloroquine", "mefloquine", "atovaquone", "proguanil", "primaquine"],
+      "question": {
+        "en": "Did you do a malaria test?",
+        "pcm": "You don do malaria test?"
+      },
+      "info": {
+        "en": "A quick test at a pharmacy, clinic or lab shows if it is malaria. If the test is negative, ask what else could be causing the fever. This does not stop you taking the medicine.",
+        "pcm": "Quick test for pharmacy, clinic or lab go show if na malaria. If the test negative, ask wetin else fit dey cause the fever. This one no stop you to take the medicine."
+      },
+      "source": "WHO Guidelines for malaria: parasitological confirmation before treatment",
+      "reviewStatus": "pending_pharmacist_review"
+    }
+  },
+  "redFlags": {
+    "flag": "side_effect_diary",
+    "severity": "red",
+    "text": {
+      "en": "Go to a clinic or pharmacist now.",
+      "pcm": "Go clinic or pharmacist now now."
+    },
+    "rules": [
+      { "id": "RF_FACE_SWELLING", "patterns": ["face swell", "face is swell", "face swollen", "swollen face", "swelling of the face", "lips swollen", "lip swollen", "lips are swollen", "tongue swollen", "lips swell", "swollen lip", "tongue swell", "swollen tongue", "eye swell", "throat swell", "face don swell", "lip don swell", "mouth don swell"], "source": "Signs of anaphylaxis (WHO, Resuscitation Council UK)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "RF_BREATHING", "patterns": ["can't breathe", "cannot breathe", "trouble breathing", "hard to breathe", "short of breath", "shortness of breath", "wheez", "no fit breathe", "breath dey hard", "breathing hard"], "source": "Signs of anaphylaxis (WHO, Resuscitation Council UK)", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "RF_SPREADING_RASH", "patterns": ["rash spreading", "spreading rash", "rash all over", "rash everywhere", "skin peeling", "blisters", "rash dey spread", "rash full body"], "source": "Serious skin reactions (SJS/TEN) warning signs, NHS", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "RF_FAINTING", "patterns": ["fainted", "faint", "passed out", "collapsed", "unconscious", "fall down", "e faint", "black out", "blacked out"], "source": "Collapse and fainting as emergency signs, NHS", "reviewStatus": "pending_pharmacist_review" },
+      { "id": "RF_FIT", "patterns": ["a fit", "fits", "fitting", "seizure", "convulsion", "jerking", "e dey shake"], "source": "WHO IMCI danger signs (convulsions)", "reviewStatus": "pending_pharmacist_review" }
+    ]
+  },
+  "readings": {
+    "flag": "bp_sugar_log",
+    "text": {
+      "en": "Go to a clinic today.",
+      "pcm": "Go clinic today."
+    },
+    "bp": { "systolicAtOrAbove": 180, "diastolicAtOrAbove": 120, "systolicBelow": 90, "source": "American Heart Association: hypertensive crisis 180/120 mm Hg; low blood pressure below 90 systolic", "reviewStatus": "pending_pharmacist_review" },
+    "sugar": { "mmolBelow": 3.9, "mmolAtOrAbove": 16.7, "source": "American Diabetes Association Standards of Care: hypoglycaemia below 3.9 mmol/L (70 mg/dL); 16.7 mmol/L (300 mg/dL) needs urgent review", "reviewStatus": "pending_pharmacist_review" }
+  },
+  "fasting": {
+    "flag": "fasting_mode",
+    "flexiblePatterns": ["with or without food", "with or without meals", "at any time of day", "at any time of the day", "regardless of meals", "independently of meals"],
+    "keepText": {
+      "en": "Ask your pharmacist before changing these times.",
+      "pcm": "Ask your pharmacist before you change these times."
+    },
+    "source": "Leaflet statements that a medicine may be taken without regard to meals",
+    "reviewStatus": "pending_pharmacist_review"
+  },
+  "disposal": {
+    "flag": "monthly_sweep",
+    "text": {
+      "en": "Do not flush medicines or throw them in open bins. Take expired, finished or recalled medicines back to a pharmacy. If a NAFDAC alert names the pack, keep it aside and follow the alert.",
+      "pcm": "No flush medicine or throw am for open bin. Carry medicine wey don expire, finish or wey dem recall go back to pharmacy. If NAFDAC alert mention the pack, keep am aside and follow wetin the alert talk."
+    },
+    "source": "NAFDAC and WHO guidance on safe disposal of pharmaceuticals",
+    "reviewStatus": "pending_pharmacist_review"
+  }
+}

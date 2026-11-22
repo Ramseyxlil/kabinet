@@ -141,3 +141,71 @@ Shown as fixed text, never generated: cannot drink or breastfeed or vomits every
 3. Which other duplicate-ingredient pairs or classes should we add (for example NSAIDs, or artemisinin combinations)?
 4. Is "under 12" the right reading of "not for children" with no age?
 5. Are the danger signs complete for a day-3 antimalarial or antibiotic check-in?
+
+## Rules added in v1.1.0 (all pending)
+
+These are in `api/src/rules/rules.v2.json` and matched in code (`api/src/rules/extras.ts`). Each one stays behind its feature flag until it is signed off in admin, under Rules and content. Status for every row: **pending pharmacist review**.
+
+### G6PD (flag `pgx_checks`, off). Always amber, never red
+
+Shown only when the person's G6PD status is set to "deficient". Text: "This medicine may not be right for people with G6PD deficiency. Ask your pharmacist or doctor before taking it."
+
+| Rule | Ingredients | Source |
+|---|---|---|
+| G6PD_PRIMAQUINE | primaquine | CPIC Guideline for G6PD deficiency and medication use (Gammal et al., Clin Pharmacol Ther 2023); WHO Guidelines for malaria |
+| G6PD_TAFENOQUINE | tafenoquine | CPIC 2023; tafenoquine prescribing information |
+| G6PD_DAPSONE | dapsone | CPIC 2023 |
+| G6PD_METHYLENE_BLUE | methylene blue, methylthioninium | CPIC 2023 |
+| G6PD_RASBURICASE | rasburicase | CPIC 2023; rasburicase prescribing information |
+| G6PD_PEGLOTICASE | pegloticase | CPIC 2023; pegloticase prescribing information |
+| G6PD_NITROFURANTOIN | nitrofurantoin | CPIC 2023 |
+| G6PD_SULFAMETHOXAZOLE | sulfamethoxazole, sulfadoxine | CPIC 2023 |
+
+Genotype (AA, AS, SS, AC, SC) is stored but has **no rules**. We will only add one with a published reference you have reviewed.
+
+### Courses
+
+| Rule | Flag | What it does | Source |
+|---|---|---|---|
+| COURSE_ANTIBIOTIC | `antibiotic_course` | For a listed antibiotic, shows "Day 3 of 7. Finish the whole course, even if you feel better." The course length is taken only from a leaflet sentence such as "for 7 days" or "5-day course", or typed by the user. It is never guessed. | WHO guidance on completing prescribed courses |
+| MALARIA_TEST_NUDGE | `malaria_nudge` | For a listed antimalarial, asks "Did you do a malaria test?" with a short note on where to test. It never stops the user taking the medicine. | WHO Guidelines for malaria: confirm before treatment |
+
+### Side effect diary red flags (flag `side_effect_diary`). Red: "Go to a clinic or pharmacist now."
+
+| Rule | Words matched (English and Pidgin) | Source |
+|---|---|---|
+| RF_FACE_SWELLING | face, lips, tongue, eyes or throat swelling ("face don swell") | Signs of anaphylaxis (WHO, Resuscitation Council UK) |
+| RF_BREATHING | can't breathe, short of breath, wheezing, "no fit breathe" | Signs of anaphylaxis |
+| RF_SPREADING_RASH | rash spreading or all over, skin peeling, blisters | Warning signs of serious skin reactions (SJS/TEN), NHS |
+| RF_FAINTING | fainted, passed out, collapsed, unconscious | NHS emergency signs |
+| RF_FIT | a fit, fits, seizure, convulsion, jerking, "e dey shake" | WHO IMCI danger signs |
+
+### BP and sugar log (flag `bp_sugar_log`). "Go to a clinic today."
+
+| Rule | Threshold | Source |
+|---|---|---|
+| READING_BP | Systolic 180 or above, or diastolic 120 or above (high). Systolic below 90 (low). | American Heart Association (hypertensive crisis 180/120) |
+| READING_SUGAR | Below 3.9 mmol/L (70 mg/dL) (low). 16.7 mmol/L (300 mg/dL) or above (high). | ADA Standards of Care |
+
+### Fasting mode (flag `fasting_mode`, off)
+
+| Rule | What it does | Source |
+|---|---|---|
+| FASTING_FLEXIBLE | Moves doses into the eating window only when the leaflet says "with or without food", "at any time of day" or "regardless of meals", and only when every dose still fits inside the eating window after moving them all by the same amount (so the gap between doses stays the same; the first dose goes 30 minutes after the window opens). Otherwise it keeps the times and says "Ask your pharmacist before changing these times." The times are turned back when fasting ends. | The leaflet's own statement |
+
+### Monthly sweep (flag `monthly_sweep`)
+
+| Rule | What it does | Source |
+|---|---|---|
+| DISPOSAL_GUIDANCE | Fixed disposal text: do not flush or throw medicines in open bins; take them back to a pharmacy; follow a NAFDAC alert when one names the pack. | NAFDAC and WHO guidance on disposing of medicines |
+
+### Clash watch (flag `clash_watch`)
+
+No new rules. It re-runs R1, R4, R5, R5B, R6 and R6B (and the G6PD rules when `pgx_checks` is on) across the person's whole active cabinet whenever a pack is added or their health details change.
+
+### Questions for the pharmacist (v1.1.0)
+
+1. Is the G6PD list complete enough, and should any of it be red instead of amber? (We keep it amber unless you say otherwise.)
+2. Are the BP and sugar thresholds right for "go to a clinic today"?
+3. Are the red flag words complete, and do any of them risk false alarms?
+4. Is the fasting rule (leaflet says any time, same gaps kept, everything else unchanged) safe as written?

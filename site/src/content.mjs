@@ -183,3 +183,19 @@ export const deleteAccount = () => `
 
 export const notFound = () => `
 <article class="wrap prose narrow"><h1>Page not found</h1><p><a href="/">Go to the home page</a>.</p></article>`;
+
+export const clinic = () => `
+<article class="wrap prose narrow">
+<h1>Doctor visit card</h1>
+<p class="card" id="clinic-header">Made by the patient from their own records in Kabinet. This is not a medical record.</p>
+<div id="clinic-body" aria-live="polite"><p>Loading the card...</p></div>
+<p class="small">This view is read only. It ends 24 hours after it was shared, or sooner if the patient stops sharing it.</p>
+</article>`;
+
+export const join = () => `
+<article class="wrap prose narrow">
+<h1>Join a family on Kabinet</h1>
+<div id="join-body" aria-live="polite"><p>Checking the invite...</p></div>
+<p><a class="btn btn-primary" id="join-open" href="#">Open in Kabinet</a></p>
+<p class="small">Do not have Kabinet yet? Install it from Google Play, sign in, then tap this link again.</p>
+</article>`;

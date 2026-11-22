@@ -6,6 +6,7 @@ import { pj } from "../lib/json.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { AGE_BANDS, encryptHealth, requireConsent, toPersonOut } from "../services/persons.js";
 import type { HealthProfile } from "../rules/engine.js";
+import { recheckPerson } from "../services/clash.js";
 
 const Health = z.object({
   ageBand: z.enum(AGE_BANDS).nullable().optional(),
@@ -15,6 +16,9 @@ const Health = z.object({
   breastfeeding: z.boolean().optional(),
   allergies: z.array(z.string().min(1).max(60)).max(30).optional(),
   conditions: z.array(z.string().min(1).max(80)).max(30).optional(),
+  g6pd: z.enum(["normal", "deficient", "unknown"]).nullable().optional(),
+  genotype: z.enum(["AA", "AS", "SS", "AC", "SC", "unknown"]).nullable().optional(),
+  emergencyContact: z.object({ name: z.string().min(1).max(80), phone: z.string().min(5).max(20) }).nullable().optional(),
 });
 const PersonIn = z.object({ displayName: z.string().min(1).max(80), health: Health.default({}) });
 
@@ -81,6 +85,8 @@ export async function personRoutes(app: FastifyInstance) {
       where: { id },
       data: { displayName: body.displayName ?? p.displayName, ...(body.health ? { healthEnc: await encryptHealth({ ...current, ...body.health } as HealthProfile) } : {}) },
     });
+    // Clash watch: new health details can make an existing pack a problem.
+    if (body.health) await recheckPerson(d, c.hh, id).catch(() => undefined);
     return { person: await toPersonOut(updated) };
   });
 
