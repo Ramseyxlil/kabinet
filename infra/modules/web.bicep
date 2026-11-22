@@ -2,6 +2,8 @@ param location string
 param name string
 param tags object
 param appSettings object
+@description('Log Analytics workspace that receives the API console and HTTP logs.')
+param workspaceName string = ''
 
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: 'asp-${name}'
@@ -45,6 +47,24 @@ resource scm 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-04-01'
   parent: site
   name: 'scm'
   properties: { allow: false }
+}
+
+resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = if (!empty(workspaceName)) {
+  name: workspaceName
+}
+
+// The API writes one JSON line per request to stdout. Sending console and HTTP logs to Log
+// Analytics makes failed requests searchable (AppServiceConsoleLogs, AppServiceHTTPLogs).
+resource diag 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = if (!empty(workspaceName)) {
+  name: 'api-logs'
+  scope: site
+  properties: {
+    workspaceId: workspace.id
+    logs: [
+      { category: 'AppServiceConsoleLogs', enabled: true }
+      { category: 'AppServiceHTTPLogs', enabled: true }
+    ]
+  }
 }
 
 output principalId string = site.identity.principalId

@@ -131,6 +131,7 @@ module web 'modules/web.bicep' = {
     location: location
     name: webAppName
     tags: tags
+    workspaceName: monitoring.outputs.workspaceName
     appSettings: {
       APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
       KEY_VAULT_URL: keyVault.outputs.uri
