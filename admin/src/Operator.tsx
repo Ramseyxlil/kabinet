@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./auth";
+import { UserFamilies, type Role } from "./Sections";
 
 type Lang2 = { en: string; pcm: string };
 type Controls = {
@@ -71,7 +72,7 @@ export function ControlPanel() {
         <LangFields label="Message" value={c.maintenance.message} onChange={(v) => setC({ ...c, maintenance: { ...c.maintenance, message: v } })} />
         <label>Ends at (optional)<input type="datetime-local" value={toLocal(c.maintenance.until)} onChange={(e) => setC({ ...c, maintenance: { ...c.maintenance, until: fromLocal(e.target.value) } })} /></label>
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>Feature switches</h2>
         {Object.entries(c.features).map(([k, f]) => (
           <div key={k} className="feature-row">
@@ -80,14 +81,14 @@ export function ControlPanel() {
           </div>
         ))}
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>App versions</h2>
         <div className="grid2">
           <label>Minimum version (below it the app must update)<input value={c.minVersion} onChange={(e) => setC({ ...c, minVersion: e.target.value })} /></label>
           <label>Latest version (below it the app suggests an update)<input value={c.latestVersion} onChange={(e) => setC({ ...c, latestVersion: e.target.value })} /></label>
         </div>
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>Banner</h2>
         <label className="switch-row"><input type="checkbox" checked={!!c.banner} onChange={(e) => setC({ ...c, banner: e.target.checked ? { level: "info", text: { en: "", pcm: "" }, link: null, expiresAt: null } : null })} /> Show a banner in the app</label>
         {c.banner && (
@@ -101,7 +102,7 @@ export function ControlPanel() {
           </>
         )}
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <label>Why are you changing this? (saved in the audit log)<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
         <div className="row"><button className="primary" onClick={save}>Save controls</button></div>
         {msg && <p role="status">{msg}</p>}
@@ -116,7 +117,7 @@ type UserPage = {
   messages: { id: string; type: string; priority: string; title: string; createdAt: string }[];
 };
 
-function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
+function UserDetail({ id, onBack, role }: { id: string; onBack: () => void; role: Role }) {
   const { data, error, reload } = useData<UserPage>(`/api/admin/users/${id}`);
   const [health, setHealth] = useState<unknown[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -143,7 +144,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
   return (
     <>
       <button className="link" onClick={onBack}>Back to users</button>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>{u.identity}</h2>
         <table><tbody>
           <tr><th>Household</th><td className="mono">{u.householdId}</td></tr>
@@ -156,12 +157,12 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <tr><th>Status</th><td>{u.suspended ? `Suspended ${fmt(u.suspended.at)}: ${u.suspended.reason}` : "Active"}</td></tr>
         </tbody></table>
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>Health details</h2>
         {health ? <pre className="body">{JSON.stringify(health, null, 2)}</pre> : <p className="muted">Hidden. Revealing needs a reason, is logged, and appears in the weekly digest.</p>}
         {!health && <button onClick={() => action("reveal-health", { label: "Reveal health details" })}>Reveal</button>}
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>Actions</h2>
         <div className="row">
           {u.suspended ? <button onClick={() => action("unsuspend", { label: "Unsuspend" })}>Unsuspend</button> : <button className="danger" onClick={() => action("suspend", { label: "Suspend", confirmWord: "SUSPEND" })}>Suspend</button>}
@@ -172,22 +173,23 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
         {msg && <p role="status">{msg}</p>}
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>Recent messages</h2>
         <table><thead><tr><th>When</th><th>Type</th><th>Title</th><th></th></tr></thead>
           <tbody>{data.messages.map((m) => <tr key={m.id}><td>{fmt(m.createdAt)}</td><td>{m.type} ({m.priority})</td><td>{m.title}</td><td><button onClick={() => action("resend", { label: "Resend message", extra: { notificationId: m.id } })}>Resend</button></td></tr>)}</tbody></table>
       </section>
+      <UserFamilies userId={id} role={role} />
     </>
   );
 }
 
-export function Users() {
+export function Users({ role = "owner" }: { role?: Role }) {
   const [q, setQ] = useState("");
   const [from, setFrom] = useState("");
   const [rows, setRows] = useState<UserRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  if (open) return <UserDetail id={open} onBack={() => setOpen(null)} />;
+  if (open) return <UserDetail role={role} id={open} onBack={() => setOpen(null)} />;
   const search = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setErr(null);
@@ -199,7 +201,7 @@ export function Users() {
     }
   };
   return (
-    <section className="card">
+    <section className="card" tabIndex={0}>
       <form className="row" onSubmit={search}>
         <input aria-label="Email, phone or household id" placeholder="Full email, phone or household id" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className="inline">Joined since<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
@@ -226,7 +228,7 @@ export function Broadcasts() {
   const payload = () => ({ segment: Object.fromEntries(Object.entries(seg).filter(([, v]) => v)), channels, priority, title, body });
   return (
     <>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>New broadcast</h2>
         <LangFields label="Title" value={title} onChange={(v) => { setTitle(v); setPreview(null); }} />
         <LangFields label="Message" value={body} onChange={(v) => { setBody(v); setPreview(null); }} />
@@ -262,7 +264,7 @@ export function Broadcasts() {
         {preview && <p className="preview">Audience: <strong>{preview.audience}</strong> households.{preview.needsApproval ? " More than 1,000: this needs the email approval before anything is sent." : ""}</p>}
         {msg && <p role="status">{msg}</p>}
       </section>
-      <section className="card">
+      <section className="card" tabIndex={0}>
         <h2>Sent and pending</h2>
         <table><thead><tr><th>When</th><th>Title</th><th>Audience</th><th>Status</th><th>Sent</th><th>By</th></tr></thead>
           <tbody>{data?.broadcasts.map((b) => <tr key={b.id}><td>{fmt(b.createdAt)}</td><td>{b.titleEn}</td><td>{b.audience}</td><td>{b.status}</td><td>{b.sentCount}</td><td>{b.createdBy}</td></tr>)}</tbody></table>
@@ -275,7 +277,7 @@ export function Audit() {
   const { data, error } = useData<{ entries: { id: string; actor: string; action: string; target: string | null; reason: string | null; createdAt: string }[] }>("/api/admin/audit");
   if (error) return <p className="err">{error}</p>;
   return (
-    <section className="card">
+    <section className="card" tabIndex={0}>
       <p className="muted small">Append-only: the database refuses any change or deletion of these rows.</p>
       <table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Why</th></tr></thead>
         <tbody>{data?.entries.map((e) => <tr key={e.id}><td>{fmt(e.createdAt)}</td><td>{e.actor}</td><td>{e.action}</td><td className="mono small">{e.target}</td><td>{e.reason}</td></tr>)}</tbody></table>

@@ -81,3 +81,9 @@ pre.body { white-space: pre-wrap; background: var(--bg); padding: 10px; border-r
 .choices-inline legend { font-weight: 700; margin-bottom: 4px; }
 label.inline { flex-direction: row; align-items: center; gap: 8px; }
 label.inline input { width: auto; }
+ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+label { display: inline-flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+input, select { font: inherit; padding: 8px 10px; border: 1.5px solid #B9C0BA; border-radius: 10px; min-height: 40px; color: var(--ink); background: #fff; }
+input[type="checkbox"] { min-height: 24px; width: 24px; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+@media (max-width: 800px) { main { padding: 16px; } table { font-size: 14px; } }

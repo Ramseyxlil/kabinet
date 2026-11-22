@@ -6,7 +6,12 @@ let pca: PublicClientApplication | undefined;
 let cfg: AdminConfig | undefined;
 
 /** `redirectPath` is /admin/ for the dashboard and /approve/ for approval links from email. */
+// Playwright sets this before the page loads, to test the pages without a Microsoft sign-in.
+// It changes nothing on the server: every API call is still checked there.
+const testMode = typeof window !== "undefined" && (window as unknown as { __kabinetAdminTest?: boolean }).__kabinetAdminTest === true;
+
 export async function initAuth(redirectPath = "/admin/"): Promise<AccountInfo | null> {
+  if (testMode) return { name: "Test admin", username: "owner@example.org" } as AccountInfo;
   cfg = (await (await fetch("/api/admin-config")).json()) as AdminConfig;
   pca = new PublicClientApplication({
     auth: { clientId: cfg.clientId, authority: `https://login.microsoftonline.com/${cfg.tenantId}`, redirectUri: `${location.origin}${redirectPath}` },
@@ -37,6 +42,7 @@ export async function signOut(): Promise<void> {
 }
 
 async function tokens(): Promise<{ access: string; id: string }> {
+  if (testMode) return { access: "test", id: "test" };
   const account = pca!.getActiveAccount();
   if (!account) throw new Error("not signed in");
   try {

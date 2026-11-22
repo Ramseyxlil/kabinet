@@ -1,23 +1,22 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, signOut } from "./auth";
 import { Audit, Broadcasts, ControlPanel, Users } from "./Operator";
+import { CostsSection, FlagsSection, MoneySection, QualitySection, RolesSection, RulesSection, SupportSection, TodaySection, useApi, type Role } from "./Sections";
 
-type Tab = "overview" | "agents" | "controls" | "users" | "broadcasts" | "audit" | "alerts" | "greenbook" | "snaps" | "reports" | "amber" | "rules" | "deletions" | "config";
-const TABS: [Tab, string][] = [
-  ["overview", "Overview"],
-  ["agents", "Agents"],
-  ["controls", "Control panel"],
-  ["users", "Users"],
-  ["broadcasts", "Broadcasts"],
-  ["alerts", "Alerts queue"],
-  ["greenbook", "Greenbook"],
-  ["snaps", "Snaps"],
-  ["reports", "Output reports"],
-  ["amber", "Amber products"],
-  ["rules", "Rules"],
-  ["deletions", "Deletion requests"],
-  ["config", "Config"],
-  ["audit", "Audit log"],
+type Tab = "today" | "users" | "flags" | "money" | "rules" | "data" | "agents" | "messages" | "support" | "quality" | "costs" | "security";
+const TABS: [Tab, string, Role[]][] = [
+  ["today", "Today", ["owner", "support"]],
+  ["users", "Users and families", ["owner", "support"]],
+  ["flags", "Feature flags", ["owner"]],
+  ["money", "Money", ["owner"]],
+  ["rules", "Rules and content", ["owner", "pharmacist"]],
+  ["data", "Data", ["owner"]],
+  ["agents", "Agents", ["owner"]],
+  ["messages", "Messages", ["owner"]],
+  ["support", "Support", ["owner", "support"]],
+  ["quality", "Quality", ["owner", "support"]],
+  ["costs", "Costs", ["owner"]],
+  ["security", "Security", ["owner"]],
 ];
 
 function useLoad<T>(path: string | null, deps: unknown[] = []) {
@@ -38,7 +37,7 @@ const pct = (n: number | null | undefined) => (n === null || n === undefined ? "
 
 function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="card">
+    <section className="card" tabIndex={0} aria-label={title}>
       {title && <h2>{title}</h2>}
       {children}
     </section>
@@ -433,24 +432,73 @@ function Config() {
   );
 }
 
+/** One section failing to draw never blanks the rest of the admin. */
+class SectionBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+  static getDerivedStateFromError(e: Error) {
+    return { error: e.message };
+  }
+  render() {
+    return this.state.error ? <p className="err" role="alert">This section could not be shown: {this.state.error}</p> : this.props.children;
+  }
+}
+
+function DataSection() {
+  const [sub, setSub] = useState<"alerts" | "greenbook" | "amber" | "snaps">("alerts");
+  return (
+    <>
+      <div className="split" role="tablist" aria-label="Data views">
+        {(["alerts", "greenbook", "amber", "snaps"] as const).map((k) => <button key={k} role="tab" aria-selected={sub === k} className={sub === k ? "primary" : ""} onClick={() => setSub(k)}>{{ alerts: "NAFDAC alerts queue", greenbook: "Greenbook and scrapers", amber: "Amber queue", snaps: "Snaps" }[k]}</button>)}
+      </div>
+      {sub === "alerts" && <Alerts />}
+      {sub === "greenbook" && <Greenbook />}
+      {sub === "amber" && <Amber />}
+      {sub === "snaps" && <Snaps />}
+    </>
+  );
+}
+
 export default function App({ name }: { name: string }) {
-  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1).split("?")[0] as Tab) || "overview");
+  const me = useApi<{ role: Role }>("/api/admin/v2/me");
+  const role: Role | null = me.data?.role ?? null;
+  const allowed = TABS.filter(([, , roles]) => role !== null && roles.includes(role));
+  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1).split("?")[0] as Tab) || "today");
+  useEffect(() => {
+    if (role && !allowed.some(([k]) => k === tab)) setTab(allowed[0]![0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role]);
   useEffect(() => {
     if (location.hash.slice(1).split("?")[0] !== tab) location.hash = tab;
   }, [tab]);
-  const views: Record<Tab, ReactNode> = { overview: <Overview />, agents: <Agents />, controls: <ControlPanel />, users: <Users />, broadcasts: <Broadcasts />, audit: <Audit />, alerts: <Alerts />, greenbook: <Greenbook />, snaps: <Snaps />, reports: <Reports />, amber: <Amber />, rules: <Rules />, deletions: <Deletions />, config: <Config /> };
+  if (me.error) return <div className="center"><h1>Kabinet admin</h1><p className="err" role="alert">{me.error}</p><button onClick={() => signOut()}>Sign out</button></div>;
+  if (!role) return <p className="center muted" role="status">Loading…</p>;
+  const views: Record<Tab, ReactNode> = {
+    today: <><TodaySection go={(k) => setTab((k === "rules" || k === "support" || k === "agents" ? k : "today") as Tab)} />{role === "owner" && <Overview />}</>,
+    users: <Users role={role} />,
+    flags: <><FlagsSection /><ControlPanel /></>,
+    money: <MoneySection />,
+    rules: <><RulesSection />{role === "owner" && <Rules />}</>,
+    data: <DataSection />,
+    agents: <Agents />,
+    messages: <Broadcasts />,
+    support: <><SupportSection /><Reports /></>,
+    quality: <QualitySection role={role} />,
+    costs: <><CostsSection /><Config /></>,
+    security: <><RolesSection /><Deletions /><Audit /></>,
+  };
+  const current = allowed.some(([k]) => k === tab) ? tab : allowed[0]![0];
   return (
     <div className="shell">
       <aside>
         <div className="brand">Kabinet admin</div>
         <nav aria-label="Admin sections">
-          {TABS.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>{l}</button>)}
+          {allowed.map(([k, l]) => <button key={k} className={current === k ? "on" : ""} aria-current={current === k ? "page" : undefined} onClick={() => setTab(k)}>{l}</button>)}
         </nav>
-        <div className="who"><span className="muted small">{name}</span><button className="link" onClick={() => signOut()}>Sign out</button></div>
+        <div className="who"><span className="muted small">{name} ({role})</span><button className="link" onClick={() => signOut()}>Sign out</button></div>
       </aside>
       <main>
-        <h1>{TABS.find(([k]) => k === tab)?.[1]}</h1>
-        {views[tab]}
+        <h1>{TABS.find(([k]) => k === current)?.[1]}</h1>
+        <SectionBoundary key={current}>{views[current]}</SectionBoundary>
       </main>
     </div>
   );

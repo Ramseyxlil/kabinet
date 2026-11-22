@@ -12,6 +12,9 @@ const site = join(here, "..", "..", "site", "dist");
 if (!existsSync(join(site, "csp.json"))) throw new Error("build the site first: pnpm --filter @kabinet/site build");
 const root = mkdtempSync(join(tmpdir(), "kabinet-web-"));
 cpSync(site, join(root, "site"), { recursive: true });
+// The admin SPA too, when built, so its Playwright and axe tests run against production headers.
+const admin = join(here, "..", "..", "admin", "dist");
+if (existsSync(join(admin, "index.html"))) cpSync(admin, join(root, "admin"), { recursive: true });
 const port = Number(process.env.PORT ?? 4180);
 const app = await buildApp({ staticRoot: root });
 await app.listen({ port, host: "127.0.0.1" });
