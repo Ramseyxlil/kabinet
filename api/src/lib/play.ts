@@ -26,8 +26,15 @@ export interface PlayClient {
   /** Revokes access now and refunds in full (double payment). */
   revokeAndRefund(token: string): Promise<void>;
   /** Read-only check: the subscription products of the app (monetization.subscriptions.list). */
-  listSubscriptions(): Promise<{ status: number; products: string[]; error?: string }>;
+  listSubscriptions(): Promise<{ status: number; products: string[]; plans?: PlayPlan[]; error?: string }>;
 }
+
+/** One subscription product as Play Console has it: base plans and offers (read-only check). */
+export type PlayPlan = {
+  productId: string;
+  basePlans: Array<{ id: string; state?: string; autoRenewing: boolean }>;
+  offers: Array<{ basePlanId: string; offerId: string; state?: string; phases: string[]; error?: string }>;
+};
 
 let cached: { token: string; until: number } | undefined;
 
@@ -106,8 +113,32 @@ class GooglePlay implements PlayClient {
     const text = await r.text();
     if (!r.ok) return { status: r.status, products: [], error: text.slice(0, 300) };
     // An app with no subscription products can answer with an empty body.
-    const j = (text ? JSON.parse(text) : {}) as { subscriptions?: Array<{ productId: string }> };
-    return { status: r.status, products: (j.subscriptions ?? []).map((x) => x.productId) };
+    type Phase = { duration?: string; regionalConfigs?: Array<{ free?: object }>; otherRegionsConfig?: { free?: object } };
+    const j = (text ? JSON.parse(text) : {}) as {
+      subscriptions?: Array<{ productId: string; basePlans?: Array<{ basePlanId: string; state?: string; autoRenewingBasePlanType?: object }> }>;
+    };
+    const subs = j.subscriptions ?? [];
+    const plans: PlayPlan[] = [];
+    for (const s of subs) {
+      const plan: PlayPlan = {
+        productId: s.productId,
+        basePlans: (s.basePlans ?? []).map((b) => ({ id: b.basePlanId, state: b.state, autoRenewing: !!b.autoRenewingBasePlanType })),
+        offers: [],
+      };
+      // "-" lists the offers of every base plan of the product.
+      const o = await fetch(`${BASE}/subscriptions/${encodeURIComponent(s.productId)}/basePlans/-/offers`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+      const ot = await o.text();
+      if (!o.ok) plan.offers.push({ basePlanId: "-", offerId: "-", phases: [], error: `HTTP ${o.status}: ${ot.slice(0, 200)}` });
+      else {
+        const oj = (ot ? JSON.parse(ot) : {}) as { subscriptionOffers?: Array<{ basePlanId: string; offerId: string; state?: string; phases?: Phase[] }> };
+        for (const x of oj.subscriptionOffers ?? []) {
+          const phases = (x.phases ?? []).map((p) => `${p.duration ?? "?"}${p.regionalConfigs?.[0]?.free || p.otherRegionsConfig?.free ? " free" : ""}`);
+          plan.offers.push({ basePlanId: x.basePlanId, offerId: x.offerId, state: x.state, phases });
+        }
+      }
+      plans.push(plan);
+    }
+    return { status: r.status, products: subs.map((x) => x.productId), plans };
   }
   async getSubscription(token: string) {
     return (await (await call(`/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`)).json()) as SubscriptionV2;

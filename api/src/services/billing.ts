@@ -111,6 +111,27 @@ export type Rtdn = {
   testNotification?: { version: string };
 };
 
+/** What one RTDN push did. No purchase token, order id or person: only the kind and the outcome. */
+export function rtdnSummary(n: Rtdn, handled: string, messageId?: string): Record<string, string> {
+  const kind = n.testNotification ? "test" : n.voidedPurchaseNotification ? "voided" : n.subscriptionNotification ? "subscription" : "other";
+  const type = n.subscriptionNotification ? RTDN_TYPES[n.subscriptionNotification.notificationType] ?? `TYPE_${n.subscriptionNotification.notificationType}` : undefined;
+  return { msg: "rtdn", handled, kind, ...(type ? { type } : {}), ...(messageId ? { messageId: messageId.slice(0, 40) } : {}) };
+}
+
+/**
+ * Keeps a row per handled RTDN (Event type play_rtdn). Function logs can be lost when a fresh
+ * instance is recycled before telemetry is sent, so the database is the record of delivery.
+ */
+export async function recordRtdn(d: Db, summary: Record<string, string>): Promise<void> {
+  await d.event.create({ data: { type: "play_rtdn", props: JSON.stringify(summary).slice(0, 2000) } });
+}
+
+/** The latest handled RTDN pushes, newest first (for the read-only Play check). */
+export async function recentRtdn(d: Db, take = 10): Promise<Array<Record<string, string>>> {
+  const rows = await d.event.findMany({ where: { type: "play_rtdn" }, orderBy: { createdAt: "desc" }, take });
+  return rows.map((r) => ({ at: r.createdAt.toISOString(), ...(JSON.parse(r.props) as Record<string, string>) }));
+}
+
 /** Handles one decoded RTDN message. Unknown tokens (bought outside a family) are ignored. */
 export async function handleRtdn(d: Db, n: Rtdn, now = new Date()): Promise<{ handled: string }> {
   if (n.testNotification) return { handled: "test" };

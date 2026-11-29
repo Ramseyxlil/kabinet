@@ -21,7 +21,7 @@ import { sendWeeklyDigest } from "./agents/digest.js";
 import { flushDeferredPushes } from "./agents/deferredPush.js";
 import { sendReviewerTestPush } from "./agents/testPush.js";
 import { fastingTick, missedDoseChain, monthlySweepPush, refillReminders, weeklyVoiceDigest } from "./agents/care.js";
-import { handleRtdn, type Rtdn } from "../../api/src/services/billing.js";
+import { handleRtdn, recentRtdn, recordRtdn, rtdnSummary, type Rtdn } from "../../api/src/services/billing.js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
@@ -125,19 +125,33 @@ app.http("play-rtdn", {
     const auth = req.headers.get("authorization") ?? "";
     const audience = process.env.RTDN_AUDIENCE;
     const pushAccount = process.env.RTDN_PUSH_SA;
-    if (!audience || !pushAccount || !auth.startsWith("Bearer ")) return { status: 401 };
+    if (!audience || !pushAccount || !auth.startsWith("Bearer ")) {
+      ctx.warn(JSON.stringify({ msg: "rtdn rejected", reason: !audience || !pushAccount ? "not_configured" : "no_bearer" }));
+      return { status: 401 };
+    }
     try {
       const { payload } = await jwtVerify(auth.slice(7), googleKeys, { issuer: ["https://accounts.google.com", "accounts.google.com"], audience });
-      if (payload.email !== pushAccount || payload.email_verified !== true) return { status: 403 };
+      if (payload.email !== pushAccount || payload.email_verified !== true) {
+        ctx.warn(JSON.stringify({ msg: "rtdn rejected", reason: "wrong_account" }));
+        return { status: 403 };
+      }
     } catch {
+      ctx.warn(JSON.stringify({ msg: "rtdn rejected", reason: "bad_token" }));
       return { status: 401 };
     }
     const body = (await req.json()) as { message?: { data?: string; messageId?: string } };
-    if (!body.message?.data) return { status: 204 };
+    if (!body.message?.data) {
+      ctx.log(JSON.stringify({ msg: "rtdn", handled: "empty", messageId: body.message?.messageId }));
+      return { status: 204 };
+    }
     const n = JSON.parse(Buffer.from(body.message.data, "base64").toString("utf8")) as Rtdn;
     // Errors return 500 so Pub/Sub retries with backoff.
-    const r = await handleRtdn(db(), n);
-    ctx.log(JSON.stringify({ msg: "rtdn", handled: r.handled, messageId: body.message.messageId }));
+    const d = db();
+    const r = await handleRtdn(d, n);
+    const summary = rtdnSummary(n, r.handled, body.message.messageId);
+    ctx.log(JSON.stringify(summary));
+    // The notification is already handled: a failed record must not make Pub/Sub send it again.
+    await recordRtdn(d, summary).catch((e) => ctx.error(JSON.stringify({ msg: "rtdn record failed", error: (e as Error).message.slice(0, 200) })));
     return { status: 204 };
   },
 });
@@ -161,7 +175,8 @@ app.http("agent-trigger", {
       // Read-only: proves workload identity federation and Play Console access from Azure.
       const { play } = await import("../../api/src/lib/play.js");
       try {
-        return { jsonBody: await play().listSubscriptions() };
+        const recent = await recentRtdn(d).catch((e) => [{ error: (e as Error).message.slice(0, 200) }]);
+        return { jsonBody: { ...(await play().listSubscriptions()), recentRtdn: recent } };
       } catch (e) {
         return { jsonBody: { status: 0, products: [], error: (e as Error).message.slice(0, 1200) } };
       }

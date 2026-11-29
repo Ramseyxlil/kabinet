@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { harness } from "./support/harness.js";
 import { clearRuleGateCache } from "../src/services/ruleGate.js";
 import { setPlayClient, type SubscriptionV2 } from "../src/lib/play.js";
-import { handleRtdn } from "../src/services/billing.js";
+import { handleRtdn, recentRtdn, recordRtdn, rtdnSummary } from "../src/services/billing.js";
 import { revertEndedFasting } from "../src/routes/care.js";
 import { getControls, saveControls } from "../src/lib/appControls.js";
 import { createSponsorBatch } from "../src/services/billing.js";
@@ -289,5 +289,19 @@ describe("billing", () => {
   it("RTDN test messages and unknown tokens are ignored safely", async () => {
     expect(await handleRtdn(h.db as never, { testNotification: { version: "1.0" } })).toEqual({ handled: "test" });
     expect(await handleRtdn(h.db as never, { subscriptionNotification: { notificationType: 2, purchaseToken: "nobody" } })).toEqual({ handled: "unknown_token" });
+  });
+
+  it("every handled RTDN is recorded without the purchase token", async () => {
+    const test = rtdnSummary({ testNotification: { version: "1.0" } }, "test", "msg-1");
+    expect(test).toEqual({ msg: "rtdn", handled: "test", kind: "test", messageId: "msg-1" });
+    const n = { subscriptionNotification: { notificationType: 2, purchaseToken: "tok-secret-123456" } };
+    const sub = rtdnSummary(n, (await handleRtdn(h.db as never, n)).handled, "msg-2");
+    await recordRtdn(h.db as never, test);
+    await recordRtdn(h.db as never, sub);
+    const recent = await recentRtdn(h.db as never);
+    expect(recent).toHaveLength(2);
+    expect(recent.find((r) => r.messageId === "msg-2")).toMatchObject({ handled: "unknown_token", kind: "subscription", type: "RENEWED" });
+    expect(recent.find((r) => r.messageId === "msg-1")).toMatchObject({ handled: "test", kind: "test" });
+    expect(JSON.stringify(recent)).not.toContain("tok-secret");
   });
 });
