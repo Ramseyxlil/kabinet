@@ -1,5 +1,6 @@
 name: infra
-# Bicep what-if on pull requests. Deploy only on manual dispatch.
+# Pull requests: build the Bicep only (no Azure access, so forks can run it).
+# Manual dispatch: what-if or deploy, with the parameters file from the INFRA_PARAMETERS_JSON secret.
 on:
   pull_request:
     paths: ["infra/**", ".github/workflows/infra.yml"]
@@ -21,6 +22,9 @@ jobs:
     name: bicep ${{ github.event_name == 'pull_request' && 'what-if' || inputs.mode }}
     runs-on: ubuntu-latest
     environment: ${{ github.event_name == 'workflow_dispatch' && 'production' || '' }}
+    concurrency:
+      group: infra-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
       - name: Build Bicep
@@ -28,13 +32,21 @@ jobs:
           az bicep install
           az bicep build -f infra/main.bicep --stdout > /dev/null
           az bicep build -f infra/modules/budget.bicep --stdout > /dev/null
+      - name: Write the parameters file (kept out of the repo)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PARAMS: ${{ secrets.INFRA_PARAMETERS_JSON }}
+        run: |
+          [ -n "$PARAMS" ] || { echo "::error::set the INFRA_PARAMETERS_JSON secret in the production environment"; exit 1; }
+          echo "$PARAMS" | base64 -d > infra/main.parameters.json
       - uses: azure/login@v3
+        if: github.event_name == 'workflow_dispatch'
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: What-if
-        if: github.event_name == 'pull_request' || inputs.mode == 'what-if'
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'what-if'
         run: |
           az deployment group what-if -g "${{ vars.AZURE_RG }}" -f infra/main.bicep -p infra/main.parameters.json --result-format ResourceIdOnly
       - name: Deploy

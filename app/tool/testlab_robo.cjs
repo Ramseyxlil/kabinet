@@ -1,6 +1,6 @@
 // Runs a Firebase Test Lab Robo test of a release APK on physical phones common in Nigeria
 // (Infinix SMART 8, TECNO SPARK Go 2024, Samsung Galaxy A05s) and prints the outcome per phone.
-// Uses the Google sign-in of the local Firebase CLI (firebase login) and the project <google-project>.
+// Uses the Google sign-in of the local Firebase CLI (firebase login) and the Firebase project in FIREBASE_PROJECT.
 //   node app/tool/testlab_robo.cjs path/to/kabinet-x.y.z-universal.apk
 const fs = require("fs");
 const path = require("path");
@@ -9,7 +9,8 @@ const auth = require(path.join(root, "auth.js"));
 const apiv2 = require(path.join(root, "apiv2.js"));
 const { requireAuth } = require(path.join(root, "requireAuth.js"));
 
-const PROJECT = "<google-project>";
+const PROJECT = process.env.FIREBASE_PROJECT;
+if (!PROJECT) throw new Error("set FIREBASE_PROJECT to your Firebase project id");
 const DEVICES = [
   { androidModelId: "Infinix-X6525", androidVersionId: "33", locale: "en", orientation: "portrait" },
   { androidModelId: "TECNO-BG6", androidVersionId: "33", locale: "en", orientation: "portrait" },

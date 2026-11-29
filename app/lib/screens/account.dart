@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/api_client.dart' show kApiBase;
 import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
@@ -228,7 +229,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: () => openLink(context, Uri.parse(s.links['privacy'] ?? 'https://<web-app-host>/privacy')), child: Text(s.t('privacyPolicy'))),
+            child: TextButton(onPressed: () => openLink(context, Uri.parse(s.links['privacy'] ?? '$kApiBase/privacy')), child: Text(s.t('privacyPolicy'))),
           ),
           Semantics(
             checked: _checked,

@@ -2,7 +2,8 @@ import { decodeEntities, htmlToText, politeFetch } from "./http.js";
 import { normalizeNrn } from "./nrn.js";
 import type { ModelClient, Usage } from "./model.js";
 
-export const NAFDAC_BASE = "https://nafdac.gov.ng";
+/** NAFDAC_BASE points the alerts poll at the fake NAFDAC site in the local dev stack. */
+export const NAFDAC_BASE = process.env.NAFDAC_BASE || "https://nafdac.gov.ng";
 export const ALERTS_CATEGORY_ID = 29; // "Recalls and Safety Alerts"
 
 export type WpPost = { id: number; date: string; modified?: string; link: string; title: { rendered: string }; content: { rendered: string } };

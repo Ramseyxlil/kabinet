@@ -8,7 +8,7 @@ Play Console > Policy > App content > Data safety. These answers match the code 
 | --- | --- |
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS only, TLS 1.2+; App Service `httpsOnly`) |
-| Do you provide a way for users to request that their data is deleted? | **Yes**. In the app (Settings > Delete everything) and at https://<web-app-host>/delete-account |
+| Do you provide a way for users to request that their data is deleted? | **Yes**. In the app (Settings > Delete everything) and at <PUBLIC_BASE_URL>/delete-account |
 
 ## Data shared with third parties
 

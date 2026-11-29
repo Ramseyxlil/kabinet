@@ -1,0 +1,9 @@
+{
+  "masterKey": { "name": "master", "value": "local-functions-key", "encrypted": false },
+  "functionKeys": [{ "name": "default", "value": "local-functions-key", "encrypted": false }],
+  "systemKeys": [],
+  "hostName": "functions",
+  "instanceId": "local-dev-stack",
+  "source": "runtime",
+  "decryptionKeyId": ""
+}

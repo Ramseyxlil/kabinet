@@ -13,8 +13,8 @@ import { hmac } from "../src/lib/crypto.js";
 import { retractAlert } from "../src/lib/alertActions.js";
 import { configureSenders } from "../src/lib/senders.js";
 
-const BASE = process.env.BASE ?? "https://<web-app-host>";
-const FUNC = process.env.FUNC_URL ?? "https://<function-app-host>";
+const BASE = process.env.BASE ?? "http://localhost:8080";
+const FUNC = process.env.FUNC_URL ?? "http://localhost:7071";
 const here = dirname(fileURLToPath(import.meta.url));
 const fx = (f: string) => readFileSync(join(here, "..", "test", "fixtures", "packs", f));
 const pct = (xs: number[], p: number) => {

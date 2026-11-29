@@ -26,3 +26,10 @@ app/android/app/google-services.json
 site/.lighthouseci/
 site/.lighthouse/
 app/test/store_renders/
+
+# Setup-specific values live outside the repo (see docs/CONFIGURATION.md)
+infra/main.parameters.json
+.env.local
+dev/.data/
+!.env.example
+dev/functions-runner/dist/

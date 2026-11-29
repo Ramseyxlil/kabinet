@@ -12,9 +12,10 @@ permissions:
   id-token: write
   contents: read
 
+# Superseded pull request runs are cancelled; runs on main finish so a deploy is never cut off.
 concurrency:
   group: api-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -33,6 +34,9 @@ jobs:
       - name: Build admin SPA
         run: pnpm --filter @kabinet/admin build
       - name: Build public site
+        env:
+          SITE_BASE: ${{ vars.PUBLIC_BASE_URL }}
+          SOURCE_URL: ${{ vars.SOURCE_URL }}
         run: pnpm --filter @kabinet/site build
       - name: Bundle API with site and admin
         run: pnpm --filter @kabinet/api build
@@ -66,10 +70,11 @@ jobs:
         working-directory: site
         run: npx playwright test
       - name: Lighthouse CI (accessibility 100, mobile performance 90 or more)
+        if: github.event_name != 'pull_request'
         working-directory: site
         run: npx lhci autorun
       - name: Keep the Lighthouse reports
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: lighthouse-reports

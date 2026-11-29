@@ -5,11 +5,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+// --local bundles the local dev entry (fakes first, then the normal functions). Never deployed.
+const local = process.argv.includes("--local");
 const out = join(root, ".out");
 rmSync(join(root, "dist"), { recursive: true, force: true });
 rmSync(out, { recursive: true, force: true });
 await build({
-  entryPoints: [join(root, "src", "index.ts")],
+  entryPoints: [join(root, "src", local ? "local.ts" : "index.ts")],
   outfile: join(root, "dist", "index.js"),
   bundle: true,
   platform: "node",

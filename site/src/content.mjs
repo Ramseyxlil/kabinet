@@ -5,7 +5,10 @@ export const PLAY_URL = "";
 export const SITE = {
   name: "Kabinet",
   owner: "Abdulrafiu Izuafa",
-  builder: "Stonfa Labs",
+  /** Public credit (BRAND_CREDIT at build time). */
+  credit: process.env.BRAND_CREDIT || "Built by Stonfa Labs",
+  /** Source code link (SOURCE_URL at build time); hidden when empty. */
+  source: process.env.SOURCE_URL ?? "",
   developer: "Stonfa Games",
   contact: "abdulrafiu@izusoft.tech",
   effectiveDate: "1 December 2026",

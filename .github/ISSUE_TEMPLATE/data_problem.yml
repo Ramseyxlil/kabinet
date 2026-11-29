@@ -1,0 +1,19 @@
+name: Data problem
+description: A Greenbook product, NAFDAC alert, leaflet or translation looks wrong.
+labels: ["data"]
+body:
+  - type: markdown
+    attributes:
+      value: Please give only public information (a NAFDAC number, a public alert link). No photos of people, no health details.
+  - type: input
+    id: nrn
+    attributes:
+      label: NAFDAC number or alert link
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What looks wrong, and where you saw the right information
+    validations:
+      required: true

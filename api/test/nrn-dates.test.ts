@@ -99,7 +99,7 @@ describe("decideVerdict", () => {
 import { adminEmailFromClaims } from "../src/auth.js";
 describe("admin email from Entra claims", () => {
   it("handles plain, live.com and guest UPN forms", () => {
-    expect(adminEmailFromClaims({ email: "owner.person@example.org" })).toBe("owner.person@example.org");
+    expect(adminEmailFromClaims({ email: "Owner.Person@example.org" })).toBe("owner.person@example.org");
     expect(adminEmailFromClaims({ preferred_username: "live.com#owner.person@example.org" })).toBe("owner.person@example.org");
     expect(adminEmailFromClaims({ upn: "owner.person_example.org#EXT#@exampletenant.onmicrosoft.com" })).toBe("owner.person@example.org");
     expect(adminEmailFromClaims({})).toBeNull();

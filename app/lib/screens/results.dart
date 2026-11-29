@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../api/api_client.dart' show kApiBase;
 import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
@@ -23,7 +24,7 @@ Future<void> shareCheck(BuildContext context, {String? snapId, String? packId, r
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/kabinet-check.png');
     await f.writeAsBytes(png);
-    final link = s.links['privacy']?.replaceAll('/privacy', '') ?? 'https://<web-app-host>';
+    final link = s.links['privacy']?.replaceAll('/privacy', '') ?? kApiBase;
     await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')], text: _shareText(s.lang, verdict, name, link)));
     s.track('share', {'verdict': verdict});
   } catch (e) {

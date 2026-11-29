@@ -12,7 +12,7 @@ const out = join(root, "dist");
 // Inlined into every page: one stylesheet and the tiny preference script, so first paint waits on no extra request.
 const CSS = readFileSync(join(root, "src", "site.css"), "utf8").trim();
 const PREFS = readFileSync(join(root, "src", "prefs.js"), "utf8").trim();
-const BASE = process.env.SITE_BASE ?? "https://<web-app-host>";
+const BASE = process.env.SITE_BASE ?? "http://localhost:8080";
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets", "fonts"), { recursive: true });
 
@@ -105,7 +105,7 @@ ${SYMBOLS}
     <p class="disclaimer">${SITE.disclaimer}</p>
     <nav aria-label="Footer" class="foot-nav"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a></nav>
     <p><a href="mailto:${SITE.contact}">${SITE.contact}</a></p>
-    <p class="small">Built by ${SITE.builder}.</p>
+    <p class="small">${SITE.credit}.${SITE.source ? ` <a href="${SITE.source}">Source code</a> (AGPL-3.0).` : ""}</p>
   </div>
 </footer>
 ${a11yDialog}

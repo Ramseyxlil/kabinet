@@ -1,0 +1,10 @@
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would help families, and how?
+    validations:
+      required: true

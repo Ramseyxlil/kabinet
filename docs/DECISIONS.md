@@ -4,8 +4,8 @@ Each entry says what we chose and why. Newest entries go at the bottom of each s
 
 ## Preflight (2026-11-21)
 
-- Azure subscription: "<subscription-name>" (`<subscription-id>`), tenant `<tenant-id>`. Quota type is Sponsored, spending limit off.
-- GitHub account: `Ramseyxlil`, token scopes include `repo` and `workflow`.
+- Azure: one subscription with a sponsored quota and the spending limit off. Its ids are kept in the private operations repo, not here.
+- GitHub: the token used for setup needs the `repo` and `workflow` scopes.
 - Tools installed for this build: pnpm 9, Azure Functions Core Tools 4.17, Temurin JDK 17 (portable, in `~/sdk`), Flutter stable (in `~/sdk/flutter`). Bicep 0.48 and the Android SDK (platforms 35 and 36, build-tools 35 and 36) were already present.
 
 ## Region
@@ -55,7 +55,7 @@ Each entry says what we chose and why. Newest entries go at the bottom of each s
 - **Admin from the command line**: the Azure CLI is pre-authorised on the "Kabinet Admin" app so the owner can call the admin API with `az account get-access-token`. The admin allow list still applies.
 - **Branch protection** on `main` requires the three test checks (`api test and build`, `functions test and build`, `android test`). Admins are not blocked, so direct pushes by the owner still deploy. Because the workflows use path filters, a pull request that touches only docs will wait for checks that never run; merge those as admin or edit the rule.
 - **Goldens** render with platform fonts, which differ between Windows and Linux. CI regenerates them (proving every screen renders) instead of comparing pixels. The committed goldens are the Windows renders used for store screenshots.
-- **Reviewer login** uses `play-reviewer@example.com` (on the owner's own domain; no email is ever sent to it because the reviewer path skips sending) and a fixed code in Key Vault.
+- **Reviewer login** uses a fixed address on the owner's own domain (Key Vault secret `reviewer-email`; no email is ever sent to it because the reviewer path skips sending) and a fixed code in Key Vault.
 
 ## Follow-up decisions (2026-11-21)
 
@@ -70,8 +70,12 @@ Each entry says what we chose and why. Newest entries go at the bottom of each s
 
 ## Exceptions to "Azure only"
 
-- **Firebase Cloud Messaging** in the Google Cloud project `<google-project>`: Android push has to go through FCM. Azure Notification Hubs sends to FCM v1 with the project's service account key, which is kept in Key Vault.
-- **Google Play real-time developer notifications** for subscriptions (v1.1.0) also have to start in Google Cloud: Play publishes to a Pub/Sub topic in `<google-project>`, and an authenticated push subscription delivers each message to an Azure Function. Nothing else runs in Google Cloud.
+Every Google piece lives in one Google Cloud project (named in the private operations repo). Nothing else runs outside Azure.
+
+- **Firebase Cloud Messaging** in that Google Cloud project: Android push has to go through FCM. Azure Notification Hubs sends to FCM v1 with the project's service account key, which is kept in Key Vault.
+- **Google Play real-time developer notifications** for subscriptions (v1.1.0) also have to start in Google Cloud: Play publishes to a Pub/Sub topic in the same project, and an authenticated push subscription delivers each message to an Azure Function. Each handled message is recorded in the `Event` table (type `play_rtdn`) without the purchase token, order id or person.
+- **Google Play Billing and the Play Developer API** (purchase checks, refunds, the read-only product check and, from v2.0, price editing) are called from Azure through workload identity federation, so no Google key file exists.
+- **Google Sign-In** (v2.0, optional): "Continue with Google" uses Android Credential Manager. The API verifies the Google ID token against Google's public keys and the app's OAuth client id; Google sees only that the person signed in to Kabinet. Email code sign-in stays available, and an account is never required.
 - **Firebase Test Lab** in the same project runs Robo tests on physical phones (Infinix, TECNO, Samsung A-series) within the free daily quota. Its results bucket was created by Test Lab itself.
 
 ## Quality pass decisions (v1.0.4, 22 Nov 2026)
@@ -87,3 +91,11 @@ Each entry says what we chose and why. Newest entries go at the bottom of each s
 - **Doodles** are the website's characters exported to SVG by `site/tools/export-doodles.mjs` (one source for both). They move by transform only, are hidden from TalkBack, and stay still with the phone's remove animations setting or the app's Reduce motion switch.
 - **API logs** go to Log Analytics through diagnostic settings (`AppServiceConsoleLogs`, `AppServiceHTTPLogs`). Before this, the Web App's request logs existed only in the container log files.
 - **Release pipeline.** Tags build the signed AAB and APK as an artifact, run twelve emulator configurations and a profile-mode performance run, and publish the GitHub Release only when every job passes.
+
+## Open source (v2.0 Phase 0, 29 Nov 2026)
+
+- **Licence:** AGPL-3.0, so anyone who runs a changed Kabinet as a service must share their changes.
+- **Setup-specific values** (subscription, tenant and object ids, resource and Key Vault names, the reviewer login, the Google project, workload identity and Pub/Sub names, internal and cost reports) live in a private operations repo. The public repo has placeholder config (`infra/main.parameters.example.json`, `.env.example`) and documents every setting in `docs/CONFIGURATION.md`.
+- **Public credit** comes from one setting, `BRAND_CREDIT` (default "Built by Stonfa Labs"), read by the site build, the API's `/api/config` and the app's About screen.
+- **Local dev mode** (`docker compose up`) runs the API, Functions, site and Mission control against SQL Server in a container, Azurite, a fake Greenbook and NAFDAC server built from the test fixtures, and fake model, speech, email, push and Play clients. The fakes load only when `KABINET_LOCAL=1` and refuse to load when `NODE_ENV=production`.
+- **CI on a public repo:** pull requests run only the fast tests; the emulator matrix and the safety suite run on release tags; superseded runs are cancelled; release builds run only for tags whose commit is on `main`; signing keys and deploy credentials are only in the GitHub `production` environment, which pull requests from forks cannot reach.

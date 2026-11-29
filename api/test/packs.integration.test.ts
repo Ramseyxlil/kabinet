@@ -1,5 +1,5 @@
-// Round trips for pack actions, including the exact failing case from a real phone on 22 Nov 2026:
-// Fixturol, green, expiry 07/2027, reminders 08:00 and 20:00 from the leaflet, expiry reminder on.
+// Round trips for pack actions, including the failing save case found on 22 Nov 2026:
+// a green pack, expiry 07/2027, reminders 08:00 and 20:00 from the leaflet, expiry reminder on.
 import { beforeAll, describe, expect, it } from "vitest";
 import { harness } from "./support/harness.js";
 

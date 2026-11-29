@@ -30,12 +30,12 @@ put_if_missing admin-oids "$ADMIN_OIDS"
 put_if_missing config-snaps-per-day "20"
 put_if_missing config-daily-token-ceiling "2000000"
 # Reviewer login for Google Play app review. Fixed address, fixed code, only for that address.
-put_if_missing reviewer-email "play-reviewer@example.com"
+put_if_missing reviewer-email "${REVIEWER_EMAIL:?set REVIEWER_EMAIL to the Play reviewer address}"
 put_if_missing reviewer-phone "+2348000000000"
 put_if_missing reviewer-otp-code "$(rand_digits 6)"
 
 # Function key the API uses to call agent triggers (read from the deployed Function App).
 if [ -n "${FUNC_APP:-}" ]; then
-  key="$(az functionapp keys list -g "${RG:-<resource-group>}" -n "$FUNC_APP" --query functionKeys.default -o tsv 2>/dev/null)"
+  key="$(az functionapp keys list -g "${RG:?set RG to the resource group}" -n "$FUNC_APP" --query functionKeys.default -o tsv 2>/dev/null)"
   [ -n "$key" ] && az keyvault secret set --vault-name "$KV" -n functions-key --value "$key" -o none && echo "set    functions-key"
 fi

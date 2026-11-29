@@ -36,13 +36,18 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Read reviewer code from Key Vault
         run: |
-          code=$(az keyvault secret show --vault-name kv-<web-app> -n reviewer-otp-code --query value -o tsv)
+          kv="${{ vars.KEY_VAULT_NAME }}"
+          code=$(az keyvault secret show --vault-name "$kv" -n reviewer-otp-code --query value -o tsv)
           echo "::add-mask::$code"
           echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
-          key=$(az keyvault secret show --vault-name kv-<web-app> -n functions-key --query value -o tsv)
+          email=$(az keyvault secret show --vault-name "$kv" -n reviewer-email --query value -o tsv)
+          echo "::add-mask::$email"
+          echo "REVIEWER_EMAIL=$email" >> "$GITHUB_ENV"
+          key=$(az keyvault secret show --vault-name "$kv" -n functions-key --query value -o tsv)
           echo "::add-mask::$key"
           echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
-          echo "FUNC_URL=https://<function-app-host>" >> "$GITHUB_ENV"
+          echo "FUNC_URL=${{ vars.FUNC_URL }}" >> "$GITHUB_ENV"
+          echo "API_BASE=${{ vars.PUBLIC_BASE_URL }}" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

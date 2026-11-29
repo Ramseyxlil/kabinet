@@ -55,7 +55,9 @@ export async function publicRoutes(app: FastifyInstance) {
   app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));
 
   /** Public sign-in settings for the admin SPA (not secrets). */
-  app.get("/api/admin-config", async () => ({ tenantId: env.entraTenantId, clientId: env.entraAdminClientId, scope: `api://${env.entraAdminClientId}/admin.access` }));
+  // In the local dev stack (KABINET_LOCAL=1, never in production) Mission control signs in as the local owner.
+  const localDev = process.env.KABINET_LOCAL === "1" && env.nodeEnv !== "production";
+  app.get("/api/admin-config", async () => (localDev ? { local: true } : { tenantId: env.entraTenantId, clientId: env.entraAdminClientId, scope: `api://${env.entraAdminClientId}/admin.access` }));
 
   app.get("/api/config", async (req) => {
     let paused = false;
@@ -95,6 +97,8 @@ export async function publicRoutes(app: FastifyInstance) {
       dangerSigns: DANGER_SIGNS,
       nafdac: NAFDAC_CHANNELS,
       playStoreUrl: env.playStoreUrl || null,
+      brandCredit: env.brandCredit,
+      sourceUrl: env.sourceUrl || null,
       links: { privacy: `${env.publicBaseUrl}/privacy`, terms: `${env.publicBaseUrl}/terms`, deleteAccount: `${env.publicBaseUrl}/delete-account` },
     };
   });

@@ -125,7 +125,7 @@ export async function familyRoutes(app: FastifyInstance) {
     const token = randomToken(24);
     // A claim link keeps the dependant's row id in usedBy until it is accepted.
     const inv = await d.familyInvite.create({ data: { familyId: id, tokenHash: sha256(token), role: body.claimFor ? "claim" : body.role, createdBy: c.sub, expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000), usedBy: body.claimFor ?? null } });
-    const base = process.env.PUBLIC_BASE_URL ?? "https://<web-app-host>";
+    const base = process.env.PUBLIC_BASE_URL ?? "http://localhost:8080";
     return { invite: { id: inv.id, role: body.claimFor ? "claim" : body.role, expiresAt: inv.expiresAt, link: `${base}/join#${token}`, token } };
   });
 

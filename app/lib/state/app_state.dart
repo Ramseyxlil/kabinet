@@ -85,6 +85,9 @@ class AppState extends ChangeNotifier with CareState {
   bool suspended = false;
   bool updateDismissed = false;
   String? playStoreUrl;
+  /// Public credit from the server's BRAND_CREDIT setting.
+  String brandCredit = 'Built by Stonfa Labs';
+  String? sourceUrl;
   Timer? _configTimer;
 
   bool featureOn(String f) => features[f]?.on ?? true;
@@ -144,6 +147,8 @@ class AppState extends ChangeNotifier with CareState {
     nafdac = ((c['nafdac'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
     links = ((c['links'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
     playStoreUrl = c['playStoreUrl'] as String?;
+    brandCredit = (c['brandCredit'] as String?) ?? brandCredit;
+    sourceUrl = c['sourceUrl'] as String?;
     approvedRules = ((c['approvedRules'] as List?) ?? []).map((e) => e.toString()).toSet();
     _applyControls(c['controls'] as Map?);
   }

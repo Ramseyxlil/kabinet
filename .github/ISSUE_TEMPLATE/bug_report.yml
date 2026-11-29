@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please do not include anyone's health information, photos of real people, phone numbers or email addresses.
+        If the bug can make a pack show **green when it should not**, stop and report it privately (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open Snap\n2. ..."
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: Error code shown in the app (if any)
+      placeholder: K-SAVE-500
+  - type: input
+    id: version
+    attributes:
+      label: App version and Android version
+      placeholder: "Kabinet 1.1.0, Android 13"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Snap and verdicts, Cabinet and reminders, Family, Alerts, Notifications, Website, Mission control, Local dev stack, Other]

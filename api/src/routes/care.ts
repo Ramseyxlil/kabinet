@@ -252,7 +252,7 @@ export async function careRoutes(app: FastifyInstance) {
     await personIn(d, c.hh, id);
     const token = randomToken(24);
     const share = await d.clinicShare.create({ data: { householdId: c.hh, personId: id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + DAY) } });
-    const base = process.env.PUBLIC_BASE_URL ?? "https://<web-app-host>";
+    const base = process.env.PUBLIC_BASE_URL ?? "http://localhost:8080";
     return { share: { id: share.id, expiresAt: share.expiresAt, url: `${base}/clinic#${token}` } };
   });
 

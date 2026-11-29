@@ -4,7 +4,8 @@ import { nameSimilarity, normalizeName, normalizeNrn, strengthTokens } from "./n
 import { splitIngredients } from "../rules/ingredients.js";
 import type { Db } from "./db.js";
 
-export const GREENBOOK_BASE = "https://greenbook.nafdac.gov.ng";
+/** GREENBOOK_BASE points the scraper at the fake Greenbook in the local dev stack. */
+export const GREENBOOK_BASE = process.env.GREENBOOK_BASE || "https://greenbook.nafdac.gov.ng";
 
 /** One row from the Greenbook DataTables JSON endpoint. Only the fields we use are typed. */
 export type GreenbookRow = {

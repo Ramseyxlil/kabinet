@@ -1,27 +1,24 @@
-# Kabinet email on izusoft.tech
+# Sending email from your own domain
 
-Every email Kabinet sends comes from one address, **`kabinet@izusoft.tech`**, display name "Kabinet", through Azure Communication Services (ACS) Email: sign-in codes, critical alert emails, approval emails, FYI and digest emails to the owner, account deletion and export emails, and broadcasts. Every email has **Reply-To `abdulrafiu@izusoft.tech`**, so replies reach the owner.
+Every email Kabinet sends comes from one address (the `ACS_EMAIL_SENDER` setting and the Key Vault secret `acs-email-sender`), display name "Kabinet", through Azure Communication Services (ACS) Email: sign-in codes, critical alert emails, approval emails, FYI and digest emails to the owner, account deletion and export emails, and broadcasts. Every email has the Reply-To from `EMAIL_REPLY_TO`, so replies reach a person.
 
-- The domain `izusoft.tech` is a customer-managed domain on the email service `email-<web-app>`, linked to `acs-<web-app>`. It is the only linked domain, so nothing can be sent from the Azure managed domain. The code also refuses an `azurecomm.net` sender (`api/src/lib/mailer.ts`).
-- The sender is set in `infra/modules/comms.bicep`, written to Key Vault as `acs-email-sender`, and passed to the Web App and Function App as `ACS_EMAIL_SENDER`. Reply-To is `EMAIL_REPLY_TO`.
-- izusoft.tech's own mailboxes are on Google Workspace (MX `smtp.google.com`).
+- Link one customer-managed domain to your ACS email service and make it the only linked domain, so nothing can be sent from the Azure managed domain. The code also refuses an `azurecomm.net` sender (`api/src/lib/mailer.ts`).
+- Azure gives you the exact DNS values in the portal (Email Communication Service > Provision domains > your domain > Verify).
 
 ## DNS records
 
-| Purpose | Type | Host | Value | Status |
-| --- | --- | --- | --- | --- |
-| Domain ownership | TXT | `@` | `ms-domain-verification=<domain-verification-value>` | Verified |
-| SPF | TXT | `@` | `v=spf1 include:spf.protection.outlook.com include:_spf.google.com -all` | Verified |
-| DKIM 1 | CNAME | `selector1-azurecomm-prod-net._domainkey` | `selector1-azurecomm-prod-net._domainkey.azurecomm.net` | Verified |
-| DKIM 2 | CNAME | `selector2-azurecomm-prod-net._domainkey` | `selector2-azurecomm-prod-net._domainkey.azurecomm.net` | Verified |
-| DMARC | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:abdulrafiu@izusoft.tech` | Added (Azure treats DMARC as informational) |
+| Purpose | Type | Host | Value |
+| --- | --- | --- | --- |
+| Domain ownership | TXT | `@` | `ms-domain-verification=<value from Azure>` |
+| SPF | TXT | `@` | `v=spf1 include:spf.protection.outlook.com -all` (add your mailbox provider's include if the domain also sends ordinary mail) |
+| DKIM | CNAME | `selector1-azurecomm-prod-net._domainkey` | `selector1-azurecomm-prod-net._domainkey.azurecomm.net` |
+| DKIM | CNAME | `selector2-azurecomm-prod-net._domainkey` | `selector2-azurecomm-prod-net._domainkey.azurecomm.net` |
+| DMARC | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<your address>` |
 
-**SPF note:** the record lists both Microsoft (for Kabinet's mail through ACS) and Google (for mail sent from the izusoft.tech Google mailboxes). Keep a single SPF record, and keep `include:spf.protection.outlook.com` so the ACS verification stays valid.
+Keep a single SPF record, and keep `include:spf.protection.outlook.com` so the ACS verification stays valid. After a few weeks of clean DMARC reports, move the policy to `p=quarantine`.
 
-**DMARC:** `p=none` only reports and never blocks. After a few weeks of clean reports, move to `p=quarantine`.
+## Checking a message
 
-## Checking a delivered email
+In Gmail open the message, then More (three dots) > Show original. The summary at the top should read `SPF: PASS`, `DKIM: 'PASS' with domain <your domain>` and `DMARC: 'PASS'`. `api/scripts/send-test-emails.ts` sends one example of each email type for this check.
 
-In Gmail open the message, then More (three dots) > Show original. The summary at the top should read `SPF: PASS`, `DKIM: 'PASS' with domain izusoft.tech` and `DMARC: 'PASS'`. `api/scripts/send-test-emails.ts` sends one example of each email type for this check.
-
-Send limits: a new custom domain starts with low ACS limits (about 30 emails a minute and 100 an hour). Ask Microsoft support to raise them before a large broadcast.
+New domains start with low ACS send limits (about 100 emails an hour). Ask Microsoft support to raise them before a large broadcast.

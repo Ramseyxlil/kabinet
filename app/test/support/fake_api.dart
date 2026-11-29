@@ -91,7 +91,7 @@ class FakeApi implements Api {
           'pcm': ['No fit drink anything or suck breast, or e dey vomit everything', 'E dey confused, e too dey sleep, or e hard to wake am', 'E dey jerk or shake (convulsion)', 'E dey breathe fast or e hard am to breathe'],
         },
         'nafdac': {'web': 'https://nafdac.medsafety.io/', 'email': 'sf.alert@nafdac.gov.ng', 'phone': '0800-162-3322'},
-        'links': {'privacy': 'https://<web-app-host>/privacy'},
+        'links': {'privacy': 'https://kabinet.example.org/privacy'},
         if (controls != null) 'controls': controls,
       };
   }

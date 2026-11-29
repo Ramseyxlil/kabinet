@@ -1,0 +1,9 @@
+# Labels for the public repo. Apply with: bash .github/setup-repo.sh
+- { name: "good first issue", color: "7057ff", description: "Small, well-described, good for a first contribution" }
+- { name: "help wanted", color: "008672", description: "We would welcome help with this" }
+- { name: "safety", color: "b60205", description: "Touches verdicts, rules, doses or health data. Needs a second review" }
+- { name: "data", color: "0e8a16", description: "Greenbook, NAFDAC alerts, leaflets, fixtures" }
+- { name: "ui", color: "1d76db", description: "Screens, accessibility, translations" }
+- { name: "agents", color: "5319e7", description: "The agent workforce and its policy engine" }
+- { name: "bug", color: "d73a4a", description: "Something does not work" }
+- { name: "enhancement", color: "a2eeef", description: "New feature or request" }

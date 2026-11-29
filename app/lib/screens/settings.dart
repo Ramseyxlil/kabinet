@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../api/api_client.dart' show kApiBase;
 import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
@@ -28,7 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
-    final base = s.links['privacy']?.replaceAll('/privacy', '') ?? 'https://<web-app-host>';
+    final base = s.links['privacy']?.replaceAll('/privacy', '') ?? kApiBase;
     Widget tile(IconData icon, String title, {String? subtitle, VoidCallback? onTap, Widget? trailing, Color? color}) => ListTile(
           minTileHeight: 56,
           leading: Icon(icon, color: color ?? K.ink),
@@ -91,6 +92,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Disclaimer(compact: true),
           const SizedBox(height: 12),
           Center(child: Text('${s.t('version')} ${s.appVersion}', style: TextStyle(color: K.muted))),
+          Center(child: Text(s.brandCredit, style: TextStyle(color: K.muted))),
+          if (s.sourceUrl != null) Center(child: TextButton(onPressed: () => openLink(context, Uri.parse(s.sourceUrl!)), child: const Text('Source code (AGPL-3.0)'))),
         ]),
       ),
     );

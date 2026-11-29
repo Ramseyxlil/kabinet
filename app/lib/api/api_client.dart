@@ -8,7 +8,9 @@ import 'package:http/http.dart' as http;
 import '../services/store.dart';
 import 'models.dart';
 
-const kApiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://<web-app-host>');
+/// Set at build time with --dart-define=API_BASE=https://your-host. The default is the local dev stack
+/// (docker compose) as seen from the Android emulator.
+const kApiBase = String.fromEnvironment('API_BASE', defaultValue: 'http://10.0.2.2:8080');
 
 /// Everything the app asks of the backend. Tests use a fake implementation.
 abstract class Api {

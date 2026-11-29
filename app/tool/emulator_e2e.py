@@ -450,7 +450,8 @@ def offline_mode():
 
 
 
-API = os.environ.get("API_BASE", "https://<web-app-host>")
+API = os.environ.get("API_BASE", "http://localhost:8080")
+REVIEWER = os.environ.get("REVIEWER_EMAIL", "play-reviewer@example.com")
 
 
 def reviewer_api():
@@ -464,8 +465,8 @@ def reviewer_api():
         with urllib.request.urlopen(req, timeout=60) as r:
             raw = r.read()
             return json.loads(raw) if raw else {}
-    call("POST", "/api/auth/otp/start", {"channel": "email", "identity": "play-reviewer@example.com"})
-    token = call("POST", "/api/auth/otp/verify", {"channel": "email", "identity": "play-reviewer@example.com", "code": CODE})["accessToken"]
+    call("POST", "/api/auth/otp/start", {"channel": "email", "identity": REVIEWER})
+    token = call("POST", "/api/auth/otp/verify", {"channel": "email", "identity": REVIEWER, "code": CODE})["accessToken"]
     return lambda method, path, body=None: call(method, path, body, token)
 
 
@@ -497,8 +498,8 @@ def api_pack_id(person_name):
         req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read())
-    call("POST", "/api/auth/otp/start", {"channel": "email", "identity": "play-reviewer@example.com"})
-    token = call("POST", "/api/auth/otp/verify", {"channel": "email", "identity": "play-reviewer@example.com", "code": CODE})["accessToken"]
+    call("POST", "/api/auth/otp/start", {"channel": "email", "identity": REVIEWER})
+    token = call("POST", "/api/auth/otp/verify", {"channel": "email", "identity": REVIEWER, "code": CODE})["accessToken"]
     cab = call("GET", "/api/cabinet", token=token)
     pid = next(p["id"] for p in cab["persons"] if p["displayName"] == person_name)
     return next(k["id"] for k in cab["packs"] if k["personId"] == pid and k["status"] == "active")
@@ -728,7 +729,7 @@ def sign_in_and_add_child():
     tap(r"^Family", timeout=30)
     tap(r"^Add a person$", scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
-    type_text("play-reviewer@example.com")
+    type_text(REVIEWER)
     tap(r"^Send code$")
     wait_for(r"Enter the code", timeout=60)
     type_text(CODE)

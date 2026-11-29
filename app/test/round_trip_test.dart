@@ -58,16 +58,16 @@ class Phone {
   }
 }
 
-void roundtripDraft(AppState s) {
+void roundTripDraft(AppState s) {
   s.draft = SnapDraft()
     ..snapId = 'roundtrip'
-    ..fields = PackFields(name: 'Fixturol', activeIngredients: ['Paracetamol'], strength: '250 mg', nrn: 'A4-0001', expiryDate: '07/2027')
+    ..fields = PackFields(name: 'Paracetamol Tablets', activeIngredients: ['Paracetamol'], strength: '500 mg', nrn: 'A4-0001', expiryDate: '07/2027')
     ..result = CheckResult(
       snapId: 'roundtrip',
       verdict: 'green',
       headline: const {'en': 'Registered and in date'},
       reasons: const [],
-      pack: const {'name': 'Fixturol'},
+      pack: const {'name': 'Paracetamol Tablets'},
       scheduleTimes: const ['08:00', '20:00'],
       scheduleSource: 'One tablet twice a day.',
     );
@@ -81,9 +81,9 @@ void main() {
     phone = Phone(api, MemoryStore());
   });
 
-  test('Fixturol case: save with 08:00 and 20:00 reminders and expiry reminder succeeds, once', () async {
+  test('Reminder id case: save with 08:00 and 20:00 reminders and expiry reminder succeeds, once', () async {
     final s = await phone.open();
-    roundtripDraft(s);
+    roundTripDraft(s);
     final r = await s.saveDraftToCabinet(times: ['08:00', '20:00'], checkin: false, expiryReminder: true);
     expect(r.queued, isFalse);
     expect(r.warning, isNull);
@@ -99,7 +99,7 @@ void main() {
   test('a reminder failure on the phone never undoes or hides a server save', () async {
     final s = await phone.open();
     phone.notifier.refuse = true;
-    roundtripDraft(s);
+    roundTripDraft(s);
     final r = await s.saveDraftToCabinet(times: ['08:00', '20:00'], checkin: false, expiryReminder: true);
     expect(r.pack.id, 'k-roundtrip');
     expect(r.warning?.messageKey, 'errReminders');
@@ -111,7 +111,7 @@ void main() {
     final s = await phone.open();
     const offline = ApiException(0, 'offline', 'offline');
     api.failures['addPack'] = List.filled(10, offline, growable: true);
-    roundtripDraft(s);
+    roundTripDraft(s);
     final r = await s.saveDraftToCabinet(times: ['08:00'], checkin: false, expiryReminder: true);
     expect(r.queued, isTrue);
     expect(r.warning?.messageKey, 'errOfflineSaved');
@@ -129,14 +129,14 @@ void main() {
 
   test('server error on save keeps the entry; a sign-in error asks to sign in; bad input is not kept', () async {
     final s = await phone.open();
-    roundtripDraft(s);
+    roundTripDraft(s);
     api.failures['addPack'] = [const ApiException(500, 'server_error', 'x')];
     final r = await s.saveDraftToCabinet(times: ['08:00'], checkin: false, expiryReminder: true);
     expect(r.queued, isTrue);
     expect(r.warning?.messageKey, 'errServerSaved');
 
     final s2 = await Phone(FakeApi(), MemoryStore()).open();
-    roundtripDraft(s2);
+    roundTripDraft(s2);
     (s2.api as FakeApi).failures['addPack'] = [const ApiException(401, 'unauthorized', 'x')];
     await expectLater(s2.saveDraftToCabinet(times: ['08:00'], checkin: false, expiryReminder: true), throwsA(isA<UserError>().having((e) => e.needsSignIn, 'needsSignIn', isTrue)));
 

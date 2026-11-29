@@ -10,7 +10,7 @@ const to = process.argv.slice(2);
 if (!to.length) throw new Error("give at least one recipient");
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
 const disclaimer = "Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.";
-const base = env.publicBaseUrl || "https://<web-app-host>";
+const base = env.publicBaseUrl;
 
 function examples(addr: string): Mail[] {
   const alertTitle = "Stop using a medicine: NAFDAC alert";

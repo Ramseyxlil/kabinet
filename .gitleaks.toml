@@ -1,0 +1,18 @@
+# gitleaks config: the default rules plus a short allowlist of known false positives.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives"
+# Built-in Azure role definition ids (the same in every Azure tenant), a fake purchase token in a test,
+# and the local-only dev stack values.
+regexes = [
+  '''4633458b-17de-408a-b874-0445c86b69e6''',
+  '''b86a8fe4-44ce-4948-aee5-eccb2c155cd7''',
+  '''tok-secret-123456''',
+  '''Kabinet-local-only-1''',
+  '''local-functions-key''',
+]
+paths = [
+  '''infra/modules/roles\.bicep''',
+]

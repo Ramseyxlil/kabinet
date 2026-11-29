@@ -8,7 +8,7 @@ set -euo pipefail
 
 GITHUB_REPO="${GITHUB_REPO:?set GITHUB_REPO=owner/name}"
 WEB_APP_NAME="${WEB_APP_NAME:?set WEB_APP_NAME}"
-RG="${RG:-<resource-group>}"
+RG="${RG:?set RG to the resource group}"
 SUB_ID="$(az account show --query id -o tsv)"
 ME="$(az ad signed-in-user show --query id -o tsv)"
 

@@ -1,12 +1,13 @@
 // Live end-to-end check against the deployed API, using the synthetic fixture photos.
-//   BASE=https://<web-app-host> ADMIN_TOKEN=$(az account get-access-token --scope api://<admin app>/admin.access --query accessToken -o tsv) \
+//   BASE=https://<your-host> REVIEWER_EMAIL=<reviewer email> ADMIN_TOKEN=$(az account get-access-token --scope api://<admin app>/admin.access --query accessToken -o tsv) \
 //   REVIEWER_CODE=$(az keyvault secret show ...) tsx scripts/e2e.ts
 // Prints a JSON summary. Exits non-zero if an expected verdict is not met.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.env.BASE ?? "https://<web-app-host>";
+const BASE = process.env.BASE ?? "http://localhost:8080";
+const REVIEWER = process.env.REVIEWER_EMAIL ?? "play-reviewer@example.com";
 const ADMIN = process.env.ADMIN_TOKEN ?? "";
 const CODE = process.env.REVIEWER_CODE ?? "";
 const here = dirname(fileURLToPath(import.meta.url));
@@ -74,8 +75,8 @@ async function main() {
   if (JSON.stringify(amber.result).toLowerCase().includes("fake")) fails.push("amber text says fake");
 
   // Red: duplicate paracetamol for a 4-year-old. Reviewer account, no email needed.
-  await call("POST", "/api/auth/otp/start", { channel: "email", identity: "play-reviewer@example.com" });
-  const v = await call("POST", "/api/auth/otp/verify", { channel: "email", identity: "play-reviewer@example.com", code: CODE });
+  await call("POST", "/api/auth/otp/start", { channel: "email", identity: REVIEWER });
+  const v = await call("POST", "/api/auth/otp/verify", { channel: "email", identity: REVIEWER, code: CODE });
   token = v.json.accessToken;
   await call("POST", "/api/consent", { granted: true });
   const person = (await call("POST", "/api/persons", { displayName: `E2E child ${new Date().toISOString().slice(11, 19)}`, health: { ageBand: "1-5", allergies: [] } })).json.person;

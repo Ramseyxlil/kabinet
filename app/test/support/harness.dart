@@ -50,7 +50,7 @@ Future<AppState> sampleState({String lang = 'en', bool signedIn = true, bool con
     'pcm': ['No fit drink anything or suck breast, or e dey vomit everything', 'E dey confused, e too dey sleep, or e hard to wake am', 'E dey jerk or shake (convulsion)', 'E dey breathe fast or e hard am to breathe'],
   };
   s.nafdac = {'web': 'https://nafdac.medsafety.io/', 'email': 'sf.alert@nafdac.gov.ng', 'phone': '0800-162-3322'};
-  s.links = {'privacy': 'https://<web-app-host>/privacy'};
+  s.links = {'privacy': 'https://kabinet.example.org/privacy'};
   if (signedIn) {
     s.persons = FakeApi.people;
     s.packs = FakeApi.samplePacks;

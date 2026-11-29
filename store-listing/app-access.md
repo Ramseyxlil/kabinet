@@ -7,14 +7,14 @@ The first medicine check works without an account. Saving to a cabinet, reminder
 ## Instructions to paste
 
 - Name: Reviewer login
-- Username / email: `play-reviewer@example.com`
+- Username / email: `<reviewer email>` (the `reviewer-email` secret in Key Vault)
 - Password / code: the 6-digit code stored in Key Vault (see below). Paste the digits here.
 - Other information:
 
 ```
 1. Open Kabinet. Choose English, tap Continue, tap Not now, then Snap a medicine (or Not now to reach the home screen).
 2. To sign in: go to Family > Settings > Sign in, or tap Add to cabinet on any result.
-3. Enter the email play-reviewer@example.com and tap Send code. No email is sent for this address.
+3. Enter the reviewer email and tap Send code. No email is sent for this address.
 4. Enter the 6-digit code above. It never expires and works only for this address.
 5. On the consent screen tick the box and tap I agree to see the health profile features.
 Medicine photos: any medicine pack works. You can also tap "Type the NAFDAC number instead" and enter B4-4561.
@@ -30,7 +30,7 @@ Medicine photos: any medicine pack works. You can also tap "Type the NAFDAC numb
 Get the code:
 
 ```bash
-az keyvault secret show --vault-name kv-<web-app> -n reviewer-otp-code --query value -o tsv
+az keyvault secret show --vault-name "$KEY_VAULT_NAME" -n reviewer-otp-code --query value -o tsv
 ```
 
 To rotate it, set a new 6-digit value with `az keyvault secret set` and update Play Console. The API reads the new value within 10 minutes.

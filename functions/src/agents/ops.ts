@@ -8,7 +8,7 @@ import { emailHtml, mail, OWNER_EMAIL } from "../../../api/src/lib/mailer.js";
 // owner only when the site is down for more than 10 minutes, spend heads over budget, or a data job is frozen.
 
 const SUB = process.env.AZURE_SUBSCRIPTION_ID ?? "";
-const RG = process.env.AZURE_RESOURCE_GROUP ?? "<resource-group>";
+const RG = process.env.AZURE_RESOURCE_GROUP ?? "";
 const WORKSPACE = process.env.LOG_WORKSPACE_ID ?? "";
 export const MONTHLY_BUDGET_USD = Number(process.env.MONTHLY_BUDGET_USD ?? 70);
 
@@ -59,7 +59,7 @@ async function logQuery(kql: string): Promise<unknown[][] | null> {
 }
 
 export async function monthToDateCost(): Promise<number | null> {
-  if (!SUB) return null;
+  if (!SUB || !RG) return null;
   const tok = await azureCredential().getToken("https://management.azure.com/.default");
   const r = await fetch(`https://management.azure.com/subscriptions/${SUB}/resourceGroups/${RG}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`, {
     method: "POST",

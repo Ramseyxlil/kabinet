@@ -62,14 +62,14 @@ Medicine reminder, Health information, Pharmacy, Family health, Drug reference
 
 - Developer name: Stonfa Games
 - Email: abdulrafiu@izusoft.tech
-- Website: https://<web-app-host>
+- Website: <PUBLIC_BASE_URL>
 - Phone: optional, leave blank
 
 ## Links
 
-- Privacy policy: https://<web-app-host>/privacy
-- Account deletion (Data safety > Data deletion): https://<web-app-host>/delete-account
-- Terms: https://<web-app-host>/terms
+- Privacy policy: <PUBLIC_BASE_URL>/privacy
+- Account deletion (Data safety > Data deletion): <PUBLIC_BASE_URL>/delete-account
+- Terms: <PUBLIC_BASE_URL>/terms
 
 ## Graphics
 

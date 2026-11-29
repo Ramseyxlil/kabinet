@@ -22,6 +22,10 @@ export const env = {
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:8080",
   otpSmsEnabled: (process.env.OTP_SMS_ENABLED ?? "false") === "true",
   playStoreUrl: process.env.PLAY_STORE_URL ?? "",
+  /** The public credit on the site, the app's About screen and the README. */
+  brandCredit: process.env.BRAND_CREDIT || "Built by Stonfa Labs",
+  /** Link to the source code, shown in the app's About screen when set. */
+  sourceUrl: process.env.SOURCE_URL ?? "",
   staticRoot: process.env.STATIC_ROOT ?? "",
 };
 

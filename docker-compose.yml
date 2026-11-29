@@ -1,0 +1,102 @@
+# Local dev stack: `docker compose up` runs the API, Functions, website and Mission control with a
+# local database, a fake Greenbook and NAFDAC alerts site, and fake model, speech, email, push and
+# Play clients. No Azure, Firebase or Google account is needed.
+#
+#   Website and API   http://localhost:8080        (sign-in codes are printed in the api log)
+#   Mission control   http://localhost:5173/admin/ (signed in as the local owner)
+#   Functions         http://localhost:7071
+#   Fake sources      http://localhost:8090/health
+#
+# Every password and key below is for this local stack only.
+name: kabinet
+
+x-local-env: &local-env
+  NODE_ENV: development
+  KABINET_LOCAL: "1"
+  SQL_SERVER: db
+  SQL_DATABASE: kabinet
+  SQL_USER: sa
+  SQL_PASSWORD: ${LOCAL_SQL_PASSWORD:-Kabinet-local-only-1}
+  PUBLIC_BASE_URL: http://localhost:8080
+  FUNCTIONS_BASE_URL: http://functions:80
+  LOCAL_FUNCTIONS_KEY: local-functions-key
+  GREENBOOK_BASE: http://sources:8090
+  NAFDAC_BASE: http://sources:8090
+  LOCAL_BLOB_DIR: /data/blobs
+  OWNER_EMAIL: owner@localhost
+  EMAIL_REPLY_TO: owner@localhost
+  BRAND_CREDIT: ${BRAND_CREDIT:-Built by Stonfa Labs}
+  SOURCE_URL: ${SOURCE_URL:-}
+
+services:
+  db:
+    # SQL Server 2022 (amd64; runs under Rosetta on Apple Silicon). On ARM Linux or Windows on ARM,
+    # where it cannot run under emulation, set in .env:
+    #   LOCAL_SQL_IMAGE=mcr.microsoft.com/azure-sql-edge:latest
+    #   LOCAL_SQL_PLATFORM=linux/arm64
+    image: ${LOCAL_SQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    platform: ${LOCAL_SQL_PLATFORM:-linux/amd64}
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${LOCAL_SQL_PASSWORD:-Kabinet-local-only-1}
+      MSSQL_PID: Developer
+    ports: ["1433:1433"]
+    volumes: [db:/var/opt/mssql]
+    # No healthcheck: not every SQL image ships sqlcmd. The API waits and retries until the server answers.
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck --loose
+    ports: ["10000:10000", "10001:10001", "10002:10002"]
+
+  sources:
+    build: { context: ., dockerfile: dev/Dockerfile, target: sources }
+    environment:
+      SOURCES_BASE: http://sources:8090
+    ports: ["8090:8090"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8090/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: { context: ., dockerfile: dev/Dockerfile, target: api }
+    environment:
+      <<: *local-env
+      PORT: "8080"
+    ports: ["8080:8080"]
+    volumes: [blobs:/data/blobs]
+    depends_on:
+      db: { condition: service_started }
+      sources: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      retries: 60
+      start_period: 180s
+
+  functions:
+    # Default: the local Functions runner (any CPU). For the real Azure Functions host with durable
+    # state in Azurite, set LOCAL_FUNCTIONS_TARGET=functions in .env (x86, or Apple Silicon with Rosetta).
+    build: { context: ., dockerfile: dev/Dockerfile, target: "${LOCAL_FUNCTIONS_TARGET:-functions-runner}" }
+    environment:
+      <<: *local-env
+      PUBLIC_BASE_URL: http://api:8080
+      AzureWebJobsStorage: UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite
+    ports: ["7071:80"]
+    volumes: [blobs:/data/blobs]
+    depends_on:
+      api: { condition: service_healthy }
+      azurite: { condition: service_started }
+
+  admin:
+    build: { context: ., dockerfile: dev/Dockerfile, target: admin }
+    environment:
+      API_PROXY: http://api:8080
+    ports: ["5173:5173"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:
+  blobs:

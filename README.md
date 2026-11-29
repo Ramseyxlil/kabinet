@@ -1,20 +1,35 @@
 # Kabinet
 
-Kabinet is a medicine checker for Nigerian households. You snap a medicine pack. Kabinet reads it, checks the NAFDAC registration number against NAFDAC's Greenbook, checks NAFDAC recalls and alerts, reads the expiry date, and checks the medicine against the person who will take it. It returns a green, amber or red verdict with reasons. Then it explains how to take the medicine in English or Nigerian Pidgin, as text and a voice note, using only the medicine's own leaflet.
+Kabinet is a free, open source medicine checker for Nigerian households. You snap a medicine pack. Kabinet reads it, checks the NAFDAC registration number against NAFDAC's Greenbook, checks NAFDAC recalls and alerts, reads the expiry date, and checks the medicine against the person who will take it. You get a green, amber or red verdict that lists every check. Kabinet then explains how to take the medicine in plain language, as text and a voice note, using only the medicine's own leaflet.
 
-> Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.
+> **Kabinet is not a medical device.** It checks NAFDAC registration, NAFDAC alerts and the pack label. It doesn't diagnose, doesn't give doses of its own and doesn't replace your pharmacist or doctor.
 
-- Android app: Flutter, package `com.stonfagames.kabinet`
-- Backend: Azure only (South Africa North)
-- Live site: https://<web-app-host>
+Built by Stonfa Labs. Contact: abdulrafiu@izusoft.tech.
 
-## Safety model
+| Green verdict | Amber verdict | Red verdict |
+| --- | --- | --- |
+| <img src="docs/emulator-screenshots/01-verdict-green.png" width="220" alt="A green verdict listing each check that passed"> | <img src="docs/emulator-screenshots/03-verdict-amber.png" width="220" alt="An amber verdict saying what could not be confirmed"> | <img src="docs/emulator-screenshots/06-verdict-red.png" width="220" alt="A red verdict with the warning first and what to do now"> |
 
-- Verdicts come from code, never from the model: Greenbook lookup, approved NAFDAC alerts, the parsed expiry date, and the rules engine in [`api/src/rules/`](api/src/rules/) (rules as data in `rules.v1.json`).
-- The model (Azure OpenAI `gpt-4.1-mini`) does two jobs only: read fields from photos into strict JSON, and reword stored leaflet text into plain English or Pidgin.
-- Dose numbers are never written by the model. The explanation prompt forbids numbers, and any sentence with a number or number word is removed. Doses are shown only as verbatim quotes from the stored leaflet.
-- Amber never says "fake". Red for authenticity only comes from NAFDAC alerts that a human approved in admin.
-- Every rule is marked `pending_pharmacist_review`. See [docs/RULES_FOR_PHARMACIST_REVIEW.md](docs/RULES_FOR_PHARMACIST_REVIEW.md).
+## How verdicts work
+
+A verdict is decided by code and rules files only. The model reads photos, finds leaflet passages and words sentences. It never decides safety, never diagnoses and never writes a dose.
+
+| Check | Source | Can make it |
+| --- | --- | --- |
+| NAFDAC number found and active | NAFDAC Greenbook, synced nightly | Green only if found and active; otherwise amber |
+| NAFDAC recall or alert for this product or batch | NAFDAC alerts that a person (or strict auto-approve rules) approved | Red |
+| Expiry date read and in date | The pack photo, confirmed by the user | Red if expired; amber if unread or unconfirmed |
+| Duplicate ingredient in the person's cabinet (including packs other family members added) | Rules engine | Red or amber, as the rule says |
+| Stated allergy, including drug classes | The person's health profile | Red or amber, as the rule says |
+| Age limit or pregnancy warning clearly stated in the leaflet | The stored leaflet | Amber or red, with the leaflet quote |
+
+Rules live in [`api/src/rules/`](api/src/rules/) as data. New or changed rules ship switched off until the owner approves them.
+
+### The never-false-green rule
+
+Green appears only when **every** check passed on data the user confirmed: the NAFDAC number is in the Greenbook and active, no approved NAFDAC alert matches, the expiry date was read and is in date, and no rule fired for that person. Anything unknown, unread or unconfirmed is amber, never green. If the NAFDAC number, batch or expiry was read with low confidence, the user confirms or corrects it, next to the photo crop, before any verdict.
+
+Amber never says "fake". A red for authenticity comes only from an approved NAFDAC alert. Every red says what to do now and tells the person to talk to a pharmacist or doctor today.
 
 ## Architecture
 
@@ -22,117 +37,105 @@ Kabinet is a medicine checker for Nigerian households. You snap a medicine pack.
 flowchart LR
   subgraph Phone["Android app (Flutter)"]
     UI[Screens] --> Cache[(Encrypted local cache)]
-    UI --> LN[Local notifications]
-    WM[WorkManager, every 6h] --> LN
+    UI --> LN[Local reminders]
   end
 
-  subgraph Azure["Azure, <resource-group>, South Africa North"]
-    WEB["App Service B1<br/>Fastify API /api/*<br/>Site / and Admin /admin"]
-    FN["Function App (Flex Consumption)<br/>greenbook-sync, greenbook-backfill<br/>alerts-poll, alert-match, purge-deleted"]
-    SQL[(Azure SQL Basic)]
-    BLOB[(Storage: pack-photos, doc-photos,<br/>voice, share-cards, leaflets)]
-    KV[Key Vault<br/>secrets, JWT signing key,<br/>field encryption key]
-    OAI[Azure OpenAI<br/>gpt-4.1-mini]
-    SPEECH[Azure AI Speech<br/>en-NG voices]
-    ACS[Communication Services<br/>Email OTP]
-    AI[App Insights + Log Analytics]
+  subgraph Azure["Azure"]
+    WEB["App Service<br/>Fastify API /api/*<br/>website and Mission control"]
+    FN["Function App<br/>Greenbook sync, alerts poll,<br/>agents, Play notifications"]
+    SQL[(Azure SQL)]
+    BLOB[(Blob storage)]
+    KV[Key Vault]
+    OAI[Azure OpenAI]
+    SPEECH[Azure AI Speech]
+    ACS[Communication Services email]
+    NH[Notification Hubs]
+    AI[Application Insights]
   end
 
-  NAFDAC1[(greenbook.nafdac.gov.ng)]
-  NAFDAC2[(nafdac.gov.ng alerts)]
-  ADMIN[Owner in browser<br/>Microsoft Entra sign-in]
+  subgraph Google["Google (the only non-Azure pieces)"]
+    FCM[Firebase Cloud Messaging]
+    PLAY[Play Billing and notifications]
+  end
 
-  UI -->|HTTPS + JWT| WEB
-  WM -->|/api/alerts/mine| WEB
-  ADMIN --> WEB
-  WEB --> SQL & BLOB & KV & OAI & SPEECH & ACS
-  FN --> SQL & BLOB & KV & OAI
-  FN -->|1 req/s| NAFDAC1
-  FN -->|WordPress REST| NAFDAC2
+  GB[(NAFDAC Greenbook)]
+  NA[(NAFDAC alerts)]
+
+  UI -->|HTTPS| WEB
+  WEB --> SQL & BLOB & KV & OAI & SPEECH & ACS & NH
+  FN --> SQL & BLOB & KV & OAI & NH
+  FN -->|1 request a second| GB
+  FN --> NA
+  NH --> FCM --> UI
+  PLAY -->|Pub/Sub push| FN
   WEB & FN --> AI
 ```
 
-All service-to-service access uses managed identities. There are no connection strings or keys in app settings.
-
-## Repo layout
+Services talk to each other with managed identities. There are no connection strings or keys in app settings or in this repo. Why each piece was chosen is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | Path | What |
 | --- | --- |
-| `infra/` | Bicep modules (`main.bicep`), parameters, Entra setup and secrets bootstrap scripts |
-| `api/` | Node 24, TypeScript, Fastify, Prisma 7 on Azure SQL. Rules engine, snap pipeline, admin API. Also holds shared libraries used by `functions/` |
-| `functions/` | Azure Functions timer jobs. Bundled with esbuild, imports shared code from `api/src/lib` |
-| `site/` | Pre-rendered public site: landing, privacy, terms, delete account |
-| `admin/` | React + Vite admin dashboard, Microsoft Entra sign-in (MSAL) |
+| `api/` | Node 24, TypeScript, Fastify, Prisma on Azure SQL. Rules engine, snap pipeline, admin API, shared libraries |
+| `functions/` | Azure Functions: scrapers, agents, Play notifications |
 | `app/` | Flutter Android app |
-| `store-listing/` | Play Console listing text, graphics, screenshots and form answers |
-| `docs/` | Decisions log, rules for pharmacist review |
+| `admin/` | Mission control (React, Vite) |
+| `site/` | Public website (pre-rendered, no trackers) |
+| `infra/` | Bicep for every Azure resource |
+| `dev/` | Local dev stack: Dockerfile, fake Greenbook and NAFDAC site |
+| `docs/` | Decisions, configuration, payments, rules for pharmacist review |
 
-## Run locally
+## Run it locally (one command)
 
-Requirements: Node 24, pnpm 9, Flutter 3.50, JDK 17, Android SDK 36, Azure CLI signed in (`az login`).
+You need Docker. No Azure, Firebase or Google account.
 
 ```bash
-pnpm install
-pnpm --filter @kabinet/api generate   # Prisma client
-pnpm --filter @kabinet/api test       # rules, parsers, snap pipeline
-pnpm --filter @kabinet/functions test # scrapers and jobs
-pnpm --filter @kabinet/site build
-pnpm --filter @kabinet/admin build
-
-# Run the API against Azure resources with your own az login.
-# You need roles on the resources (Key Vault Secrets User, Storage Blob Data Contributor, and so on).
-cd api
-SQL_SERVER=<sql-server>.database.windows.net KEY_VAULT_URL=https://<key-vault>.vault.azure.net/ \
-STORAGE_ACCOUNT=<storage-account> OPENAI_ENDPOINT=https://<openai>.openai.azure.com/ pnpm dev
+docker compose up --build
 ```
 
-App:
+| What | Where |
+| --- | --- |
+| Website and API | http://localhost:8080 |
+| Mission control (signed in as the local owner) | http://localhost:5173/admin/ |
+| Functions | http://localhost:7071 |
+| Fake Greenbook and NAFDAC alerts | http://localhost:8090/health |
+
+The stack uses SQL Server in a container, Azurite, a fake Greenbook and NAFDAC site built from the test fixtures, and fake model, speech, email, push and Play clients. Functions run in a small local runner (timers on their schedules, HTTP functions, in-memory durable orchestrations) that works on any CPU; set `LOCAL_FUNCTIONS_TARGET=functions` in `.env` to use the real Azure Functions host instead (x86, or Apple Silicon with Rosetta).
+
+On ARM Linux or Windows on ARM, SQL Server 2022 cannot run under emulation. Copy `.env.example` to `.env` and uncomment the two `LOCAL_SQL_` lines to use the arm64 SQL image.
+
+Check the whole stack end to end (sign-in, green, amber and unreadable packs, Mission control, the scrapers and the recall):
+
+```bash
+node dev/smoke.mjs
+```
+
+ Sign-in codes are printed in the `api` log (`docker compose logs api`). The fake model reads only the fixture pack photos in [`api/test/fixtures/packs/`](api/test/fixtures/packs/); any other photo is read as blank, so you type the fields in and the verdict is amber, as it should be.
+
+To run the Android app against the local stack:
 
 ```bash
 cd app
-flutter test --exclude-tags golden      # widget and flow tests
-flutter test --tags golden --update-goldens   # render every screen to test/goldens
-flutter run --dart-define=API_BASE=https://<web-app-host>
+flutter run    # the default API_BASE is http://10.0.2.2:8080, the local stack as seen from the emulator
 ```
 
-## Deploy
+Tests without Docker:
 
-CI/CD runs on GitHub Actions with OIDC federated credentials (no stored Azure secrets).
+```bash
+pnpm install
+pnpm -r test                  # API, Functions, admin typecheck, site
+cd app && flutter test
+```
 
-| Workflow | Does |
-| --- | --- |
-| `infra.yml` | Bicep what-if on pull requests. Deploy on manual dispatch (`mode: deploy`) |
-| `api.yml` | Test, build site, admin and API, deploy to the Web App, smoke test `/api/health` |
-| `functions.yml` | Test, bundle and deploy the Function App |
-| `android.yml` | Analyze and test. On tags `v*`, build the signed AAB and APK and attach them to the GitHub Release |
+## Configuration
 
-First-time setup, in order:
+Every setting is an environment variable or a Key Vault secret, listed in [docs/CONFIGURATION.md](docs/CONFIGURATION.md). The public credit on the website, the app's About screen and this README comes from one setting, `BRAND_CREDIT` (default "Built by Stonfa Labs").
 
-1. `az group create -n <resource-group> -l southafricanorth`
-2. `GITHUB_REPO=owner/kabinet WEB_APP_NAME=kabinet-<suffix> bash infra/scripts/setup-entra.sh` (SQL admin group, admin app registration, GitHub deploy identity)
-3. Put the printed ids in `infra/main.parameters.json`, then `az deployment group create -g <resource-group> -f infra/main.bicep -p infra/main.parameters.json`
-4. `KV=kv-kabinet-<suffix> ADMIN_EMAILS=abdulrafiu@izusoft.tech ADMIN_OIDS=<owner object id> bash infra/scripts/bootstrap-secrets.sh`
-5. `cd api && SQL_SERVER=... WEB_APP_NAME=... WEB_APP_ID=... FUNC_APP_NAME=... FUNC_APP_ID=... npx tsx scripts/sql-bootstrap.ts` (contained database users for the managed identities, then migrations)
-6. Deploy the budget: `az deployment group create -g <resource-group> -f infra/modules/budget.bicep -p amount=<USD> startDate=<YYYY-MM-01> contactEmails='["abdulrafiu@izusoft.tech"]'`
-7. Push to `main`.
+## Contributing
 
-The Web App applies database migrations on startup (`prisma/migrations/*/migration.sql`). To add a migration, change `api/prisma/schema.prisma` and run `npx prisma migrate diff --from-schema <old> --to-schema prisma/schema.prisma --script > prisma/migrations/000N_name/migration.sql`.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Issues labelled `good first issue` are a good start. Anything that touches verdicts, rules or health data is labelled `safety` and needs a second review.
 
-## Where the secrets live
+Security problems: please report them privately, as described in [SECURITY.md](SECURITY.md).
 
-| Secret | Where |
-| --- | --- |
-| Field encryption key, OTP and refresh-token peppers | Key Vault `kv-<web-app>` |
-| JWT signing key (RSA, never exported) | Key Vault key `jwt-signing` |
-| Admin allow list (`admin-emails`, `admin-oids`) | Key Vault |
-| Snap cap and daily token ceiling (`config-*`) | Key Vault, editable from admin |
-| Play reviewer login (`reviewer-email`, `reviewer-otp-code`) | Key Vault |
-| Android upload keystore (base64), alias and passwords | Key Vault (`android-*`) and GitHub Actions secrets (`ANDROID_*`). The `.jks` file is kept outside the repo |
-| Azure deploy identity | GitHub Actions variables (client, tenant and subscription ids only; OIDC, no secret) |
+## Licence
 
-Nothing secret is committed. `.gitignore` blocks keystores, `key.properties` and local settings.
-
-## Data sources
-
-- NAFDAC Greenbook: the public DataTables JSON endpoint behind `https://greenbook.nafdac.gov.ng/`, plus product detail pages and linked SmPC PDFs. Polite crawling: 1 request per second, clear User-Agent, retries with backoff, resumable checkpoints.
-- NAFDAC alerts: the public WordPress REST API for the "Recalls and Safety Alerts" category. Every alert waits for human approval in admin before it affects anyone.
+[AGPL-3.0](LICENSE). If you run a changed Kabinet as a service, you must share your changes under the same licence.

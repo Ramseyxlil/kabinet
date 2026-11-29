@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "value": "southafricanorth" },
+    "sqlAdminGroupObjectId": { "value": "<object id of the Entra group that administers Azure SQL>" },
+    "adminClientId": { "value": "<client id of the Entra app that protects Mission control>" },
+    "secretOfficerObjectIds": { "value": ["<object id of a person or pipeline allowed to set Key Vault secrets>"] },
+    "googleWifProvider": { "value": "" },
+    "googlePlayServiceAccount": { "value": "" },
+    "rtdnPushServiceAccount": { "value": "" }
+  }
+}

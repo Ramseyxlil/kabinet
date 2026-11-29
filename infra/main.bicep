@@ -1,4 +1,5 @@
-// Kabinet production infrastructure. Deploy into <resource-group> with:
+// Kabinet production infrastructure. Deploy into your resource group with:
+//   cp infra/main.parameters.example.json infra/main.parameters.json   (then fill it in; it is git-ignored)
 //   az deployment group create -g <resource-group> -f infra/main.bicep -p infra/main.parameters.json
 targetScope = 'resourceGroup'
 
@@ -127,9 +128,12 @@ module notifications 'modules/notifications.bicep' = {
 
 // Google Play billing from Azure: workload identity federation (no key file) and the
 // authenticated Pub/Sub push for real-time developer notifications. See docs/PAYMENTS.md.
-param googleWifProvider string = '//iam.googleapis.com/projects/<google-project-number>/locations/global/workloadIdentityPools/azure/providers/kabinet-azure'
-param googlePlayServiceAccount string = '<play-billing-sa>@<google-project>.iam.gserviceaccount.com'
-param rtdnPushServiceAccount string = '<rtdn-push-sa>@<google-project>.iam.gserviceaccount.com'
+@description('Google workload identity provider, //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>. Empty turns Play billing off.')
+param googleWifProvider string = ''
+@description('Google service account that calls the Play Developer API.')
+param googlePlayServiceAccount string = ''
+@description('Google service account that signs the Pub/Sub push to /api/play-rtdn.')
+param rtdnPushServiceAccount string = ''
 param playPackage string = 'com.stonfagames.kabinet'
 
 var playSettings = {

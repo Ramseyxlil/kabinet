@@ -4,7 +4,7 @@
 import { DefaultAzureCredential } from "@azure/identity";
 import { SecretClient } from "@azure/keyvault-secrets";
 
-const { SUB, RG = "<resource-group>", NH_NAMESPACE, KV, HUB = "kabinet" } = process.env;
+const { SUB, RG, NH_NAMESPACE, KV, HUB = "kabinet" } = process.env;
 
 async function main() {
   if (!SUB || !NH_NAMESPACE || !KV) throw new Error("set SUB, NH_NAMESPACE and KV");

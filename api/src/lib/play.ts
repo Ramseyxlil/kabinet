@@ -40,7 +40,7 @@ let cached: { token: string; until: number } | undefined;
 
 async function federatedToken(): Promise<string> {
   const provider = process.env.GOOGLE_WIF_PROVIDER; // //iam.googleapis.com/projects/N/locations/global/workloadIdentityPools/P/providers/R
-  const sa = process.env.GOOGLE_PLAY_SA; // <play-billing-sa>@<google-project>.iam.gserviceaccount.com
+  const sa = process.env.GOOGLE_PLAY_SA; // <name>@<google-project>.iam.gserviceaccount.com
   if (!provider || !sa) throw new Error("play_not_configured");
   const azure = await azureCredential().getToken(`${process.env.GOOGLE_WIF_AZURE_AUDIENCE ?? "api://AzureADTokenExchange"}/.default`);
   if (!azure) throw new Error("no azure token for google");

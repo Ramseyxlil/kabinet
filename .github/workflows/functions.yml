@@ -12,6 +12,11 @@ permissions:
   id-token: write
   contents: read
 
+# Superseded pull request runs are cancelled; runs on main finish so a deploy is never cut off.
+concurrency:
+  group: functions-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: functions test and build

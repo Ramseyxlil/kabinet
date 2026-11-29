@@ -1,6 +1,6 @@
 import { InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from "@azure/msal-browser";
 
-type AdminConfig = { tenantId: string; clientId: string; scope: string };
+type AdminConfig = { tenantId: string; clientId: string; scope: string; local?: boolean };
 
 let pca: PublicClientApplication | undefined;
 let cfg: AdminConfig | undefined;
@@ -13,6 +13,8 @@ const testMode = typeof window !== "undefined" && (window as unknown as { __kabi
 export async function initAuth(redirectPath = "/admin/"): Promise<AccountInfo | null> {
   if (testMode) return { name: "Test admin", username: "owner@example.org" } as AccountInfo;
   cfg = (await (await fetch("/api/admin-config")).json()) as AdminConfig;
+  // Local dev stack: no Microsoft sign-in; the API accepts the local owner token only in that mode.
+  if (cfg.local) return { name: "Local owner", username: "owner@localhost" } as AccountInfo;
   pca = new PublicClientApplication({
     auth: { clientId: cfg.clientId, authority: `https://login.microsoftonline.com/${cfg.tenantId}`, redirectUri: `${location.origin}${redirectPath}` },
     cache: { cacheLocation: "sessionStorage" },
@@ -33,16 +35,19 @@ export async function initAuth(redirectPath = "/admin/"): Promise<AccountInfo | 
 }
 
 export async function signIn(fresh = false): Promise<void> {
+  if (cfg?.local) return;
   sessionStorage.setItem("kabinet-return", location.href);
   await pca!.loginRedirect({ scopes: [cfg!.scope], ...(fresh ? { prompt: "login" } : {}) });
 }
 
 export async function signOut(): Promise<void> {
+  if (cfg?.local) return;
   await pca!.logoutRedirect({ postLogoutRedirectUri: `${location.origin}/admin/` });
 }
 
 async function tokens(): Promise<{ access: string; id: string }> {
   if (testMode) return { access: "test", id: "test" };
+  if (cfg?.local) return { access: "local-owner", id: "local-owner" };
   const account = pca!.getActiveAccount();
   if (!account) throw new Error("not signed in");
   try {

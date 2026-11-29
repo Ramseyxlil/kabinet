@@ -29,7 +29,8 @@ async function audit(req: FastifyRequest, action: string, target: string | null,
 export async function monthToDateCost(): Promise<number | null> {
   const sub = process.env.AZURE_SUBSCRIPTION_ID;
   if (!sub) return null;
-  const rg = process.env.AZURE_RESOURCE_GROUP ?? "<resource-group>";
+  const rg = process.env.AZURE_RESOURCE_GROUP;
+  if (!rg) return null;
   const tok = await azureCredential().getToken("https://management.azure.com/.default");
   const r = await fetch(`https://management.azure.com/subscriptions/${sub}/resourceGroups/${rg}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`, {
     method: "POST",
@@ -44,7 +45,8 @@ export async function monthToDateCost(): Promise<number | null> {
 async function costByService(): Promise<Array<{ service: string; usd: number }> | null> {
   const sub = process.env.AZURE_SUBSCRIPTION_ID;
   if (!sub) return null;
-  const rg = process.env.AZURE_RESOURCE_GROUP ?? "<resource-group>";
+  const rg = process.env.AZURE_RESOURCE_GROUP;
+  if (!rg) return null;
   const tok = await azureCredential().getToken("https://management.azure.com/.default").catch(() => null);
   if (!tok) return null;
   const r = await fetch(`https://management.azure.com/subscriptions/${sub}/resourceGroups/${rg}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`, {

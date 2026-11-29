@@ -1,0 +1,15 @@
+title: "[Translation] "
+body:
+  - type: dropdown
+    id: lang
+    attributes:
+      label: Language
+      options: [Pidgin, Yoruba, Hausa, Igbo]
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: The screen or text, what it says now, and what it should say
+    validations:
+      required: true

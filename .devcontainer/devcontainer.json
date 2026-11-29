@@ -1,0 +1,19 @@
+{
+  "name": "Kabinet",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-24-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/python:1": {}
+  },
+  "forwardPorts": [8080, 5173, 7071, 8090],
+  "portsAttributes": {
+    "8080": { "label": "Website and API" },
+    "5173": { "label": "Mission control" },
+    "7071": { "label": "Functions" },
+    "8090": { "label": "Fake Greenbook and NAFDAC" }
+  },
+  "postCreateCommand": "corepack enable && corepack prepare pnpm@9.15.9 --activate && pnpm install && pnpm --filter @kabinet/api run generate",
+  "customizations": {
+    "vscode": { "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "vitest.explorer", "ms-azuretools.vscode-bicep", "Dart-Code.flutter"] }
+  }
+}
