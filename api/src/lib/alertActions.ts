@@ -169,12 +169,21 @@ const TYPE_WORDS: Record<string, RegExp> = {
 };
 const MARKED = /unregistered|not\s+registered|falsified|counterfeit|fake/i;
 
-function onPage(text: string, value: string): boolean {
-  const norm = (x: string) => x.toUpperCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ");
-  const v = norm(value).trim();
-  if (!v) return false;
-  const escaped = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "\\s*[-/ ]?\\s*");
-  return new RegExp(escaped).test(norm(text));
+/** A batch is on the page when its letters and digits appear there in order (spacing, dashes and quotes aside). */
+function batchOnPage(text: string, value: string): boolean {
+  const alnum = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const v = alnum(value);
+  return v.length >= 2 && alnum(text).includes(v);
+}
+
+/** A product name is on the page when every one of its words is there (word order and spacing aside). */
+function nameOnPage(text: string, value: string): boolean {
+  const words = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter(Boolean);
+  const page = new Set(words(text));
+  const flat = words(text).join("");
+  const w = words(value);
+  // "500mg" on the page may be "500 mg" in the name, or the other way round.
+  return w.length > 0 && w.every((x) => page.has(x) || flat.includes(x));
 }
 
 /**
@@ -205,30 +214,34 @@ export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boo
   if (host !== "nafdac.gov.ng" && host !== "www.nafdac.gov.ng") unclear.push({ field: "Source", value: host || "unknown", why: "Not NAFDAC's own website" });
 
   const text = `${a.title}\n${a.bodyText}`;
-  const typeKey = a.alertType === "substandard" && /falsified|counterfeit|fake/i.test(text) ? "falsified" : a.alertType;
+  // The type comes from NAFDAC's own title when the reader could not place it.
+  const fromTitle = /unregistered|not\s+registered/i.test(a.title) ? "unregistered" : /falsified|counterfeit|fake/i.test(a.title) ? "counterfeit" : /recall|withdraw|mop[\s-]*up/i.test(a.title) ? "recall" : null;
+  const typeKey = a.alertType === "substandard" && /falsified|counterfeit|fake/i.test(text) ? "falsified" : a.alertType === "other" && fromTitle ? fromTitle : a.alertType;
   const typeWords = TYPE_WORDS[typeKey];
   if (!typeWords) unclear.push({ field: "Alert type", value: a.alertType, why: "Not a recall, counterfeit, falsified or unregistered alert" });
   else if (!typeWords.test(text)) unclear.push({ field: "Alert type", value: a.alertType, why: "The page does not use that word" });
 
   const products = (a.products ?? []).filter((p) => p.name?.trim());
   if (!products.length) unclear.push({ field: "Product name", value: "", why: "No product name was read" });
-  for (const p of products) if (!onPage(text, p.name)) unclear.push({ field: "Product name", value: p.name, why: "Not written word for word on NAFDAC's page" });
+  for (const p of products) if (!nameOnPage(text, p.name)) unclear.push({ field: "Product name", value: p.name, why: "Not written on NAFDAC's page" });
 
   const marked = MARKED.test(text);
   const normText = text.toUpperCase().replace(/[\u2013\u2014]/g, "-");
   for (const n of a.nrns) {
     const norm = normalizeNrn(n);
     const [px, num] = (norm ?? "").split("-");
-    const exact = !!norm && new RegExp(`\\b${px}\\s*[-/ ]\\s*${num}\\b`).test(normText);
+    // NAFDAC sometimes prints a suffix letter after the number ("A7-103321L").
+    const exact = !!norm && new RegExp(`\\b${px}\\s*[-/ ]\\s*${num}[A-Z]?\\b`).test(normText);
     if (!exact) unclear.push({ field: "NAFDAC number", value: n, why: "Not written exactly on NAFDAC's page" });
     else if (!nrnInGreenbook(norm!) && !marked) unclear.push({ field: "NAFDAC number", value: n, why: "Not in the Greenbook, and the page does not call the product unregistered or falsified" });
   }
-  if (!a.nrns.length && !marked && !products.some((p) => nameInGreenbook(p.name))) {
-    unclear.push({ field: "NAFDAC number", value: "", why: "None on the page, the product is not marked unregistered or falsified, and its name is not in the Greenbook" });
-  }
-
   const batches = [...new Set([...(a.batches ?? []), ...products.flatMap((p) => p.batches ?? [])])];
-  for (const b of batches) if (!onPage(text, b)) unclear.push({ field: "Batch", value: b, why: "Not written word for word on NAFDAC's page" });
+  // No NAFDAC number: a batch-only alert is fine (it matches a pack only on the exact batch); so is an
+  // unregistered or falsified product (it only ever gives amber or red with the alert's words).
+  if (!a.nrns.length && !batches.length && !marked && !products.some((p) => nameInGreenbook(p.name))) {
+    unclear.push({ field: "NAFDAC number", value: "", why: "No NAFDAC number or batch on the page, and the product is not marked unregistered or falsified" });
+  }
+  for (const b of batches) if (!batchOnPage(text, b)) unclear.push({ field: "Batch", value: b, why: "Not written on NAFDAC's page" });
 
   const reasons = unclear.map((u) => `${u.field}${u.value ? ` ${u.value}` : ""}: ${u.why}`);
   if (unclear.length) return { decision: "needs_approval", reasons, confidence: conf, unclear };

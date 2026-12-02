@@ -161,3 +161,24 @@ describe("the route", () => {
     expect(JSON.stringify(events)).not.toContain("store the syrup");
   });
 });
+
+describe("questions in Yoruba, Hausa and Igbo, and answers made only of quotes", () => {
+  it("searches the English leaflet with an English translation and answers in the person's language", async () => {
+    const { setTranslator } = await import("../src/lib/translator.js");
+    const seen: string[] = [];
+    setTranslator(async (text, from) => {
+      seen.push(`${from}:${text}`);
+      return "Special precautions for storage: how should I store it, below 30C?";
+    });
+    const quote = "store below 30C.";
+    nextAnswer = { found: true, answer: "Fi pamọ si ibi ti ko gbona ju 30C lọ.", citations: [{ source: 1, quote }] };
+    const r = await ask("Bawo ni mo se le tọju oogun yii?", "yo");
+    expect(seen).toEqual(["yo:Bawo ni mo se le tọju oogun yii?"]);
+    // The model's own sentence held a number, so only the quote is shown, under "the leaflet says".
+    expect(r.kind).toBe("answer");
+    if (r.kind !== "answer") return;
+    expect(r.answer).toBe("Ohun ti iwe alaye oogun so:");
+    expect(r.citations[0]!.quote).toBe(quote);
+    setTranslator(undefined);
+  });
+});

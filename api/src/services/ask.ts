@@ -2,6 +2,7 @@
 // leaflet words and section shown. The model finds and phrases; code decides everything that
 // matters: emergencies get a fixed card, unsafe input is refused, an answer without a verified
 // quote is "not in the leaflet", doses appear only inside exact quotes, and diagnosis is refused.
+import { toEnglish } from "../lib/translator.js";
 import { contentSafety } from "../lib/contentSafety.js";
 import { embedderClient, knowledgeStore, type Hit } from "../lib/knowledge.js";
 import { modelClient } from "../lib/model.js";
@@ -17,6 +18,9 @@ export type AskResult =
 
 /** Beyond this cosine distance a chunk is not about the question. */
 export const MAX_DISTANCE = 0.62;
+
+/** Shown above the quotes when the answer's own words had to be removed. */
+export const LEAFLET_SAYS: Record<string, string> = { en: "The leaflet says:", pcm: "Wetin the leaflet talk:", yo: "Ohun ti iwe alaye oogun so:", ha: "Abin da takardar bayani ta ce:", ig: "Ihe akwụkwọ ntụziaka kwuru:" };
 
 export const NOT_FOUND: Record<string, string> = {
   en: "I can't find that in the leaflet. Please ask a pharmacist.",
@@ -35,7 +39,7 @@ const LANG_NAME: Record<AskLang, string> = { en: "English", pcm: "Nigerian Pidgi
 
 const SYSTEM = (lang: AskLang) => `You answer questions about medicines for people in Nigeria, using ONLY the numbered sources given.
 Rules you must follow:
-- Use only facts in the sources. If the sources do not answer the question, set found to false.
+- Use only facts in the sources. If the sources do not answer the whole question, set found to false. Never answer only part of a question.
 - Never give a dose, an amount, a number of times a day, or a duration in your own words. If the person asks about dosing, quote the source's exact words in a citation.
 - Never say what illness someone has, whether they are ill, or whether a medicine is safe for them. Do not diagnose.
 - Never recommend starting, stopping or changing a medicine. Suggest asking a pharmacist when it helps.
@@ -86,8 +90,10 @@ export async function askKabinet(input: { question: string; lang: AskLang; produ
     return { kind: "refused", message: msg(REFUSED) };
   }
 
-  // 3. Retrieve from the person's leaflets (or all leaflets) and the help pages.
-  const [vector] = await embedderClient().embed([question]);
+  // 3. Retrieve from the person's leaflets (or all leaflets) and the help pages. Leaflets are in English,
+  // so a question in Yoruba, Hausa or Igbo is searched in English too.
+  const english = input.lang === "yo" || input.lang === "ha" || input.lang === "ig" ? await toEnglish(question, input.lang).catch(() => null) : null;
+  const [vector] = await embedderClient().embed([english ?? question]);
   const hits: Hit[] = (await knowledgeStore().search(vector!, { k: 6, productIds: input.productIds?.length ? input.productIds : null, includeHelp: true })).filter((h) => h.distance <= MAX_DISTANCE);
   if (!hits.length) return { kind: "not_found", message: msg(NOT_FOUND), suggestPharmacist: true };
 
@@ -96,7 +102,7 @@ export async function askKabinet(input: { question: string; lang: AskLang; produ
   const sources = hits.map((h, i) => `[${i + 1}] ${title(h)}, section "${h.section}":\n${h.text}`).join("\n\n");
   const { data } = await modelClient().json<{ found: boolean; answer: string; citations: { source: number; quote: string }[] }>({
     system: SYSTEM(input.lang),
-    parts: [{ type: "text", text: `Sources:\n${sources}\n\nQuestion: ${question}` }],
+    parts: [{ type: "text", text: `Sources:\n${sources}\n\nQuestion: ${question}${english ? `\n(In English: ${english})` : ""}` }],
     schemaName: "ask_answer",
     schema: SCHEMA,
     maxTokens: 500,
@@ -113,6 +119,8 @@ export async function askKabinet(input: { question: string; lang: AskLang; produ
   }
   if (!data.found || citations.length === 0) return { kind: "not_found", message: msg(NOT_FOUND), suggestPharmacist: true };
   const scrubbed = scrubAnswer(data.answer ?? "");
+  // Every sentence held a number (a temperature, an amount): the quotes speak for themselves.
+  if (!scrubbed.diagnosis && !scrubbed.text) scrubbed.text = LEAFLET_SAYS[input.lang] ?? LEAFLET_SAYS.en!;
   if (scrubbed.diagnosis) return { kind: "refused", message: msg(NO_DIAGNOSIS) };
 
   // 6. Content Safety on what will be shown.

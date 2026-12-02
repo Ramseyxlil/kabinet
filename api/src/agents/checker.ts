@@ -33,7 +33,8 @@ function sameName(a: string, b: string): boolean {
 /** Every field where the two reads disagree. Types counterfeit and falsified count as the same. */
 export function compareFields(maker: AlertFields, checker: AlertFields): Unclear[] {
   const out: Unclear[] = [];
-  const t = (s: string) => (s === "falsified" ? "counterfeit" : s);
+  // Unregistered, counterfeit and falsified all mean "not a genuine registered product" here.
+  const t = (s: string) => (["falsified", "unregistered"].includes(s) ? "counterfeit" : s);
   if (t(maker.type) !== t(checker.type)) out.push({ field: "Alert type", value: `${maker.type} / ${checker.type}`, why: "SCOUT and CORE read a different type" });
   for (const n of maker.names) if (!checker.names.some((c) => sameName(n, c))) out.push({ field: "Product name", value: n, why: "CORE's read of the page does not name this product" });
   for (const n of checker.names) if (!maker.names.some((m) => sameName(n, m))) out.push({ field: "Product name", value: n, why: "CORE read a product SCOUT missed" });

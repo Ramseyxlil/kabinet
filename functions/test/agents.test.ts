@@ -178,7 +178,7 @@ describe("alert triage agent", () => {
     const r = await retriageBacklog(d as never, { reread: agree });
     expect(r).toEqual({ checked: 2, published: 1, left: 1 });
     expect((await d.approval.findMany({ where: { refId: good.id } }))[0]!.status).toBe("approved");
-    expect((await d.approval.findMany({ where: { refId: bad.id } }))[0]!.summary).toMatch(/Batch QQ111: Not written word for word/);
+    expect((await d.approval.findMany({ where: { refId: bad.id } }))[0]!.summary).toMatch(/Batch QQ111: Not written on NAFDAC.s page/);
   });
 
   it("PROBE pauses SCOUT and undoes its last batch when verdicts jump after auto-approvals", async () => {

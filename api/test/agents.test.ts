@@ -80,7 +80,9 @@ describe("alert triage rules (code decides)", () => {
   });
   it("needs approval for an other type, a non-official source, or a field not on the page; the model's own confidence does not decide", () => {
     expect(triageAlert({ ...base, modelConfidence: 0.1 }, () => true).decision).toBe("auto_approve");
-    expect(triageAlert({ ...base, alertType: "other" }, () => true).decision).toBe("needs_approval");
+    expect(triageAlert({ ...base, alertType: "other", title: "Public Alert No. 042/2026: notice on Artemether/Lumefantrine" }, () => true).decision).toBe("needs_approval");
+    // When the reader says "other" but NAFDAC's own title names the type, the title decides.
+    expect(triageAlert({ ...base, alertType: "other" }, () => true).decision).toBe("auto_approve");
     expect(triageAlert({ ...base, sourceUrl: "https://example.org/x" }, () => true).decision).toBe("needs_approval");
     expect(triageAlert({ ...base, products: [{ name: "Coartem", batches: ["BP5203"] }] }, () => true).unclear?.[0]).toMatchObject({ field: "Product name", value: "Coartem" });
     expect(triageAlert({ ...base, products: [{ name: "Artemether/Lumefantrine", batches: ["ZZ9"] }] }, () => true).unclear?.[0]).toMatchObject({ field: "Batch", value: "ZZ9" });
@@ -89,7 +91,10 @@ describe("alert triage rules (code decides)", () => {
     expect(triageAlert({ ...base, nrns: [] }, () => false).decision).toBe("auto_approve");
     const recall = { ...base, alertType: "recall", title: "Recall of Regpara Tablets", bodyText: "Recall of batches DES169675 and DHS171505 of Regpara Tablets 25mg.", nrns: [], products: [{ name: "Regpara Tablets", batches: ["DES169675", "DHS171505"] }] };
     expect(triageAlert(recall, () => false, () => true).decision).toBe("auto_approve");
-    expect(triageAlert(recall, () => false, () => false).decision).toBe("needs_approval");
+    // Batch-only alerts are allowed even when the name is not in the Greenbook: they match a pack only on the exact batch.
+    expect(triageAlert(recall, () => false, () => false).decision).toBe("auto_approve");
+    // No number, no batch, not marked unregistered or falsified, name not in the Greenbook: the owner decides.
+    expect(triageAlert({ ...recall, bodyText: "Withdrawal of Regpara Tablets.", products: [{ name: "Regpara Tablets", batches: [] }] }, () => false, () => false).decision).toBe("needs_approval");
   });
   it("needs approval when the NRN is neither in the Greenbook nor called falsified", () => {
     expect(triageAlert({ ...base, bodyText: "Recall of NAFDAC Reg. No. 02-3457 for labelling.", alertType: "recall" }, () => false).decision).toBe("needs_approval");
