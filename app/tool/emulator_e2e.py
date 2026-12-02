@@ -951,6 +951,12 @@ def offline_sync_check():
     """Mark a dose Taken with no network, reconnect, and check the server got it exactly once."""
     api = reviewer_api()
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 120))
+    # The flow ends on a verdict: close it (and anything above the tabs) first.
+    for _ in range(4):
+        if find(r"^Today", dump()) is not None:
+            break
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1.5)
     tap(r"^Today", timeout=30)
     time.sleep(2)
     if find(r"^Taken$", dump()) is None:

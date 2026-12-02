@@ -509,7 +509,7 @@ class AppState extends ChangeNotifier with CareState {
   Future<void> registerPush() async {
     if (!signedIn) return;
     try {
-      final t = await push.token(store);
+      final t = await push.token(store).timeout(const Duration(seconds: 20));
       if (t == null) return;
       await api.registerDevice(token: t.token, installationId: t.installationId, appVersion: appVersion);
     } catch (_) {}
@@ -579,7 +579,9 @@ class AppState extends ChangeNotifier with CareState {
     track('signed_in', {'channel': channel});
     await importGuestData();
     await refreshAll();
-    await registerPush();
+    // Never wait on push to finish signing in: without Google Play services (or when Firebase is slow)
+    // the token request can hang, and the sign-in spinner would never stop.
+    unawaited(registerPush());
   }
 
   Future<void> setConsent(bool granted) async {
