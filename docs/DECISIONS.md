@@ -171,3 +171,29 @@ Every Google piece lives in one Google Cloud project (named in the private opera
   5. **ECHO's medical words:** ECHO missed some medical questions ("how many tablets", "pregnancy"). Its word list is wider, and those questions get the "ask your pharmacist" reply.
 - **Family-wide duplicates (safety principle 6) are a new amber check behind `family_duplicates`, off until approved.** The same ingredient in another person's active pack in the household gives an amber reason to keep the packs apart. It is new, so per principle 9 it waits for the owner's sign-off (it is in the rules list in Mission control).
 - **A NAFDAC number run together without a separator ("A41001") is not read as a number:** amber, never green. The confirm screen asks for it in the usual form.
+
+## Hardening pass (2 Dec 2026)
+
+- **Agents approve what they can verify (maker-checker).**
+  - SCOUT publishes a NAFDAC alert only when every product name, NAFDAC number and batch is written on NAFDAC's own page, and CORE's independent re-read of the live page agrees.
+  - A disagreement is retried by re-reading both sides from the live page, and the agreed read must pass the page checks again. Only a conflict that survives that reaches the owner, naming the field.
+  - SHIELD's restrictions need CORE's recount; ECHO's replies pass a second rule; LEDGER freezes on anomalies.
+  - See `docs/AUTONOMY.md`.
+- **The reader's self-reported confidence no longer decides anything.** SCOUT stores an evidence confidence instead: the share of fields found on the page.
+- **Alerts without a NAFDAC number:**
+  - **Batch-only alerts** match a pack only on the exact batch with an agreeing name (red).
+  - **Unregistered or falsified products** with no number match by name (amber only).
+  - **"All batches"** means the whole product.
+- **NAFDAC notices** (discontinued registrations, poisoning warnings, watchlists) are published as type "notice" and only ever give amber. Alerts typed "other" before this change keep their red.
+- **Owner approvals batch weekly.** Only urgent ones email at once: an alert the agents could not verify, a broadcast the owner started, and a frozen Greenbook sync. Everything else waits for the Monday report, which has Approve all (PILOT, typed APPROVE <count>) and Review.
+- **PROBE as an error budget for automation.** After agents publish alerts, a sudden jump in red or green verdicts makes PROBE pause SCOUT, undo its last day of auto-approvals and tell the owner.
+- **One proxy hop.** The API trusts only Azure's front end for the client address. Before, a client could set X-Forwarded-For and slip past the per-IP limits.
+- **Load testing has no bypass.** It runs from 20 GitHub runners with 50 households each, so the per-IP limits apply as they would to real users.
+- **Ask Kabinet in Yoruba, Hausa and Igbo.** The question is also translated to English with Azure Translator to find the passage in the English leaflet. The answer is written in the person's language and quotes the leaflet word for word. It never answers part of a question.
+- **The release rule, for every release (FORGE included):**
+  1. Every test green (safety suite, PILOT set, API, Functions, Flutter, crawler, browser tests).
+  2. Upload to Google Play's internal testing track.
+  3. Check on a Play-signed build.
+  4. Release the same build to production at 100%. Never staged, and never with a failing test.
+
+  Releases go through the `play-release` function, which uses the same federated Google identity as billing. Production stays an owner approval (FORGE's `release.production` is level 3).

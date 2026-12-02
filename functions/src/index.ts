@@ -211,6 +211,37 @@ const RUN_NOW: Partial<Record<AgentName, () => Promise<unknown>>> = {
   HERALD: () => sendWeeklyDigest(db()),
 };
 
+// --- Play releases (FORGE): the bundle in the body, internal testing first; production only for a build
+// already on internal testing, at 100%. Function key only. Uses the same federated Google identity. ---
+app.http("play-release", {
+  route: "play-release",
+  authLevel: "function",
+  methods: ["POST"],
+  handler: async (req) => {
+    const { releaseBundle, promoteToProduction } = await import("../../api/src/lib/play.js");
+    const track = req.query.get("track");
+    const name = (req.query.get("name") ?? "").slice(0, 50);
+    const notes = (req.query.get("notes") ?? "").slice(0, 500);
+    if (!name || !notes) return { status: 400, jsonBody: { error: "name and notes are required" } };
+    try {
+      if (track === "internal") {
+        const aab = new Uint8Array(await req.arrayBuffer());
+        if (aab.length < 1_000_000) return { status: 400, jsonBody: { error: "that is not an app bundle" } };
+        return { jsonBody: { track, ...(await releaseBundle(aab, "internal", name, notes)) } };
+      }
+      if (track === "production") {
+        const versionCode = Number(req.query.get("versionCode"));
+        if (!versionCode) return { status: 400, jsonBody: { error: "versionCode is required" } };
+        await promoteToProduction(versionCode, name, notes);
+        return { jsonBody: { track, versionCode, rollout: "100%" } };
+      }
+      return { status: 400, jsonBody: { error: "track must be internal or production" } };
+    } catch (e) {
+      return { status: 502, jsonBody: { error: String(e).slice(0, 600) } };
+    }
+  },
+});
+
 // --- On-demand triggers from the API (function key) ---
 app.http("agent-trigger", {
   route: "agent-trigger",
@@ -227,6 +258,14 @@ app.http("agent-trigger", {
     if (body.agent === "output-report") return { jsonBody: await handleOutputReports(d, modelClient()) };
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
     if (body.agent === "retriage-backlog") return { jsonBody: await retriageBacklog(d) };
+    if (body.agent === "play-tracks") {
+      const { listTracks } = await import("../../api/src/lib/play.js");
+      try {
+        return { jsonBody: { tracks: await listTracks() } };
+      } catch (e) {
+        return { jsonBody: { error: String(e).slice(0, 600) } };
+      }
+    }
     if (body.agent === "triage") {
       const ids = (body as { ids?: string[] }).ids ?? [];
       return { jsonBody: await triageAlerts(d, ids) };

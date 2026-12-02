@@ -192,3 +192,61 @@ export function play(): PlayClient {
 export function setPlayClient(c: PlayClient): void {
   client = c;
 }
+
+// ---------------- Releases (FORGE): internal testing first, then production at 100% ----------------
+// Rule for every release: internal testing first, every test green, then production at 100% (never
+// staged). Production is an owner approval (FORGE's release.production is level 3).
+
+export type TrackRelease = { name?: string; versionCodes?: string[]; status: string; userFraction?: number };
+
+/** Every track and its releases (read only). */
+export async function listTracks(): Promise<Array<{ track: string; releases: TrackRelease[] }>> {
+  const edit = (await (await call(`/edits`, { method: "POST", body: "{}" })).json()) as { id: string };
+  try {
+    const r = (await (await call(`/edits/${edit.id}/tracks`)).json()) as { tracks?: Array<{ track: string; releases?: TrackRelease[] }> };
+    return (r.tracks ?? []).map((t) => ({ track: t.track, releases: t.releases ?? [] }));
+  } finally {
+    await call(`/edits/${edit.id}`, { method: "DELETE" }).catch(() => undefined);
+  }
+}
+
+/** The highest version code on any track, so a new build can be numbered above it. */
+export async function highestVersionCode(): Promise<number> {
+  let max = 0;
+  for (const t of await listTracks()) for (const r of t.releases) for (const v of r.versionCodes ?? []) max = Math.max(max, Number(v));
+  return max;
+}
+
+/**
+ * Uploads an app bundle and releases it on one track in a single edit. Production is always a full
+ * rollout ("completed"), never staged. Returns the version code Play assigned.
+ */
+export async function releaseBundle(aab: Uint8Array, track: "internal" | "production", name: string, notes: string): Promise<{ versionCode: number }> {
+  const edit = (await (await call(`/edits`, { method: "POST", body: "{}" })).json()) as { id: string };
+  const up = await fetch(`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${PLAY_PACKAGE}/edits/${edit.id}/bundles?uploadType=media`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/octet-stream" },
+    body: aab as unknown as BodyInit,
+  });
+  if (!up.ok) {
+    await call(`/edits/${edit.id}`, { method: "DELETE" }).catch(() => undefined);
+    throw new Error(`play bundle upload HTTP ${up.status}: ${(await up.text()).slice(0, 300)}`);
+  }
+  const { versionCode } = (await up.json()) as { versionCode: number };
+  await call(`/edits/${edit.id}/tracks/${track}`, {
+    method: "PUT",
+    body: JSON.stringify({ track, releases: [{ name, versionCodes: [String(versionCode)], status: "completed", releaseNotes: [{ language: "en-US", text: notes.slice(0, 500) }] }] }),
+  });
+  await call(`/edits/${edit.id}:commit`, { method: "POST", body: "{}" });
+  return { versionCode };
+}
+
+/** Moves an existing build (already uploaded) to production at 100%. */
+export async function promoteToProduction(versionCode: number, name: string, notes: string): Promise<void> {
+  const edit = (await (await call(`/edits`, { method: "POST", body: "{}" })).json()) as { id: string };
+  await call(`/edits/${edit.id}/tracks/production`, {
+    method: "PUT",
+    body: JSON.stringify({ track: "production", releases: [{ name, versionCodes: [String(versionCode)], status: "completed", releaseNotes: [{ language: "en-US", text: notes.slice(0, 500) }] }] }),
+  });
+  await call(`/edits/${edit.id}:commit`, { method: "POST", body: "{}" });
+}
