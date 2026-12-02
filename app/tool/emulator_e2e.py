@@ -271,10 +271,25 @@ def pick_newest_photo():
         note("the photo opened in the Gallery viewer; back, then pick with the keyboard")
         adb("shell", "input", "keyevent", "4")
         time.sleep(2)
-        for key in ("61", "20", "66"):
-            adb("shell", "input", "keyevent", key)
-            time.sleep(0.8)
-        time.sleep(2)
+        # List view shows the file name as a row, and tapping the name picks it.
+        root = dump()
+        lv = find(r"^List view$", root)
+        if lv is not None:
+            lx, ly = center(lv)
+            adb("shell", "input", "tap", str(lx), str(ly))
+            time.sleep(2)
+            root = dump()
+        row = find(r"^\d{9,}-", root)
+        if row is not None:
+            rx, ry = center(row)
+            adb("shell", "input", "tap", str(rx), str(ry))
+            time.sleep(2.5)
+            note("file chooser: picked the file by name in list view")
+        if chooser_open():
+            for key in ("61", "20", "66"):
+                adb("shell", "input", "keyevent", key)
+                time.sleep(0.8)
+            time.sleep(2)
     note("picked newest photo")
     time.sleep(1.5)
     # Some picker versions need a confirm tap.
@@ -454,6 +469,9 @@ def verdict_of_node(node):
 def setup_device():
     """Applies the device conditions for this run before the app starts."""
     adb("logcat", "-c")
+    # Marks this phone as a test device: the app gives itself an emulator- device id, which PROBE,
+    # analytics and the investor metrics ignore.
+    adb("shell", "settings", "put", "global", "kabinet_test_device", "1")
     if os.environ.get("FONT_SCALE"):
         adb("shell", "settings", "put", "system", "font_scale", os.environ["FONT_SCALE"])
         note(f"font scale {os.environ['FONT_SCALE']}")
@@ -865,10 +883,17 @@ def sign_in_and_add_child():
     # The 1.0.3 first-check screen has its own "Not now" before the tabs appear.
     if find(r"^Family", dump()) is None and find(r"Check your first medicine", dump()) is not None:
         tap(r"^Not now$", scroll=True)
-    # v2: a guest signs in from Me ("Save your cabinet to an account"); the phone's people and packs move across.
-    tap(r"^Me$", timeout=30)
-    tap(r"Save your cabinet to an account", scroll=True)
-    tap(r"^Use my email$", timeout=30)
+    wait_for(r"^Me$|^Family", timeout=30)
+    v2 = find(r"^Me$", dump()) is not None
+    if v2:
+        # v2: a guest signs in from Me ("Save your cabinet to an account"); the phone's people and packs move across.
+        tap(r"^Me$", timeout=30)
+        tap(r"Save your cabinet to an account", scroll=True)
+        tap(r"^Use my email$", timeout=30)
+    else:
+        # 1.x (the previous release in the update cell): adding a person asks a guest to sign in first.
+        tap(r"^Family", timeout=30)
+        tap(r"^Add a person$", scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
     type_text(REVIEWER)
     tap(r"^Send code$")
@@ -876,8 +901,9 @@ def sign_in_and_add_child():
     type_text(CODE)
     time.sleep(5)
     screenshot("03-signed-in")
-    tap(r"^Family", timeout=60)
-    tap(r"^Add a person$", scroll=True)
+    if v2:
+        tap(r"^Family", timeout=60)
+        tap(r"^Add a person$", scroll=True)
     # Consent is asked once per account; a repeat run on the same account goes straight to the form.
     n = wait_for(r"Your health details|^Age group$", timeout=60)
     if re.search(r"Your health details", " ".join(labels(n))):
@@ -920,7 +946,8 @@ def icons_mode():
         adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
         # 2.0: settings are the Me tab.
         tap(r"^Me$", timeout=30)
-        tap(r"^Appearance", timeout=30, scroll=True)
+        # The tile, not the section title above it (also "Appearance"): its subtitle names theme and icon.
+        tap(r"· (Classic|Doodle|Night)$", timeout=30, scroll=True)
         tap(rf"App icon: {icon}|^{icon}$", timeout=30, scroll=True)
         time.sleep(6)
         entries = launcher_entries()

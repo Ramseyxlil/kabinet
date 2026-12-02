@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -30,11 +31,22 @@ abstract class Store {
   Future<String> deviceId() async {
     var id = await read('deviceId');
     if (id == null) {
-      id = const Uuid().v4();
+      // A test phone (our emulator runs, Play's pre-launch devices) gets an emulator- id, so its
+      // checks never count as real use in the verdict watch or the metrics.
+      id = '${await isTestDevice() ? 'emulator-' : ''}${const Uuid().v4()}';
       await write('deviceId', id);
     }
     return id;
   }
+
+  /// Replaceable in tests. Off Android, or if the check fails, the phone is not a test device.
+  static Future<bool> Function() isTestDevice = () async {
+    try {
+      return await const MethodChannel('kabinet/device').invokeMethod<bool>('isTest') ?? false;
+    } catch (_) {
+      return false;
+    }
+  };
 
   Future<String?> accessToken() => read('accessToken');
   Future<String?> refreshToken() => read('refreshToken');

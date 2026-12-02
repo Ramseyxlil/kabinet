@@ -64,6 +64,18 @@ class MainActivity : FlutterActivity() {
                 } else result.notImplemented()
             }
         }
+        // A test phone: our emulator runs set kabinet_test_device, and Firebase Test Lab (which runs
+        // Play's pre-launch reports) sets firebase.test.lab. Its checks never count as real use.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kabinet/device").setMethodCallHandler { call, result ->
+            if (call.method == "isTest") {
+                val r = contentResolver
+                val test = runCatching {
+                    android.provider.Settings.Global.getString(r, "kabinet_test_device") == "1" ||
+                        android.provider.Settings.System.getString(r, "firebase.test.lab") == "true"
+                }.getOrDefault(false)
+                result.success(test)
+            } else result.notImplemented()
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kabinet/icon").setMethodCallHandler { call, result ->
             when (call.method) {
                 "current" -> result.success(AppIcons.current(this))
