@@ -148,8 +148,16 @@ def swipe_up():
     time.sleep(0.8)
 
 
+def fling_up():
+    w, h = screen_size()
+    x = str(w // 2)
+    adb("shell", "input", "swipe", x, str(int(h * 0.85)), x, str(int(h * 0.15)), "60")
+    time.sleep(1.5)
+
+
 def wait_for(pattern, timeout=60, scroll=False):
     end = time.time() + timeout
+    swipes = 0
     while time.time() < end:
         root = dump()
         n = find(pattern, root)
@@ -158,7 +166,10 @@ def wait_for(pattern, timeout=60, scroll=False):
         if handle_system_dialogs(root):
             continue
         if scroll:
-            swipe_up()
+            # A few careful swipes, then flings: at the largest font a long list (the shared review
+            # account's children) is many screens tall.
+            swipe_up() if swipes < 4 else fling_up()
+            swipes += 1
         else:
             time.sleep(1)
     screenshot(f"fail-{re.sub(r'[^a-z0-9]+', '-', pattern.lower())[:40]}")
