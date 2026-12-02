@@ -126,6 +126,22 @@ export async function runCheck(
     alerts,
     leafletText,
   });
+  // NAFDAC alerts with no NAFDAC number: a batch-only alert matches on the exact batch (red); an
+  // unregistered or falsified product with no number and no batch matches on its name (amber only).
+  {
+    const { matchPacks, alertForMatching } = await import("../lib/match.js");
+    const noNrn = await d.alert.findMany({ where: { status: "approved", source: "nafdac", nrns: "[]" }, select: { id: true, title: true, nrns: true, batches: true, products: true, alertType: true }, take: 1000 });
+    const packName = fields.name ?? product?.name ?? null;
+    for (const a of noNrn) {
+      const [m] = matchPacks(alertForMatching(a), [{ id: "this", householdId: "", nrn: null, batch: fields.batch, name: packName }]);
+      if (!m) continue;
+      if (m.matchedOn === "batch") {
+        hits.push({ ruleId: "R3_NAFDAC_ALERT", severity: "red", text: { en: `NAFDAC has issued an alert that names this batch ("${a.title}"). Stop using it. Talk to a pharmacist or doctor today.`, pcm: `NAFDAC don put alert wey name this batch ("${a.title}"). Stop to use am. Talk to pharmacist or doctor today.` }, data: { alertId: a.id, matchedOn: "batch" } });
+      } else {
+        hits.push({ ruleId: "NAFDAC_NAME_ALERT", severity: "amber", text: { en: `NAFDAC has warned about an ${a.alertType === "unregistered" ? "unregistered" : "falsified"} product with this name: "${a.title}". Check the pack with your pharmacist before you take it.`, pcm: `NAFDAC don warn about ${a.alertType === "unregistered" ? "unregistered" : "fake"} product wey get this name: "${a.title}". Make your pharmacist check the pack before you take am.` }, data: { alertId: a.id, matchedOn: "name" } });
+      }
+    }
+  }
   // A NAFDAC recall that names some batches of this product, when the pack's batch was not read:
   // the batch check is unknown, so it can never pass as green (safety principle 1).
   if (!normalizeBatch(fields.batch)) {
@@ -210,7 +226,7 @@ export async function runCheck(
     explanation,
     schedule: scheduleFromQuotes(quotes),
     courseType: courseTypeOf(ingredients, product?.atc ?? null),
-    alertIds: hits.filter((h) => h.ruleId === "R3_NAFDAC_ALERT").map((h) => h.data.alertId!),
+    alertIds: hits.filter((h) => h.ruleId === "R3_NAFDAC_ALERT" || h.ruleId === "NAFDAC_NAME_ALERT").map((h) => h.data.alertId!),
     timings,
   };
 }

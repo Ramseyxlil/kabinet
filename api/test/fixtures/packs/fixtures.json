@@ -1,12 +1,12 @@
 [
   {
     "file": "green-front.png",
-    "name": "Flu-Cof Tablets",
-    "ingredients": "Paracetamol, Pseudoephedrine, Chlorphenamine, Dextromethorphan",
-    "strength": "325 mg / 30 mg / 2 mg / 15 mg",
+    "name": "Zonagin 500 mg Tablets",
+    "ingredients": "Paracetamol",
+    "strength": "500 mg",
     "form": "Tablets",
-    "nrn": "B4-4561",
-    "batch": "FC24117",
+    "nrn": "A4-8550",
+    "batch": "ZN25118",
     "mfg": "01/2025",
     "exp": "12/2027",
     "color": "#1B6FB5"

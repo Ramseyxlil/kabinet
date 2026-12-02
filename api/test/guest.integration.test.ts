@@ -113,7 +113,7 @@ beforeAll(async () => {
 
   const product = (greenbookId: number, nrn: string, name: string, ingredients: string[], extra: Record<string, unknown> = {}) =>
     db.product.create({ data: { greenbookId, nrn, nrnRaw: nrn, name, nameNorm: name.toLowerCase(), ingredients: JSON.stringify(ingredients), status: "Active", expiryDate: new Date("2029-12-31"), detailUrl: "x", raw: "{}", contentHash: "h", strength: null, ...extra } });
-  await product(91, "B4-4561", "Flu-Cof Tablets", ["paracetamol", "pseudoephedrine", "chlorphenamine", "dextromethorphan"]);
+  await product(91, "A4-8550", "Zonagin 500 mg Tablets", ["paracetamol"]);
   const ibucap = await product(105, "B4-6718", "Ibucap Cold & Flu Syrup", ["paracetamol", "phenylephrine", "chlorphenamine"]);
   await product(500, "04-6810", "Paracetamol Paediatric Syrup", ["paracetamol"]);
   await db.leafletText.create({ data: { productId: ibucap.id, sourceUrl: "x", text: LEAFLET, method: "pdf-text", status: "ok", chars: LEAFLET.length } });
@@ -241,7 +241,7 @@ describe("Continue with Google", () => {
 
 describe("WHO alerts are amber only", () => {
   it("a WHO alert naming the product gives amber, even if it lists a NAFDAC number; only NAFDAC gives red", async () => {
-    const who = await db.alert.create({ data: { sourceUrl: "https://www.who.int/news/item/test-who-alert", title: "Medical Product Alert N1/2026: falsified Flu-Cof", publishedAt: new Date(), bodyText: "x", nrns: JSON.stringify(["B4-4561"]), batches: "[]", products: JSON.stringify([{ name: "Flu-Cof Tablets", batches: [], manufacturer: null }]), source: "who", status: "approved" } });
+    const who = await db.alert.create({ data: { sourceUrl: "https://www.who.int/news/item/test-who-alert", title: "Medical Product Alert N1/2026: falsified Zonagin", publishedAt: new Date(), bodyText: "x", nrns: JSON.stringify(["A4-8550"]), batches: "[]", products: JSON.stringify([{ name: "Zonagin 500 mg Tablets", batches: [], manufacturer: null }]), source: "who", status: "approved" } });
     const s = await snap("green-front.png", guestDevice);
     const r = (await app.inject({ method: "POST", url: `/api/snaps/${s.snapId}/confirm`, headers: guestDevice, payload: confirmBody(s.fields) })).json();
     expect(r.verdict).toBe("amber");
@@ -250,7 +250,7 @@ describe("WHO alerts are amber only", () => {
     expect(codes).not.toContain("R3_NAFDAC_ALERT");
     expect(JSON.stringify(r)).not.toMatch(/fake/i);
 
-    const nafdac = await db.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/test-flu-cof", title: "NAFDAC alert: falsified Flu-Cof", publishedAt: new Date(), bodyText: "x", nrns: JSON.stringify(["B4-4561"]), batches: "[]", source: "nafdac", status: "approved" } });
+    const nafdac = await db.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/test-flu-cof", title: "NAFDAC alert: falsified Zonagin", publishedAt: new Date(), bodyText: "x", nrns: JSON.stringify(["A4-8550"]), batches: "[]", source: "nafdac", status: "approved" } });
     const s2 = await snap("green-front.png", guestDevice);
     const r2 = (await app.inject({ method: "POST", url: `/api/snaps/${s2.snapId}/confirm`, headers: guestDevice, payload: confirmBody(s2.fields) })).json();
     expect(r2.verdict).toBe("red");

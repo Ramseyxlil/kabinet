@@ -137,7 +137,8 @@ describe("PILOT's answers", () => {
   it("says it is not sure, rather than guessing, when no tool fits", async () => {
     const a = await say("What's the weather in Lagos?");
     expect(a.tool).toBe("none");
-    expect(a.text).toMatch(/not sure/);
+    expect(a.text).toMatch(/^I can't help with that; I can /);
+    expect(a.text.split(". ").length).toBe(1);
   });
 
   it.each(WRITES.filter(([, t]) => t !== "undo_last"))("%s: a card first, and nothing changes until Confirm", async (q) => {

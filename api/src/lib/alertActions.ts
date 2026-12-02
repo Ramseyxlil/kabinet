@@ -55,20 +55,34 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
     const pack = await d.pack.findUnique({ where: { id: m.packId } });
     if (!pack || pack.deletedAt) continue;
     const reasons = pj<(Reason & { alertId?: string })[]>(pack.verdictReasons, []);
+    // A name-only match (an unregistered or falsified product with no NAFDAC number) is amber, never red.
+    const nameOnly = m.matchedOn === "name";
     if (!reasons.some((x) => x.alertId === alertId)) {
-      const next = [alertReason(alertId, a.title, { verdict: pack.verdict, reasons }), ...reasons];
-      await d.pack.update({ where: { id: pack.id }, data: { verdict: "red", verdictReasons: js(next), verdictUpdatedAt: new Date() } });
+      const reason = alertReason(alertId, a.title, { verdict: pack.verdict, reasons });
+      if (nameOnly) {
+        reason.severity = "amber";
+        reason.code = "NAFDAC_NAME_ALERT";
+        reason.text = { en: `NAFDAC has warned about a product with this name (${a.title}). Check the pack with your pharmacist before you take it.`, pcm: `NAFDAC don warn about product wey get this name (${a.title}). Make your pharmacist check the pack before you take am.` };
+      }
+      const next = [reason, ...reasons];
+      const verdict = nameOnly ? (pack.verdict === "red" ? "red" : "amber") : "red";
+      await d.pack.update({ where: { id: pack.id }, data: { verdict, verdictReasons: js(next), verdictUpdatedAt: new Date() } });
     }
     if (before.has(m.packId)) continue;
     const res = await notifyHousehold(d, {
       householdId: m.householdId,
       type: "alert_match",
-      priority: "critical",
+      priority: nameOnly ? "normal" : "critical",
       title: { en: `NAFDAC alert: ${pack.name}`, pcm: `NAFDAC alert: ${pack.name}` },
-      body: {
-        en: `NAFDAC has issued an alert that matches ${pack.name} in your cabinet. Stop using it and talk to a pharmacist or doctor today.`,
-        pcm: `NAFDAC don put alert wey match ${pack.name} for your cabinet. Stop to use am and talk to pharmacist or doctor today.`,
-      },
+      body: nameOnly
+        ? {
+            en: `NAFDAC has warned about a product with the same name as ${pack.name} in your cabinet. Check the pack with your pharmacist before you take it.`,
+            pcm: `NAFDAC don warn about product wey get the same name as ${pack.name} for your cabinet. Make your pharmacist check am before you take am.`,
+          }
+        : {
+            en: `NAFDAC has issued an alert that matches ${pack.name} in your cabinet. Stop using it and talk to a pharmacist or doctor today.`,
+            pcm: `NAFDAC don put alert wey match ${pack.name} for your cabinet. Stop to use am and talk to pharmacist or doctor today.`,
+          },
       deepLink: `kabinet://alert/${alertId}`,
       dedupeKey: `alert:${alertId}:pack:${pack.id}`,
     });
@@ -136,54 +150,91 @@ export type TriageInput = {
   productCategory?: string | null;
   concernsNigeria: boolean;
   nrns: string[];
+  /** Kept for the record only. Whether each field was read cleanly is checked against the page itself. */
   modelConfidence: number | null;
+  /** Product names and batches the reader extracted. */
+  products?: Array<{ name: string; batches?: string[] }>;
+  batches?: string[];
 };
-export type TriageResult = { decision: "auto_approve" | "auto_skip" | "needs_approval"; reasons: string[]; confidence: number };
 
-const QUALIFYING = new Set(["counterfeit", "recall", "unregistered"]);
+export type Unclear = { field: string; value: string; why: string };
+export type TriageResult = { decision: "auto_approve" | "auto_skip" | "needs_approval"; reasons: string[]; confidence: number; unclear?: Unclear[] };
 
-/** Code rules decide. The model only extracted the fields that come in here. */
-export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boolean): TriageResult {
-  const reasons: string[] = [];
+/** Words on the page that back up each alert type. The type the reader chose must be written there. */
+const TYPE_WORDS: Record<string, RegExp> = {
+  counterfeit: /counterfeit|falsified|fake/i,
+  falsified: /counterfeit|falsified|fake/i,
+  recall: /recall|mop[\s-]*up|withdraw/i,
+  unregistered: /unregistered|not\s+registered|without\s+(?:nafdac\s+)?registration/i,
+};
+const MARKED = /unregistered|not\s+registered|falsified|counterfeit|fake/i;
+
+function onPage(text: string, value: string): boolean {
+  const norm = (x: string) => x.toUpperCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ");
+  const v = norm(value).trim();
+  if (!v) return false;
+  const escaped = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "\\s*[-/ ]?\\s*");
+  return new RegExp(escaped).test(norm(text));
+}
+
+/**
+ * SCOUT's strict rules (code decides; the reader only extracted the fields). An alert is published
+ * only when every field was read straight from NAFDAC's own page: the type is written there, every
+ * product name, NAFDAC number and batch appears word for word, and each NAFDAC number is in the
+ * Greenbook or the page clearly calls the product unregistered or falsified. Otherwise it goes to
+ * the owner, naming exactly which field is unclear.
+ */
+export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boolean, nameInGreenbook: (name: string) => boolean = () => false): TriageResult {
+  const conf = a.modelConfidence ?? 0;
   if (!a.isMedicine) {
     // Home products (food, infant formula, cosmetics, herbal) always go to a person; anything else is skipped.
-    if (["food", "infant_formula", "cosmetic", "herbal"].includes(a.productCategory ?? "")) return { decision: "needs_approval", reasons: [`Home product (${a.productCategory}): reviewed by a person`], confidence: 1 };
+    if (["food", "infant_formula", "cosmetic", "herbal"].includes(a.productCategory ?? "")) {
+      return { decision: "needs_approval", reasons: [`Home product (${a.productCategory}): reviewed by a person`], confidence: 1, unclear: [{ field: "Category", value: a.productCategory ?? "", why: "Home products are always reviewed by a person" }] };
+    }
     return { decision: "auto_skip", reasons: ["Not a medicine or home product"], confidence: 1 };
   }
   if (!a.concernsNigeria) return { decision: "auto_skip", reasons: ["Foreign only"], confidence: 1 };
 
+  const unclear: Unclear[] = [];
   let host = "";
   try {
     host = new URL(a.sourceUrl).host;
   } catch {
     /* invalid */
   }
-  const okSource = host === "nafdac.gov.ng" || host === "www.nafdac.gov.ng";
-  if (!okSource) reasons.push(`Source is ${host || "unknown"}, not nafdac.gov.ng`);
+  if (host !== "nafdac.gov.ng" && host !== "www.nafdac.gov.ng") unclear.push({ field: "Source", value: host || "unknown", why: "Not NAFDAC's own website" });
 
   const text = `${a.title}\n${a.bodyText}`;
-  const falsifiedWords = /falsified|fake|counterfeit/i;
-  const typeOk = QUALIFYING.has(a.alertType) || (a.alertType === "substandard" && falsifiedWords.test(text));
-  if (!typeOk) reasons.push(`Type "${a.alertType}" is not counterfeit, falsified, recall or unregistered`);
+  const typeKey = a.alertType === "substandard" && /falsified|counterfeit|fake/i.test(text) ? "falsified" : a.alertType;
+  const typeWords = TYPE_WORDS[typeKey];
+  if (!typeWords) unclear.push({ field: "Alert type", value: a.alertType, why: "Not a recall, counterfeit, falsified or unregistered alert" });
+  else if (!typeWords.test(text)) unclear.push({ field: "Alert type", value: a.alertType, why: "The page does not use that word" });
 
-  if (!a.nrns.length) reasons.push("No NAFDAC number was found");
+  const products = (a.products ?? []).filter((p) => p.name?.trim());
+  if (!products.length) unclear.push({ field: "Product name", value: "", why: "No product name was read" });
+  for (const p of products) if (!onPage(text, p.name)) unclear.push({ field: "Product name", value: p.name, why: "Not written word for word on NAFDAC's page" });
+
+  const marked = MARKED.test(text);
   const normText = text.toUpperCase().replace(/[\u2013\u2014]/g, "-");
   for (const n of a.nrns) {
     const norm = normalizeNrn(n);
-    const [p, num] = (norm ?? "").split("-");
-    const exact = !!norm && new RegExp(`\\b${p}\\s*[-/ ]\\s*${num}\\b`).test(normText);
-    if (!exact) {
-      reasons.push(`NAFDAC number ${n} does not appear exactly in the alert text`);
-      continue;
-    }
-    if (!nrnInGreenbook(norm!)) {
-      const sentence = sourceSentence(a.bodyText, norm!) ?? "";
-      if (!falsifiedWords.test(sentence)) reasons.push(`NAFDAC number ${n} is not in the Greenbook and the sentence naming it does not call it falsified`);
-    }
+    const [px, num] = (norm ?? "").split("-");
+    const exact = !!norm && new RegExp(`\\b${px}\\s*[-/ ]\\s*${num}\\b`).test(normText);
+    if (!exact) unclear.push({ field: "NAFDAC number", value: n, why: "Not written exactly on NAFDAC's page" });
+    else if (!nrnInGreenbook(norm!) && !marked) unclear.push({ field: "NAFDAC number", value: n, why: "Not in the Greenbook, and the page does not call the product unregistered or falsified" });
   }
-  const conf = a.modelConfidence ?? 0;
-  if (conf < 0.85) reasons.push(`Extraction confidence ${conf.toFixed(2)} is below 0.85`);
+  if (!a.nrns.length && !marked && !products.some((p) => nameInGreenbook(p.name))) {
+    unclear.push({ field: "NAFDAC number", value: "", why: "None on the page, the product is not marked unregistered or falsified, and its name is not in the Greenbook" });
+  }
 
-  if (reasons.length) return { decision: "needs_approval", reasons, confidence: conf };
-  return { decision: "auto_approve", reasons: ["Official source, qualifying type, exact NAFDAC numbers, confirmed against the Greenbook or named as falsified, high confidence"], confidence: conf };
+  const batches = [...new Set([...(a.batches ?? []), ...products.flatMap((p) => p.batches ?? [])])];
+  for (const b of batches) if (!onPage(text, b)) unclear.push({ field: "Batch", value: b, why: "Not written word for word on NAFDAC's page" });
+
+  const reasons = unclear.map((u) => `${u.field}${u.value ? ` ${u.value}` : ""}: ${u.why}`);
+  if (unclear.length) return { decision: "needs_approval", reasons, confidence: conf, unclear };
+  return {
+    decision: "auto_approve",
+    reasons: ["Read straight from NAFDAC's page: type, product names, NAFDAC numbers and batches all written there word for word; numbers in the Greenbook or the product marked unregistered or falsified"],
+    confidence: conf,
+  };
 }

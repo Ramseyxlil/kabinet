@@ -65,23 +65,31 @@ describe("alert triage rules (code decides)", () => {
     concernsNigeria: true,
     nrns: ["02-3457"],
     modelConfidence: 0.95,
+    products: [{ name: "Artemether/Lumefantrine", batches: ["BP5203"] }],
   };
   it("auto-approves when every rule holds (NRN named as fake in the text)", () => {
     expect(triageAlert(base, () => false).decision).toBe("auto_approve");
   });
   it("auto-approves a recall whose NRN is in the Greenbook", () => {
-    expect(triageAlert({ ...base, alertType: "recall", bodyText: "Recall of product NAFDAC Reg. No. A4-1234, batch X1." , nrns: ["A4-1234"] }, (n) => n === "A4-1234").decision).toBe("auto_approve");
+    expect(triageAlert({ ...base, alertType: "recall", title: "Recall of Coartem", bodyText: "Recall of product NAFDAC Reg. No. A4-1234, batch X1.", nrns: ["A4-1234"], products: [{ name: "Coartem", batches: ["X1"] }] }, (n) => n === "A4-1234").decision).toBe("auto_approve");
   });
   it("needs approval when the NRN is not in the text exactly", () => {
     const r = triageAlert({ ...base, nrns: ["02-9999"] }, () => false);
     expect(r.decision).toBe("needs_approval");
-    expect(r.reasons.join()).toMatch(/does not appear exactly/);
+    expect(r.unclear).toEqual([{ field: "NAFDAC number", value: "02-9999", why: "Not written exactly on NAFDAC's page" }]);
   });
-  it("needs approval on low confidence, other type, or a non-official source", () => {
-    expect(triageAlert({ ...base, modelConfidence: 0.6 }, () => true).decision).toBe("needs_approval");
+  it("needs approval for an other type, a non-official source, or a field not on the page; the model's own confidence does not decide", () => {
+    expect(triageAlert({ ...base, modelConfidence: 0.1 }, () => true).decision).toBe("auto_approve");
     expect(triageAlert({ ...base, alertType: "other" }, () => true).decision).toBe("needs_approval");
     expect(triageAlert({ ...base, sourceUrl: "https://example.org/x" }, () => true).decision).toBe("needs_approval");
-    expect(triageAlert({ ...base, nrns: [] }, () => true).decision).toBe("needs_approval");
+    expect(triageAlert({ ...base, products: [{ name: "Coartem", batches: ["BP5203"] }] }, () => true).unclear?.[0]).toMatchObject({ field: "Product name", value: "Coartem" });
+    expect(triageAlert({ ...base, products: [{ name: "Artemether/Lumefantrine", batches: ["ZZ9"] }] }, () => true).unclear?.[0]).toMatchObject({ field: "Batch", value: "ZZ9" });
+  });
+  it("allows a falsified or unregistered product with no NAFDAC number, and a batch-only recall of a Greenbook product", () => {
+    expect(triageAlert({ ...base, nrns: [] }, () => false).decision).toBe("auto_approve");
+    const recall = { ...base, alertType: "recall", title: "Recall of Regpara Tablets", bodyText: "Recall of batches DES169675 and DHS171505 of Regpara Tablets 25mg.", nrns: [], products: [{ name: "Regpara Tablets", batches: ["DES169675", "DHS171505"] }] };
+    expect(triageAlert(recall, () => false, () => true).decision).toBe("auto_approve");
+    expect(triageAlert(recall, () => false, () => false).decision).toBe("needs_approval");
   });
   it("needs approval when the NRN is neither in the Greenbook nor called falsified", () => {
     expect(triageAlert({ ...base, bodyText: "Recall of NAFDAC Reg. No. 02-3457 for labelling.", alertType: "recall" }, () => false).decision).toBe("needs_approval");

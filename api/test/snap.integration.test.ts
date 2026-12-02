@@ -110,7 +110,7 @@ beforeAll(async () => {
 
   const product = (greenbookId: number, nrn: string, name: string, ingredients: string[], extra: Record<string, unknown> = {}) =>
     db.product.create({ data: { greenbookId, nrn, nrnRaw: nrn, name, nameNorm: name.toLowerCase(), ingredients: JSON.stringify(ingredients), status: "Active", expiryDate: new Date("2029-12-31"), detailUrl: "x", raw: "{}", contentHash: "h", strength: null, ...extra } });
-  await product(91, "B4-4561", "Flu-Cof Tablets", ["paracetamol", "pseudoephedrine", "chlorphenamine", "dextromethorphan"]);
+  await product(91, "A4-8550", "Zonagin 500 mg Tablets", ["paracetamol"]);
   const ibucap = await product(105, "B4-6718", "Ibucap Cold & Flu Syrup", ["paracetamol", "phenylephrine", "chlorphenamine"]);
   await product(500, "04-6810", "Paracetamol Paediatric Syrup", ["paracetamol"]);
   await db.leafletText.create({ data: { productId: ibucap.id, sourceUrl: "x", text: LEAFLET, method: "pdf-text", status: "ok", chars: LEAFLET.length } });
@@ -121,7 +121,7 @@ beforeAll(async () => {
 describe("snap pipeline", () => {
   it("green: registered, in date, no clash", async () => {
     const s = await snap("green-front.png", device);
-    expect(s.fields.nrn!.value).toBe("B4-4561");
+    expect(s.fields.nrn!.value).toBe("A4-8550");
     const r = await app.inject({ method: "POST", url: `/api/snaps/${s.snapId}/confirm`, headers: device, payload: confirmBody(s.fields) });
     expect(r.statusCode, r.body).toBe(200);
     const body = r.json();
@@ -209,7 +209,7 @@ describe("snap pipeline", () => {
     const paused = await app.inject({ method: "POST", url: "/api/snaps", payload: m.payload, headers: { ...m.headers, ...device } });
     expect(paused.statusCode).toBe(503);
     expect(paused.json().code).toBe("checks_paused");
-    const typed = await app.inject({ method: "POST", url: "/api/snaps/manual", headers: device, payload: { lang: "en", fields: { name: "Flu-Cof", nrn: "B4 4561", expiryDate: "12/2027" } } });
+    const typed = await app.inject({ method: "POST", url: "/api/snaps/manual", headers: device, payload: { lang: "en", fields: { name: "Zonagin", nrn: "A4 8550", expiryDate: "12/2027" } } });
     expect(typed.statusCode, typed.body).toBe(200);
     expect(typed.json().verdict).toBe("green");
     setCeilingCheck(async () => false);

@@ -1,6 +1,6 @@
 // Mission control: six menu items and PILOT everywhere. Phone first: a bottom bar on small screens,
 // a side bar on wide ones. Pages update live; nothing needs a refresh.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { signOut } from "./auth";
 import { startLive } from "./live";
 import { Agents, Approvals, Data, Home, People, Settings } from "./pages";
@@ -31,9 +31,13 @@ const Icon = ({ page }: { page: Page }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS[page]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-function parseHash(): { page: Page; sub?: string; pilot: boolean } {
+function parseHash(): { page: Page; sub?: string; pilot: boolean; ask?: string } {
   const h = location.hash.slice(1).split("?")[0] ?? "";
-  if (h === "pilot") return { page: "home", pilot: true };
+  // #pilot?ask=approve%20all (from the Monday email) opens PILOT with that question.
+  if (h === "pilot") {
+    const ask = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ask");
+    return { page: "home", pilot: true, ...(ask ? { ask: ask.slice(0, 200) } : {}) };
+  }
   const [page, sub] = h.split("/");
   return { page: (PAGES.some(([k]) => k === page) ? page : "home") as Page, ...(sub ? { sub } : {}), pilot: false };
 }
@@ -42,6 +46,13 @@ function Shell({ name, role }: { name: string; role: Role }) {
   const allowed = PAGES.filter(([, , roles]) => roles.includes(role));
   const [route, setRoute] = useState(parseHash);
   const [panel, setPanel] = useState(route.pilot);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (route.ask && !asked.current) {
+      asked.current = true;
+      void pilot.send(route.ask);
+    }
+  }, [route.ask]); // eslint-disable-line react-hooks/exhaustive-deps
   const pilot = usePilot();
   useEffect(() => {
     const on = () => {

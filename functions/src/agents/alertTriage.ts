@@ -5,6 +5,9 @@ import { requestApproval, sourceSentence, type Evidence, type NewApproval } from
 import { pj } from "../../../api/src/lib/json.js";
 import { normalizeNrn } from "../../../api/src/lib/nrn.js";
 import { act, authorize } from "../../../api/src/agents/policy.js";
+import { alertMakerChecker, type Reread } from "../../../api/src/agents/checker.js";
+import { extractAlert, fetchPost, type AlertExtraction } from "../../../api/src/lib/alerts.js";
+import { modelClient } from "../../../api/src/lib/model.js";
 import "../../../api/src/agents/core.js";
 
 type ExtractionLike = { confidence?: number; products?: { name: string; nrn: string | null; batches: string[]; manufacturer: string | null }[] };
@@ -52,7 +55,15 @@ ${a.bodyText}`;
  * Alerts that existed before the agent started (`backlog`) never trigger one email each:
  * they get silent approvals listed in admin and one summary email.
  */
-export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: boolean; requested?: (a: NewApproval) => void } = {}): Promise<Record<string, number>> {
+/** CORE's independent read: the live page fetched again and read again. */
+export const liveReread = (a: { wpId: number | null }): Reread => async () => {
+  if (!a.wpId) throw new Error("no live page id");
+  return (await extractAlert(modelClient(), await fetchPost(a.wpId))).data;
+};
+
+export type TriageOpts = { backlog?: boolean; requested?: (a: NewApproval) => void; reread?: (a: { wpId: number | null; bodyText: string }) => Reread };
+
+export async function triageAlerts(d: Db, alertIds: string[], opts: TriageOpts = {}): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   const inc = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
   const silent: string[] = [];
@@ -64,21 +75,37 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: 
     if (!a || a.triageDecision) continue;
     const nrns = pj<string[]>(a.nrns, []);
     const greenbook = new Set((await d.product.findMany({ where: { nrn: { in: nrns.map((n) => normalizeNrn(n) ?? n) } }, select: { nrn: true } })).map((p) => p.nrn));
-    const modelConfidence = pj<ExtractionLike>(a.extracted, {}).confidence ?? null;
-    const t0 = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, productCategory: a.productCategory, concernsNigeria: a.concernsNigeria, nrns, modelConfidence }, (n) => greenbook.has(n));
-    let t = t0;
+    const extracted = pj<ExtractionLike & Partial<AlertExtraction>>(a.extracted, {});
+    const products = (extracted.products ?? []).map((p) => ({ name: p.name, batches: p.batches ?? [] }));
+    const names = products.map((p) => p.name).filter(Boolean);
+    const firstWords = [...new Set(names.map((n) => n.toLowerCase().split(/\s+/)[0]!).filter((w) => w.length >= 4))];
+    const known = firstWords.length ? (await d.product.findMany({ where: { OR: firstWords.map((w) => ({ nameNorm: { startsWith: w } })) }, select: { nameNorm: true }, take: 200 })).map((p) => p.nameNorm) : [];
+    const nameInGreenbook = (n: string) => known.some((k) => k.startsWith(n.toLowerCase().split(/\s+/)[0]!));
+    const t0 = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, productCategory: a.productCategory, concernsNigeria: a.concernsNigeria, nrns, modelConfidence: extracted.confidence ?? null, products, batches: pj<string[]>(a.batches, []) }, (n) => greenbook.has(n), nameInGreenbook);
+    // Evidence confidence: the share of extracted fields found word for word on NAFDAC's page.
+    const fieldsTotal = names.length + nrns.length + new Set(products.flatMap((p) => p.batches)).size;
+    const fieldsUnclear = (t0.unclear ?? []).filter((u) => ["Product name", "NAFDAC number", "Batch"].includes(u.field) && u.value).length;
+    const evidence = fieldsTotal ? Math.max(0, (fieldsTotal - fieldsUnclear) / fieldsTotal) : 0;
+    let t = { ...t0, confidence: evidence };
     let approved: { newMatches: number; notified: number } | null = null;
     if (t0.decision === "auto_approve") {
-      // Publishing is level 2: CORE must agree. If it does not, the alert goes to the owner instead.
-      const r = await act(d, { agent: "SCOUT", action: "alerts.auto_approve", input: `alert ${a.id}`, reason: t0.reasons.join("; ").slice(0, 900) }, async () => {
-        const out = await approveAlert(d, a.id, "agent:SCOUT");
-        return { result: out, summary: `published; ${out.newMatches} packs matched, ${out.notified} households told` };
-      });
-      if (r.status === "done") approved = r.result;
-      else t = { ...t0, decision: "needs_approval", reasons: [...t0.reasons, `not published automatically: ${r.reason}`] };
+      // Maker-checker: CORE re-reads the live page on its own; only an agreed alert is published.
+      const reread = (opts.reread ?? liveReread)({ wpId: a.wpId, bodyText: a.bodyText });
+      const mc = await alertMakerChecker({ alertType: a.alertType as AlertExtraction["alertType"], products: extracted.products ?? [] }, reread);
+      if (!mc.agree) {
+        t = { ...t, decision: "needs_approval", reasons: mc.conflicts.map((u) => `${u.field}${u.value ? ` ${u.value}` : ""}: ${u.why}`), unclear: mc.conflicts };
+      } else {
+        // Publishing is level 2: CORE's rules (rate and health) must agree too. Undo retracts the alert.
+        const r = await act(d, { agent: "SCOUT", action: opts.backlog ? "alerts.backlog_approve" : "alerts.auto_approve", input: `alert ${a.id}`, reason: `${t0.reasons.join("; ")}; CORE re-read the page and agreed (${mc.attempts} read${mc.attempts > 1 ? "s" : ""})`.slice(0, 900) }, async () => {
+          const out = await approveAlert(d, a.id, "agent:SCOUT, checked by CORE");
+          return { result: out, summary: `published "${a.title.slice(0, 80)}"; ${out.newMatches} packs matched, ${out.notified} households told`, undo: { kind: "alert_approve", alertId: a.id } };
+        });
+        if (r.status === "done") approved = r.result;
+        else t = { ...t, decision: "needs_approval", reasons: [...t0.reasons, `not published automatically: ${r.reason}`] };
+      }
     }
 
-    await agentRun(d, "alert-triage", opts.backlog ? "backlog" : "alerts-poll", { alertId: a.id, title: a.title, nrns, alertType: a.alertType, modelConfidence }, async () => {
+    await agentRun(d, "alert-triage", opts.backlog ? "backlog" : "alerts-poll", { alertId: a.id, title: a.title, nrns, alertType: a.alertType, modelConfidence: extracted.confidence ?? null, evidence }, async () => {
       await d.alert.update({ where: { id: a.id }, data: { triageDecision: t.decision, triageReason: t.reasons.join("; ").slice(0, 1000), confidence: t.confidence } });
       if (t.decision === "auto_skip") {
         if (a.status !== "skipped") await d.alert.update({ where: { id: a.id }, data: { status: "skipped", skipReason: t.reasons.join("; ") } });
@@ -101,10 +128,7 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: 
           dedupeKey: `alert_retract:${a.id}`,
           fyi: true,
         };
-        if (!opts.backlog) {
-          await requestApproval(d, fyi);
-          opts.requested?.(fyi);
-        }
+        void fyi;
         inc("auto_approve");
         return { decision: "auto_approve", reason: t.reasons.join("; "), confidence: t.confidence, outcome: `${r.newMatches} matches, ${r.notified} notified`, refId: a.id };
       }
@@ -132,4 +156,32 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: 
   }
   counts.silentBacklog = silent.length;
   return counts;
+}
+
+/**
+ * Re-triages the alerts waiting in Approvals under the current rules (maker-checker included).
+ * Those that pass are published and their approval closes as decided by SCOUT and CORE; the rest
+ * stay, with the summary naming exactly which field is unclear.
+ */
+export async function retriageBacklog(d: Db, opts: TriageOpts = {}): Promise<{ checked: number; published: number; left: number }> {
+  const { recordDecision } = await import("../../../api/src/lib/approvals.js");
+  const pending = await d.approval.findMany({ where: { status: "pending", kind: "alert_approve" } });
+  let published = 0;
+  for (const ap of pending) {
+    if (!ap.refId) continue;
+    const alert = await d.alert.findUnique({ where: { id: ap.refId } });
+    if (!alert || alert.status !== "pending_review") continue;
+    await d.alert.update({ where: { id: alert.id }, data: { triageDecision: null } });
+    await triageAlerts(d, [alert.id], { ...opts, backlog: true });
+    const after = await d.alert.findUnique({ where: { id: alert.id } });
+    if (after?.status === "approved") {
+      await recordDecision(d, ap.id, "approved", "SCOUT, checked by CORE", "Re-triaged under the evidence rules");
+      published++;
+    } else if (after) {
+      const reasons = (after.triageReason ?? "").split("; ").filter(Boolean);
+      await d.approval.update({ where: { id: ap.id }, data: { summary: `SCOUT could not publish this on its own. Unclear: ${reasons.join("; ")}.`.slice(0, 2000) } });
+    }
+  }
+  const left = await d.approval.count({ where: { status: "pending" } });
+  return { checked: pending.length, published, left };
 }

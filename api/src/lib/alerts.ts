@@ -123,3 +123,10 @@ export function initialStatus(x: AlertExtraction): { status: "pending_review" | 
   if (!x.concernsNigeria) return { status: "skipped", skipReason: `Foreign only: ${x.reason}` };
   return { status: "pending_review", skipReason: null };
 }
+
+/** One alert post fetched live from NAFDAC's site (for CORE's independent re-read). */
+export async function fetchPost(wpId: number): Promise<AlertSource> {
+  const r = await politeFetch(`${NAFDAC_BASE}/wp-json/wp/v2/posts/${wpId}`);
+  if (!r.ok) throw new Error(`NAFDAC page ${wpId}: HTTP ${r.status}`);
+  return postToAlert((await r.json()) as WpPost);
+}

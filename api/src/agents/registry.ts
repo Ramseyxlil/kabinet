@@ -38,6 +38,7 @@ export const AGENTS: Record<AgentName, AgentCard> = {
     tools: {
       "read.*": a(1, true, "Read metrics, agents, audit, approvals, flags, alerts, costs, tickets, releases, payments"),
       "flags.set": a(1, true, "Turn a feature flag on or off"),
+      "approvals.decide": a(1, true, "Approve or reject items in Approvals after the owner confirms (bulk needs APPROVE <count> typed)"),
       "flags.paywall_self": a(1, true, "Turn the paywall on or off for the owner's account only"),
       "agents.pause": a(1, true, "Pause or resume an agent"),
       "agents.run": a(1, true, "Ask an agent to run now"),
@@ -66,6 +67,7 @@ export const AGENTS: Record<AgentName, AgentCard> = {
     tools: {
       "alerts.poll": a(1, true, "Read new alerts"),
       "alerts.auto_approve": a(2, true, "Publish an alert that meets every auto-approve rule", { second: "CORE" }),
+      "alerts.backlog_approve": a(2, true, "Publish an older alert from the backlog under the same rules", { second: "CORE" }),
       "alerts.auto_skip": a(1, true, "Skip an alert that is clearly not for Nigeria or not a product"),
       "alerts.retract": a(2, true, "Retract an alert", { second: "CORE" }),
       "alerts.to_approvals": a(1, true, "Send an alert to the owner's Approvals"),
@@ -85,7 +87,13 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   PROBE: {
     name: "PROBE", role: "Safety QA", runsIn: "functions",
     job: "Runs the safety suite nightly, flags odd verdict patterns, prepares rule changes for the owner. Never publishes a rule.",
-    tools: { "safety.run": a(1, true, "Run the safety suite"), "verdicts.watch": a(1, true, "Compare verdict mix with the last 28 days"), "rules.propose": a(3, false, "Propose a rule change", { ownerKind: "safety_rule_change" }) },
+    tools: {
+      "safety.run": a(1, true, "Run the safety suite"),
+      "verdicts.watch": a(1, true, "Compare verdict mix with the last 28 days"),
+      "agents.pause": a(1, true, "Pause SCOUT when verdicts jump after auto-approvals"),
+      "agents.undo": a(1, false, "Undo SCOUT's last batch of auto-approvals"),
+      "rules.propose": a(3, false, "Propose a rule change", { ownerKind: "safety_rule_change" }),
+    },
     dataAllowed: ["verdict counts", "safety fixtures"],
     monthlyBudgetUsd: 2,
     kpis: ["Suite pass rate", "Odd patterns found"],

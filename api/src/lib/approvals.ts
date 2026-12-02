@@ -35,7 +35,12 @@ export type NewApproval = {
   ttlMs?: number;
   remindAfterMs?: number;
   fyi?: boolean;
+  /** Emailed at once. Otherwise the item waits for the Monday digest (Approve all / Review). */
+  urgent?: boolean;
 };
+
+/** Kinds that cannot wait for Monday: a NAFDAC alert the agents could not verify is a safety matter, and a broadcast the owner just started is waiting on them. */
+export const URGENT_KINDS = new Set(["alert_approve", "alert_retract", "broadcast", "greenbook_unfreeze"]);
 
 async function key(): Promise<string> {
   return getSecret("approval-signing-key", 60 * 60 * 1000);
@@ -100,7 +105,7 @@ export async function requestApproval(d: Db, n: NewApproval & { silent?: boolean
       remindAt: n.remindAfterMs ? new Date(now + n.remindAfterMs) : new Date(now + (n.ttlMs ?? APPROVAL_TTL_MS) / 2),
     },
   });
-  if (!n.silent) await sendApprovalEmail(d, approval.id, false, n.fyi);
+  if (!n.silent && (n.urgent ?? URGENT_KINDS.has(n.kind))) await sendApprovalEmail(d, approval.id, false, n.fyi);
   publishLive({ type: "approval", status: "pending" });
   return { approval, created: true };
 }

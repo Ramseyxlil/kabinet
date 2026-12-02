@@ -10,6 +10,8 @@ import { AGENT_NAMES, type AgentName } from "./registry.js";
 /** Most level 2 actions of one kind an agent may take in an hour before CORE stops agreeing. */
 export const HOURLY_CAP: Record<string, number> = {
   "alerts.auto_approve": 20,
+  // The owner asked SCOUT to clear the backlog under the strict rules (2 Dec 2026).
+  "alerts.backlog_approve": 120,
   "alerts.retract": 5,
   "restrict.temporary": 10,
   "appeal.decide": 20,

@@ -23,6 +23,7 @@ export type Answer = { text: string; source?: Source; card?: Card; tool: string 
 export type Ctx = { d: Db; owner: Owner; conversationId: string; costs: () => Promise<Array<{ service: string; usd: number }> | null> };
 
 const now = () => new Date().toISOString();
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const src = (from: string, link: string): Source => ({ from, at: now(), link });
 const days = (n: number) => new Date(Date.now() - n * 86_400_000);
 const byOwner = (o: Owner) => `PILOT on behalf of ${o.name}`;
@@ -54,12 +55,15 @@ export const TOOLS: Record<string, Tool> = {
         d.restriction.count({ where: { appealStatus: "pending" } }),
       ]);
       const paused = AGENT_NAMES.filter((a) => isPaused(c, a));
-      const fine = !c.killed && paused.length === 0 && failed === 0;
+      // Never "All fine" while anything waits for the owner: that comes first.
+      const waiting = pending + appeals;
+      const fine = !c.killed && paused.length === 0 && failed === 0 && waiting === 0;
       const text = [
-        c.killed ? "All agents are stopped by the kill switch." : fine ? "All fine." : "Mostly fine, with these points:",
+        waiting ? `${plural(pending, "approval")} and ${plural(appeals, "appeal")} need you.` : null,
+        c.killed ? "All agents are stopped by the kill switch." : fine ? "All fine: nothing needs you." : null,
         paused.length ? `Paused: ${paused.join(", ")}.` : null,
         failed ? `${failed} agent actions failed in the last 24 hours.` : null,
-        `${pending} approvals and ${appeals} appeals wait for you.`,
+        !c.killed && !paused.length && !failed && waiting ? "Agents are running normally." : null,
       ].filter(Boolean).join(" ");
       return { text, source: src("agent controls, approvals and the agent action log", "/admin/#agents") };
     },
@@ -83,7 +87,8 @@ export const TOOLS: Record<string, Tool> = {
         d.restriction.count({ where: { appealStatus: "pending" } }),
         getState<PilotNote[]>(d, "pilot-notes", []),
       ]);
-      const lines = approvals.map((x) => `- ${x.title}`);
+      // Numbered, so "approve 2" or "reject 3" refer to these.
+      const lines = approvals.map((x, i) => `${i + 1}. ${x.title}`);
       if (appeals) lines.push(`- ${appeals} appeals to review`);
       for (const n of notes.slice(0, 3)) lines.push(`- ${n.from}: ${n.text}`);
       return { text: lines.length ? `Waiting for you:\n${lines.join("\n")}` : "Nothing needs you right now.", source: src("Approvals, restrictions and agent notes", "/admin/#approvals") };
@@ -184,6 +189,62 @@ export const TOOLS: Record<string, Tool> = {
   },
 
   // ---------------- Changes: a card first, nothing until Confirm ----------------
+  approve_items: {
+    kind: "write",
+    action: "approvals.decide",
+    describe: "Approve waiting items in Approvals: all of them, all alerts, the first N, or one by its number",
+    args: z.object({ scope: z.enum(["all", "alerts", "first", "one"]), count: z.coerce.number().int().min(1).max(500).optional() }),
+    card: async ({ d }, a: { scope: "all" | "alerts" | "first" | "one"; count?: number }) => {
+      const items = await pick(d, a);
+      if (!items.length) throw new PilotRefusal(a.scope === "one" ? `There is no item ${a.count} waiting. Ask "what needs me?" to see the numbered list.` : "Nothing is waiting for approval, so there is nothing to approve.");
+      const lines = await Promise.all(items.map(async (x, i) => `${i + 1}. ${await describeItem(d, x)}`));
+      const packs = (await Promise.all(items.map((x) => affected(d, x)))).reduce((s, n) => s + n, 0);
+      const kinds = [...new Set(items.map((x) => KIND_NAMES[x.kind] ?? x.kind))].join(", ");
+      return {
+        title: `Approve ${plural(items.length, "item")} (${kinds})`,
+        change: lines.join("\n"),
+        affects: packs ? `${plural(packs, "saved pack")} turn red or amber, and those households are told` : "No saved packs match, so nobody is notified",
+        undoable: true,
+        typedConfirm: `APPROVE ${items.length}`,
+      };
+    },
+    run: async ({ d, owner, conversationId }, a: { scope: "all" | "alerts" | "first" | "one"; count?: number }) => {
+      const items = await pick(d, a);
+      let done = 0;
+      for (const x of items) {
+        // Each item is its own logged action, with Undo.
+        const r = await act(d, { agent: "PILOT", action: "approvals.decide", input: `approve ${KIND_NAMES[x.kind] ?? x.kind}: ${x.title.slice(0, 120)}`, reason: "Owner confirmed a bulk approval", onBehalfOf: byOwner(owner), conversationId, ownerConfirmed: true }, async () => {
+          const { decide } = await import("../lib/approvalEffects.js");
+          const { endApprovalWait } = await import("../lib/functionsClient.js");
+          const out = await decide(d, x.id, "approved", byOwner(owner));
+          endApprovalWait(x.id);
+          return { result: out, summary: `${x.title.slice(0, 100)}: ${out.effect}`, ...(x.kind === "alert_approve" && x.refId ? { undo: { kind: "alert_approve", alertId: x.refId } } : {}) };
+        });
+        if (r.status === "done") done++;
+      }
+      return { summary: `${plural(done, "item")} approved${done < items.length ? `, ${items.length - done} could not be` : ""}` };
+    },
+  },
+  reject_item: {
+    kind: "write",
+    action: "approvals.decide",
+    describe: "Reject one waiting item in Approvals by its number in the list",
+    args: z.object({ n: z.coerce.number().int().min(1).max(500) }),
+    card: async ({ d }, a: { n: number }) => {
+      const [x] = await pick(d, { scope: "one", count: a.n });
+      if (!x) throw new PilotRefusal(`There is no item ${a.n} waiting. Ask "what needs me?" to see the numbered list.`);
+      return { title: `Reject item ${a.n}`, change: `${await describeItem(d, x)}. ${x.onReject}`, affects: "Nobody is notified", undoable: false };
+    },
+    run: async ({ d, owner }, a: { n: number }) => {
+      const [x] = await pick(d, { scope: "one", count: a.n });
+      if (!x) throw new Error("that item is no longer waiting");
+      const { decide } = await import("../lib/approvalEffects.js");
+      const { endApprovalWait } = await import("../lib/functionsClient.js");
+      const out = await decide(d, x.id, "rejected", byOwner(owner));
+      endApprovalWait(x.id);
+      return { summary: `${x.title.slice(0, 100)}: ${out.effect}` };
+    },
+  },
   set_flag: {
     kind: "write",
     action: "flags.set",
@@ -351,6 +412,40 @@ export const TOOLS: Record<string, Tool> = {
 
 export class PilotRefusal extends Error {}
 
+// ---------------- Approvals helpers ----------------
+
+type ApprovalRow = { id: string; kind: string; title: string; refId: string | null; onReject: string; createdAt: Date };
+const KIND_NAMES: Record<string, string> = { alert_approve: "NAFDAC alert", alert_retract: "alert retraction", output_report: "reported explanation", greenbook_unfreeze: "Greenbook data" };
+
+/** The waiting items in the order "what needs me?" numbers them. */
+async function pick(d: Db, a: { scope: "all" | "alerts" | "first" | "one"; count?: number }): Promise<ApprovalRow[]> {
+  const rows = (await d.approval.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" } })) as ApprovalRow[];
+  if (a.scope === "alerts") return rows.filter((r) => r.kind === "alert_approve");
+  if (a.scope === "first") return rows.slice(0, a.count ?? 10);
+  if (a.scope === "one") return rows[(a.count ?? 1) - 1] ? [rows[(a.count ?? 1) - 1]!] : [];
+  return rows;
+}
+
+/** One line per item: for an alert, the products, NAFDAC numbers and batches it will match. */
+async function describeItem(d: Db, x: ApprovalRow): Promise<string> {
+  if (x.kind !== "alert_approve" || !x.refId) return `${KIND_NAMES[x.kind] ?? x.kind}: ${x.title}`;
+  const a = await d.alert.findUnique({ where: { id: x.refId } });
+  if (!a) return x.title;
+  const names = pj<Array<{ name: string }>>(a.products, []).map((p) => p.name).filter(Boolean);
+  const nrns = pj<string[]>(a.nrns, []);
+  const batches = pj<string[]>(a.batches, []);
+  const n = await affected(d, x);
+  return `${names.join(", ") || a.title.slice(0, 60)}${nrns.length ? `, NAFDAC ${nrns.join(", ")}` : ""}${batches.length ? `, batch ${batches.slice(0, 4).join(", ")}${batches.length > 4 ? ` and ${batches.length - 4} more` : ""}` : ""}: ${n ? `turns ${plural(n, "saved pack")} red or amber` : "matches no saved pack"}`;
+}
+
+async function affected(d: Db, x: ApprovalRow): Promise<number> {
+  if (x.kind !== "alert_approve" || !x.refId) return 0;
+  const a = await d.alert.findUnique({ where: { id: x.refId } });
+  if (!a) return 0;
+  const { previewMatches } = await import("../lib/match.js");
+  return (await previewMatches(d, a)).length;
+}
+
 /** Health details revealed through PILOT, held in memory for the one answer that shows them. */
 const revealed = new Map<string, unknown>();
 
@@ -405,26 +500,80 @@ export function untilFrom(text: string, nowAt = new Date()): string | null {
   return day.toISOString();
 }
 
+const WORD_NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20 };
+
+/** Words PILOT's patterns rely on; close misspellings of them are corrected first ("aprove", "pauze", "staus"). */
+const VOCAB = [
+  "approve", "approvals", "reject", "status", "pause", "resume", "unpause", "undo", "agents", "agent", "households", "families", "joined", "signed",
+  "spend", "spent", "cost", "costing", "expensive", "month", "appeals", "rejected", "pending", "notification", "arrive", "arrived", "broadcast", "draft",
+  "flags", "metrics", "retention", "growth", "release", "paywall", "account", "disable", "enable", "first", "alerts", "alert", "needs", "waiting",
+  "anything", "everything", "running", "health", "scout", "shield", "pilot", "core", "ledger", "probe", "echo", "pulse", "patch", "vault", "herald", "forge",
+  "lens", "keeper", "coin", "today", "tomorrow", "yesterday", "users", "people", "payments", "subscriptions", "speech", "openai",
+];
+function lev(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)] as number[]);
+  for (let j = 1; j <= b.length; j++) dp[0]![j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) dp[i]![j] = Math.min(dp[i - 1]![j]! + 1, dp[i]![j - 1]! + 1, dp[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1), i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? dp[i - 2]![j - 2]! + 1 : Infinity);
+  return dp[a.length]![b.length]!;
+}
+/** Ordinary words that sit close to a command word and must never be "corrected". */
+const KEEP = new Set(["family", "needed", "users", "costs", "first", "about", "approved", "paused", "posts", "pause", "rejects", "passed", "caused", "please", "agree", "status", "stats", "plans", "joins", "being", "doing", "going", "flagged", "health"]);
+
+export function fixTypos(text: string): string {
+  return text
+    .replace(/\bteh\b/gi, "the").replace(/\bppl\b/gi, "people").replace(/\bpls\b|\bplz\b/gi, "please").replace(/\bwhats\b/gi, "what's").replace(/\bu\b/gi, "you").replace(/\bhw\b/gi, "how")
+    .replace(/[A-Za-z]{5,}/g, (w) => {
+      const low = w.toLowerCase();
+      if (VOCAB.includes(low) || KEEP.has(low)) return w;
+      let best: string | null = null;
+      let bestD = Infinity;
+      for (const v of VOCAB) {
+        if (Math.abs(v.length - low.length) > 2) continue;
+        const dd = lev(low, v);
+        if (dd < bestD) [best, bestD] = [v, dd];
+      }
+      const ok = best !== null && (bestD === 1 || (bestD === 2 && low.length >= 7));
+      if (!ok) return w;
+      return w === w.toUpperCase() && w.length > 2 ? best!.toUpperCase() : best!;
+    });
+}
+
 /** Plain phrasings PILOT knows without a model. Anything else goes to the model router. */
 export const keywordRouter: Router = async (raw) => {
-  const t = raw.trim();
+  const t = fixTypos(raw.trim());
   const l = t.toLowerCase();
   const agent = agentIn(t);
-  if (/^(what'?s|what is) (the )?status|how are things|all good\??$/.test(l)) return { tool: "status", args: {} };
-  if (/what needs me|anything (for|need) me|waiting for me/.test(l)) return { tool: "needs_me", args: {} };
+  // Approvals in bulk or one by one. Checked before anything that lists items, so "approve all" never
+  // answers with a list. A release approval needs a version number (handled below).
+  const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : WORD_NUMBERS[s] ?? null);
+  const NUM = "(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)";
+  if (!/\bv?\d+\.\d+\.\d+\b/.test(l)) {
+    const first = l.match(new RegExp(`\\bapprove (?:the )?(?:first|top|oldest) ${NUM}\\b`));
+    if (first) return { tool: "approve_items", args: { scope: "first", count: num(first[1]!) } };
+    const rej = l.match(new RegExp(`\\breject (?:the )?(?:item |number |no\\.? |#)?${NUM}(?:st|nd|rd|th)?\\b`));
+    if (rej) return { tool: "reject_item", args: { n: num(rej[1]!) } };
+    const one = l.match(/\bapprove (?:item |number |no\.? |#)(\d+)\b|\bapprove (\d+)(?:st|nd|rd|th)?$/);
+    if (one) return { tool: "approve_items", args: { scope: "one", count: Number(one[1] ?? one[2]) } };
+    if (/\bapprove (?:all|every)(?:thing)?(?: the| of the)? alerts?\b/.test(l)) return { tool: "approve_items", args: { scope: "alerts" } };
+    if (/\b(approve|clear|accept|ok|okay) (?:them |these |those )?(?:all|everything|every one|the lot|the queue|all of them|all approvals)\b|\bapprove (?:them|these|those)(?: all)?\b|^approve all\b/.test(l)) return { tool: "approve_items", args: { scope: "all" } };
+  }
+  if (/^(what'?s|what is) (the )?status|how are things|all good\??$|^status\??$|give me (the )?status|is (everything|all|it all) (ok|okay|fine|alright|good)|any (problems|issues|fires)|how'?s (it|everything) going|how is (it|everything) going/.test(l)) return { tool: "status", args: {} };
+  if (/what needs me|anything (for|need) me|waiting for me|what do i (need|have) to do|what'?s waiting|^whats waiting|(show|list) (me )?(the |my )?approvals|(in|on) my (queue|plate)/.test(l)) return { tool: "needs_me", args: {} };
   if (/\b(metrics|kpis?|retention|growth|traction|investor|yc)\b/.test(l)) return { tool: "metrics", args: {} };
-  if (/how many (?:new )?(households|families|people|users).*(joined|signed up|new)/.test(l)) {
+  if (/how many (households|users|families|people) do we have|total (households|users)/.test(l)) return { tool: "signups", args: { days: 365 } };
+  if (/how many (?:new )?(households|families|people|users).*(joined|signed up|new)|new (users|households|families|signups)|how many sign ?ups/.test(l)) {
     const n = l.match(/last (\d+) days/)?.[1];
     return { tool: "signups", args: { days: n ? Number(n) : l.includes("month") ? 30 : l.includes("today") ? 1 : 7 } };
   }
   if (/why did scout|why was .*alert|alert about/.test(l)) return { tool: "why_alert", args: { query: l.replace(/.*alert about (the )?/, "").replace(/[?.]/g, "").trim() || l } };
-  if (/which agent.*(cost|spend|expensive)/.test(l)) return { tool: "agent_costs", args: {} };
-  if (/(what did we spend|spend|cost).*(this month|so far)|how much.*(spend|cost)/.test(l)) {
+  if (/which agent.*(cost|spend|expensive)|(most expensive|costliest|priciest) agent/.test(l)) return { tool: "agent_costs", args: {} };
+  if (/(what did we spend|spend|cost).*(this month|so far)|how much.*(spend|cost)|(azure|the|our|monthly) bill\b|^costs?\b/.test(l)) {
     const svc = t.match(/on ([A-Za-z ]+?) this month/i)?.[1] ?? t.match(/spend on ([A-Za-z ]+)/i)?.[1];
     return { tool: "spend", args: svc ? { service: svc.trim() } : {} };
   }
   if (/appeals?/.test(l) && /shield|appeal/.test(l)) return { tool: "appeals", args: { status: l.includes("reject") ? "rejected" : l.includes("pending") ? "pending" : l.includes("upheld") ? "upheld" : "any", days: l.includes("month") ? 30 : 7 } };
-  if (/(play|rtdn).*(notification|arrive)|last play notification/.test(l)) return { tool: "last_rtdn", args: {} };
+  if (/(play|rtdn).*(notification|arrive)|last play notification|\brtdn\b|did play send|payments? (ok|okay|working|fine)/.test(l)) return { tool: "last_rtdn", args: {} };
   if (/^undo/.test(l) && agent) return { tool: "undo_last", args: { agent } };
   if (/^(pause|stop)\b/.test(l) && agent) return { tool: "pause_agent", args: { agent, until: untilFrom(t) } };
   if (/^(resume|unpause|restart)\b/.test(l) && agent) return { tool: "resume_agent", args: { agent } };
@@ -434,10 +583,10 @@ export const keywordRouter: Router = async (raw) => {
     const flag = flagIn(t);
     if (flag) return { tool: "set_flag", args: { flag, on: /^(enable|turn on|switch on)/.test(l) } };
   }
-  if (/^approve\b.*\bv?\d+\.\d+\.\d+/.test(l)) return { tool: "approve_release", args: { version: l.match(/v?\d+\.\d+\.\d+/)![0] } };
-  if (/^draft (a )?broadcast/.test(l)) return { tool: "draft_broadcast", args: { topic: t.replace(/^draft (a )?broadcast (about )?/i, "").trim() } };
-  if (/(which|what) flags|flags (on|off)/.test(l)) return { tool: "flags", args: {} };
-  if (/(list|show) (the )?agents|agent roster/.test(l)) return { tool: "agents", args: {} };
+  if (/^(approve|ship|release|publish)\b.*\bv?\d+\.\d+\.\d+/.test(l)) return { tool: "approve_release", args: { version: l.match(/v?\d+\.\d+\.\d+/)![0] } };
+  if (/^(draft|write|prepare) (a )?broadcast/.test(l)) return { tool: "draft_broadcast", args: { topic: t.replace(/^(draft|write|prepare) (a )?broadcast (about )?/i, "").trim() } };
+  if (/(which|what) flags|flags (on|off)|(show|list) (me )?(the )?flags|^is [a-z _]+ (on|off|enabled|disabled)\??$/.test(l)) return { tool: "flags", args: {} };
+  if (/(list|show) (the )?agents|agent roster|who is (running|paused|working)|which agents are (running|paused)/.test(l)) return { tool: "agents", args: {} };
   if (agent && /(what did|last actions|log|doing)/.test(l)) return { tool: "agent_log", args: { agent } };
   return null;
 };
@@ -462,7 +611,17 @@ export function setPilotRouter(r: Router): void {
   router = r;
 }
 
-const HELP = 'I can answer things like "What\'s the status?", "What needs me?", "How many households joined this week?", "Which agent is costing the most?", "Did the last Play notification arrive?", and make changes after you confirm, like "Pause SHIELD until tomorrow 9am" or "Disable Family Care".';
+/** One sentence: what PILOT cannot do, and the nearest thing it can. */
+export function cannotDo(text: string): string {
+  const l = text.toLowerCase();
+  if (/\b(delete|remove|erase)\b.*\b(user|account|household|data)\b/.test(l)) return "I can't delete accounts or data; VAULT does that only when a person asks, and I can show you deletion requests in People instead.";
+  if (/\b(ban|block)\b/.test(l)) return "I can't ban anyone; I can show SHIELD's restrictions and appeals, and a permanent ban comes to you as an approval.";
+  if (/\b(refund|charge)\b/.test(l)) return "I can't issue refunds; I can tell you whether the last Play notification arrived and what COIN found.";
+  if (/\b(publish|release|ship)\b/.test(l)) return 'I can\'t publish a release myself; say "approve release v2.0.1" and FORGE releases it after you type the version.';
+  if (/\b(dose|dosage|diagnos|treat|medical advice)\b/.test(l)) return "I can't give medical advice; Ask Kabinet in the app answers from the leaflet only.";
+  if (/\bweather|football|news|joke\b/.test(l)) return "I can't help with that; I can tell you the status, what needs you, costs, users, alerts and agents.";
+  return "I can't do that yet; I can tell you the status, what needs you, costs, users, alerts and agents, and approve, reject, pause or run things after you confirm.";
+}
 
 /** One owner message: answer from a read tool at once, or return a confirmation card for a change. */
 /** Where the owner is in Mission control, so "pause this agent" works on an agent's page. */
@@ -476,16 +635,50 @@ export function withContext(text: string, ctx?: PageContext): string {
 
 export async function ask(c: Ctx, text: string, context?: PageContext): Promise<Answer> {
   await c.d.pilotTurn.create({ data: { conversationId: c.conversationId, role: "owner", text: text.slice(0, 4000) } });
-  const answer = await answerFor(c, withContext(text, context));
+  let answer = await answerFor(c, withContext(text, context));
+  // Never the same reply twice in a row: say that nothing changed instead of repeating it.
+  const last = (await c.d.pilotTurn.findMany({ where: { conversationId: c.conversationId, role: "pilot" }, orderBy: { createdAt: "desc" }, take: 1 }))[0];
+  if (last && last.text === answer.text && !answer.card) {
+    const at = new Date(last.createdAt).toISOString().slice(11, 16);
+    answer = { ...answer, text: answer.source ? `Nothing has changed since my last answer at ${at} UTC.` : `As before, ${answer.text.charAt(0).toLowerCase()}${answer.text.slice(1)}` };
+  }
   await c.d.pilotTurn.create({ data: { conversationId: c.conversationId, role: "pilot", text: answer.text.slice(0, 4000), tools: js([answer.tool]) } });
   return answer;
 }
 
 async function answerFor(c: Ctx, text: string): Promise<Answer> {
   const route = await router(text);
-  if (!route) return { text: `I am not sure what you mean. ${HELP}`, tool: "none" };
+  // A follow-up ("and last month?", "what about SHIELD?") reuses the last question's tool with the new detail.
+  if (!route) {
+    const prev = (await c.d.pilotTurn.findMany({ where: { conversationId: c.conversationId, role: "pilot" }, orderBy: { createdAt: "desc" }, take: 1 }))[0];
+    const lastTool = prev ? pj<string[]>(prev.tools, [])[0] : undefined;
+    const f = lastTool ? followUp(lastTool, text) : null;
+    if (f) return answerRoute(c, f);
+  }
+  // What PILOT cannot do: one sentence, and what it can do instead. Never a list.
+  if (!route) return { text: cannotDo(text), tool: "none" };
+  return answerRoute(c, route);
+}
+
+/** A short follow-up to the previous question, as a route, or null. */
+export function followUp(lastTool: string, raw: string): Route {
+  const l = fixTypos(raw).toLowerCase().trim();
+  if (!/^(and|what about|how about|same for|also|ok and|now)\b|^(last|this|today|yesterday)\b/.test(l)) return null;
+  const days = l.match(/last (\d+) days/)?.[1] ? Number(l.match(/last (\d+) days/)![1]) : /month/.test(l) ? 30 : /today/.test(l) ? 1 : /yesterday/.test(l) ? 2 : /week/.test(l) ? 7 : null;
+  const agent = agentIn(raw.toUpperCase());
+  if (lastTool === "signups" && days) return { tool: "signups", args: { days } };
+  if (lastTool === "appeals" && days) return { tool: "appeals", args: { status: "any", days } };
+  if ((lastTool === "agent_log" || lastTool === "pause_agent" || lastTool === "resume_agent" || lastTool === "run_agent") && agent) return { tool: lastTool, args: { agent } };
+  if (lastTool === "spend") {
+    const svc = raw.match(/(?:about|for|on)\s+([A-Za-z ]+?)\??$/i)?.[1];
+    if (svc) return { tool: "spend", args: { service: svc.trim() } };
+  }
+  return null;
+}
+
+async function answerRoute(c: Ctx, route: NonNullable<Route>): Promise<Answer> {
   const tool = TOOLS[route.tool];
-  if (!tool) return { text: HELP, tool: "none" };
+  if (!tool) return { text: cannotDo(route.tool), tool: "none" };
   const parsed = tool.args.safeParse(route.args);
   if (!parsed.success) return { text: `I need a bit more: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"} ${i.message}`).join("; ")}.`, tool: route.tool };
   try {
@@ -543,8 +736,9 @@ export async function brief(c: Ctx): Promise<{ lines: [string, string, string]; 
     getState<PilotNote[]>(c.d, "pilot-notes", []),
     c.d.household.count({ where: { createdAt: { gte: days(7) }, deletedAt: null } }),
   ]);
-  const first = status.text.split(". ")[0]!.replace(/\.$/, "") + ".";
-  const needs = approvals + appeals ? `${approvals} approvals and ${appeals} appeals need you.` : "Nothing needs you.";
+  // The first line says whether anything needs the owner; never "All fine" with items waiting.
+  const first = approvals + appeals ? `Needs you: ${plural(approvals, "approval")} and ${plural(appeals, "appeal")}.` : status.text.split(". ")[0]!.replace(/\.$/, "") + ".";
+  const needs = approvals + appeals ? `Say "approve all" to approve them on one card, or open Approvals to review them.` : "Nothing needs you.";
   const worth = notes[0] && Date.now() - new Date(notes[0].at).getTime() < 3 * 86_400_000 ? `${notes[0].from}: ${notes[0].text}` : `${joined} households joined this week.`;
   return { lines: [first, needs, worth], source: src("Agent controls, approvals, appeals and households", "/admin/#home") };
 }

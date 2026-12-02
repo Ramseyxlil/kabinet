@@ -56,7 +56,7 @@ describe("local dev mode guards", () => {
     const png = readFileSync(join(__dirname, "fixtures", "packs", "green-front.png")).toString("base64");
     const schema = { type: "object", properties: { nrn: { type: "object", properties: { value: { type: ["string", "null"] }, confidence: { type: "number" } } } } };
     const read = await m.json<{ nrn: { value: string; confidence: number } }>({ system: "", schemaName: "pack_fields", schema, parts: [{ type: "image", dataUrl: `data:image/png;base64,${png}` }] });
-    expect(read.data.nrn).toEqual({ value: "B4-4561", confidence: 0.99 });
+    expect(read.data.nrn).toEqual({ value: "A4-8550", confidence: 0.99 });
     const blank = await m.json<{ nrn: { value: string | null; confidence: number } }>({ system: "", schemaName: "pack_fields", schema, parts: [{ type: "image", dataUrl: "data:image/png;base64,AAAA" }] });
     expect(blank.data.nrn).toEqual({ value: null, confidence: 0 });
   });

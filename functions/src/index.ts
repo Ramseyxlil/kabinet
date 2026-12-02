@@ -11,7 +11,7 @@ import { configureSenders } from "../../api/src/lib/senders.js";
 import { sendBroadcast } from "../../api/src/lib/broadcast.js";
 import { greenbookBackfill, greenbookSync } from "./jobs/greenbook.js";
 import { alertMatch, alertsPoll } from "./jobs/alerts.js";
-import { triageAlerts } from "./agents/alertTriage.js";
+import { retriageBacklog, triageAlerts } from "./agents/alertTriage.js";
 import { registerApprovalFlow, startPendingApprovals } from "./agents/approvalFlow.js";
 import { resolveAmbers } from "./agents/amberResolver.js";
 import { handleOutputReports } from "./agents/outputReports.js";
@@ -28,7 +28,7 @@ import { runDue, type JobName } from "./scheduler.js";
 import { knowledgeIndex, sqlPendingLeaflets } from "./jobs/knowledge.js";
 import { whoPoll } from "./jobs/who.js";
 import { coreWatch } from "../../api/src/agents/core.js";
-import { coinTick, creditsCheck, echoTick, probeNightly, shieldAppeals, shieldTick } from "../../api/src/agents/workers.js";
+import { coinTick, creditsCheck, echoTick, probeAfterApprovals, probeNightly, shieldAppeals, shieldTick } from "../../api/src/agents/workers.js";
 import type { AgentName } from "../../api/src/agents/registry.js";
 
 const warnOwner = async (subject: string, lines: string[]) => {
@@ -127,7 +127,7 @@ df.app.client.timer("scheduler", {
       "fasting-revert": () => fastingTick(db()),
       "privacy-agent": () => privacyTick(db(), log),
       "knowledge-index": async () => log("knowledge index", await knowledgeIndex(db(), sqlPendingLeaflets(db()), 15)),
-      "core-watch": async () => log("core watch", { paused: await coreWatch(db()) }),
+      "core-watch": async () => log("core watch", { paused: await coreWatch(db()), probe: await probeAfterApprovals(db(), warnOwner) }),
       echo: async () => log("echo", await echoTick(db())),
       shield: async () => log("shield", await shieldTick(db())),
       "shield-appeals": async () => log("shield appeals", await shieldAppeals(db())),
@@ -226,6 +226,7 @@ app.http("agent-trigger", {
     }
     if (body.agent === "output-report") return { jsonBody: await handleOutputReports(d, modelClient()) };
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
+    if (body.agent === "retriage-backlog") return { jsonBody: await retriageBacklog(d) };
     if (body.agent === "triage") {
       const ids = (body as { ids?: string[] }).ids ?? [];
       return { jsonBody: await triageAlerts(d, ids) };

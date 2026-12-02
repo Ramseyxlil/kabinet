@@ -12,7 +12,9 @@ import { setCeilingCheck, setUsageHook, type ModelClient } from "../../api/src/l
 import { getState, setState } from "../../api/src/lib/agents.js";
 import { fakeDb } from "../../api/test/fakeDb.js";
 import { greenbookBackfill, greenbookSync, leafletQuality, pageAnomaly } from "../src/jobs/greenbook.js";
-import { alertEvidence, triageAlerts } from "../src/agents/alertTriage.js";
+import { alertEvidence, retriageBacklog, triageAlerts } from "../src/agents/alertTriage.js";
+import { probeAfterApprovals } from "../../api/src/agents/workers.js";
+import { getControl, setControl } from "../../api/src/agents/policy.js";
 import { opsTick, projectMonth, projectTokens, uptimeProbe } from "../src/agents/ops.js";
 import { privacyTick } from "../src/agents/privacy.js";
 import { resolveAmbers } from "../src/agents/amberResolver.js";
@@ -117,20 +119,79 @@ describe("alert triage agent", () => {
     expect(ev.find((e) => e.label === "Batch")!.uncertain).toMatch(/does not appear/);
   });
 
-  it("auto-approves a qualifying alert, notifies matched households and sends one FYI with Retract", async () => {
+  const agree = () => async () => ({ alertType: "counterfeit" as const, products: [{ name: "Artemether", nrn: "02-3457", batches: ["BP5203"], manufacturer: null }] });
+
+  it("maker-checker: CORE re-reads the page, agrees, and SCOUT publishes with Undo; no FYI approval or email", async () => {
     const hh = await d.household.create({ data: {} });
     await d.member.create({ data: { householdId: hh.id, identityHash: "h", identityEnc: await encryptField("p@example.org"), channel: "email" } });
     await d.pack.create({ data: { householdId: hh.id, name: "Artemether", ingredients: "[]", nrn: "02-3457", batch: "BP5203", verdict: "green", verdictReasons: "[]" } });
     const a = await alert();
-    const c = await triageAlerts(d as never, [String(a.id)]);
+    const c = await triageAlerts(d as never, [String(a.id)], { reread: agree });
     expect(c.auto_approve).toBe(1);
-    expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("approved");
-    const subjects = mailer.sent.map((m) => m.subject);
-    expect(subjects.filter((s) => s.startsWith("FYI"))).toHaveLength(1);
-    expect(mailer.sent.find((m) => m.subject.startsWith("FYI"))!.html).toContain(">Retract<");
-    expect(subjects.some((s) => s.includes("NAFDAC alert: Artemether"))).toBe(true);
-    const runs = await d.agentRun.findMany({ where: { agent: "alert-triage" } });
-    expect(runs[0]!.decision).toBe("auto_approve");
+    const after = (await d.alert.findUnique({ where: { id: a.id } }))!;
+    expect(after.status).toBe("approved");
+    // A real evidence confidence: every field was found on the page.
+    expect(after.confidence).toBe(1);
+    expect(await d.approval.count({})).toBe(0);
+    expect(mailer.sent.filter((m) => m.subject.startsWith("FYI"))).toHaveLength(0);
+    expect(mailer.sent.some((m) => m.subject.includes("NAFDAC alert: Artemether"))).toBe(true);
+    const act = (await d.agentAction.findMany({ where: { agent: "SCOUT", action: "alerts.auto_approve" } }))[0]!;
+    expect(act).toMatchObject({ status: "done", reversible: true });
+    expect(act.reason).toMatch(/CORE re-read the page and agreed/);
+  });
+
+  it("maker-checker: a disagreement is retried once from the live page, then sent to the owner naming the field", async () => {
+    let reads = 0;
+    const a = await alert();
+    const c = await triageAlerts(d as never, [String(a.id)], {
+      reread: () => async () => {
+        reads++;
+        return { alertType: "counterfeit" as const, products: [{ name: "Artemether", nrn: "02-3457", batches: ["BP5208"], manufacturer: null }] };
+      },
+    });
+    expect(reads).toBe(2);
+    expect(c.needs_approval).toBe(1);
+    expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("pending_review");
+    const ap = (await d.approval.findMany({}))[0]!;
+    expect(ap.summary).toMatch(/Batch BP5203: Only SCOUT read this/);
+    expect(ap.summary).toMatch(/Batch BP5208: Only CORE read this/);
+  });
+
+  it("maker-checker: a disagreement that clears on the retry is published", async () => {
+    let reads = 0;
+    const a = await alert();
+    const c = await triageAlerts(d as never, [String(a.id)], {
+      reread: () => async () => {
+        reads++;
+        return reads === 1 ? { alertType: "recall" as const, products: [] } : { alertType: "counterfeit" as const, products: [{ name: "Artemether", nrn: "02-3457", batches: ["BP5203"], manufacturer: null }] };
+      },
+    });
+    expect(c.auto_approve).toBe(1);
+  });
+
+  it("re-triages the waiting backlog: what passes is published and its approval closes; the rest name the unclear field", async () => {
+    const good = await alert();
+    const bad = await alert({ sourceUrl: "https://nafdac.gov.ng/two", batches: JSON.stringify(["QQ111"]), extracted: JSON.stringify({ products: [{ name: "Artemether", nrn: "02-3457", batches: ["QQ111"], manufacturer: null }] }) });
+    for (const x of [good, bad]) await d.approval.create({ data: { kind: "alert_approve", title: x.title, summary: "old", evidence: "[]", onApprove: "a", onReject: "r", safeDefault: "reject", refType: "alert", refId: x.id, dedupeKey: `alert_approve:${x.id}`, tokenNonce: "n", deadline: new Date(Date.now() + 86_400_000) } as never });
+    await d.alert.update({ where: { id: good.id }, data: { triageDecision: "needs_approval" } });
+    await d.alert.update({ where: { id: bad.id }, data: { triageDecision: "needs_approval" } });
+    const r = await retriageBacklog(d as never, { reread: agree });
+    expect(r).toEqual({ checked: 2, published: 1, left: 1 });
+    expect((await d.approval.findMany({ where: { refId: good.id } }))[0]!.status).toBe("approved");
+    expect((await d.approval.findMany({ where: { refId: bad.id } }))[0]!.summary).toMatch(/Batch QQ111: Not written word for word/);
+  });
+
+  it("PROBE pauses SCOUT and undoes its last batch when verdicts jump after auto-approvals", async () => {
+    const a = await alert();
+    await triageAlerts(d as never, [String(a.id)], { reread: agree });
+    // A sudden jump: 40 red checks today against a calm month.
+    for (let i = 0; i < 120; i++) await d.snap.create({ data: { verdict: "green", createdAt: new Date(Date.now() - (2 + (i % 25)) * 86_400_000) } as never });
+    for (let i = 0; i < 40; i++) await d.snap.create({ data: { verdict: "red" } as never });
+    const r = await probeAfterApprovals(d as never, async () => undefined);
+    expect(r).toEqual({ undone: 1, paused: true });
+    expect((await getControl(d as never)).paused.SCOUT).toBeNull();
+    expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("retracted");
+    await setControl(d as never, { kind: "owner", who: "test" }, (c) => ({ ...c, paused: {} }), "pause");
   });
 
   it("asks for approval with one email when a rule fails, and nothing is notified", async () => {
@@ -263,12 +324,13 @@ describe("output report agent", () => {
     expect(row.text).toBe("Swallow it with a full glass of water after food.");
     expect(mailer.sent).toHaveLength(0);
   });
-  it("a dosing report keeps the text hidden and emails the owner", async () => {
+  it("a dosing report keeps the text hidden and waits for the Monday digest (no email at once; the text is safe hidden)", async () => {
     const p = await setup();
     const c = await handleOutputReports(d as never, model("dosing"));
     expect(c.critical).toBe(1);
     expect((await d.explainCache.findMany({ where: { productId: p.id } }))[0]!.hidden).toBe(true);
-    expect(mailer.sent[0]!.subject).toMatch(/Decision needed: User report \(dosing\)/);
+    expect(mailer.sent).toHaveLength(0);
+    expect(await d.approval.count({ where: { status: "pending", kind: "output_report" } })).toBe(1);
   });
 });
 

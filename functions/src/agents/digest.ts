@@ -71,6 +71,10 @@ async function buildAndSend(d: Db): Promise<Record<string, unknown>> {
     `Top unresolved amber NAFDAC numbers (no action needed): ${amber.map((a) => `${a.nrn} (${a.checks}${a.name ? `, ${a.name}` : ""})`).join("; ") || "none"}.`,
     `Health detail reveals in admin this week: ${reveals.length ? reveals.map((r) => `${r.actor} on ${r.createdAt.toISOString().slice(0, 10)} (${r.target}): ${r.reason}`).join("; ") : "none"}.`,
   ];
-  await mail().send({ to: OWNER_EMAIL, subject: "Kabinet weekly digest", text: paragraphs.join("\n"), html: emailHtml({ heading: "Kabinet weekly digest", paragraphs, buttons: [{ label: "Ask PILOT about this", href: `${env.publicBaseUrl}/admin/#pilot` }], footer: "FYI only. No action needed. Questions go to PILOT in Mission control; any change needs you to confirm there." }) });
+  // The owner approvals that could wait for Monday, in one place: Approve all or Review.
+  const waiting = await d.approval.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" }, take: 20 });
+  if (waiting.length) paragraphs.unshift(`Waiting for you (${waiting.length}): ${waiting.map((w, i) => `${i + 1}. ${w.title}`).join(" ")}`);
+  const buttons = [...(waiting.length ? [{ label: `Approve all ${waiting.length}`, href: `${env.publicBaseUrl}/admin/#pilot?ask=approve%20all` }, { label: "Review", href: `${env.publicBaseUrl}/admin/#approvals`, tone: "plain" as const }] : []), { label: "Ask PILOT about this", href: `${env.publicBaseUrl}/admin/#pilot` }];
+  await mail().send({ to: OWNER_EMAIL, subject: "Kabinet weekly digest", text: paragraphs.join("\n"), html: emailHtml({ heading: "Kabinet weekly digest", paragraphs, buttons, footer: "FYI only. No action needed. Questions go to PILOT in Mission control; any change needs you to confirm there." }) });
   return { ...m, pending, products, ageDays, cost };
 }

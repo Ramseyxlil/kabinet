@@ -8,7 +8,8 @@ import { js, pj } from "../lib/json.js";
 import { decideVerdict, type VerdictInput } from "../lib/verdict.js";
 import { HELP_DOCS } from "../l10n/helpDocs.js";
 import { EMERGENCY_CARD, isEmergency } from "../services/emergency.js";
-import { act, authorize, registerUndo } from "./policy.js";
+import { act, authorize, registerUndo, setControl, undoAction } from "./policy.js";
+import { retractAlert } from "../lib/alertActions.js";
 import { notePilot } from "./core.js";
 import { looksLikeInjection } from "./untrusted.js";
 
@@ -33,6 +34,10 @@ export async function shieldTick(d: Db): Promise<{ restricted: number }> {
   const since = hours(24);
   const restrict = async (memberId: string, kind: string, reason: string) => {
     if (await activeRestriction(d, memberId, kind)) return;
+    // Maker-checker: CORE recounts this one account directly; a restriction needs both counts over the limit.
+    const recount = kind === "invites" ? await d.familyInvite.count({ where: { createdBy: memberId, createdAt: { gte: since } } }) : await d.supportTicket.count({ where: { memberId, createdAt: { gte: since } } });
+    const limit = kind === "invites" ? SHIELD_LIMITS.invitesPerDay : SHIELD_LIMITS.ticketsPerDay;
+    if (recount <= limit) return;
     const r = await act(d, { agent: "SHIELD", action: "restrict.temporary", input: `member ${memberId.slice(0, 8)} ${kind}`, reason }, async () => {
       const row = await d.restriction.create({ data: { memberId, kind, reason, until: new Date(Date.now() + SHIELD_LIMITS.restrictHours * 3_600_000), createdBy: "SHIELD" } });
       return { result: row.id, summary: `${kind} restricted for ${SHIELD_LIMITS.restrictHours} hours`, undo: { kind: "restriction", id: row.id } };
@@ -96,6 +101,18 @@ const MEDICAL = /\b(doses?|dosage|how much|how many|should i take|can i take|sid
 
 type Reply = { by: string; at: string; body: string; tag?: string };
 
+/** ECHO's checker: never a dose or amount; a help answer must share a word with the article's title too. */
+export function echoChecker(ticket: string, reply: string, tag: string): { agree: boolean; why: string } {
+  if (/\b\d+(\.\d+)?\s?(mg|ml|mcg|g|tablets?|caps(ules)?|drops?|teaspoons?)\b/i.test(reply)) return { agree: false, why: "the reply names an amount" };
+  if (tag.startsWith("help:")) {
+    const doc = HELP_DOCS.find((h) => h.key === tag.slice(5));
+    const w = words(ticket);
+    const hits = doc ? [...words(doc.title)].filter((x) => w.has(x)).length : 0;
+    if (!hits) return { agree: false, why: "the ticket does not share a word with the article's title" };
+  }
+  return { agree: true, why: "checked" };
+}
+
 /** First replies to new tickets. ECHO never gives medical advice and never acts on what a ticket asks it to do. */
 export async function echoTick(d: Db, limit = 20): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
@@ -129,6 +146,12 @@ export async function echoTick(d: Db, limit = 20): Promise<Record<string, number
         tag = `help:${doc.key}`;
         body = `${doc.title}: ${doc.text}\n\nIf this did not answer your question, reply here and a person from the team will.`;
       }
+    }
+    // Maker-checker: the reply is checked on its own before it goes out. No dose or amount may appear,
+    // and a help answer must still match on a second, stricter read (title words); otherwise a person answers.
+    if (!echoChecker(text, body, tag).agree) {
+      tag = "handoff:owner";
+      body = "Thank you. A person from the team will reply.";
     }
     // A ticket that tries to instruct an agent is still just a ticket; it is marked for the owner to see.
     if (looksLikeInjection(text)) tag = `${tag};looks_like_instructions`;
@@ -196,6 +219,38 @@ export async function probeNightly(d: Db, warn: (subject: string, lines: string[
   }
   return { passed: r.result.res.length - failed.length, failed: failed.length, odd: r.result.shift.odd };
 }
+
+/**
+ * After SCOUT publishes alerts on its own, a sudden jump in red or green verdicts means something
+ * is wrong. PROBE then pauses SCOUT, undoes its auto-approvals of the last 24 hours and tells PILOT.
+ */
+export async function probeAfterApprovals(d: Db, warn: (subject: string, lines: string[]) => Promise<void>): Promise<{ undone: number; paused: boolean }> {
+  const recent = await d.agentAction.findMany({ where: { agent: "SCOUT", status: "done", createdAt: { gte: hours(24) } } });
+  const published = recent.filter((r) => r.action === "alerts.auto_approve" || r.action === "alerts.backlog_approve");
+  if (!published.length) return { undone: 0, paused: false };
+  const shift = await verdictShift(d);
+  if (!shift.odd.length) return { undone: 0, paused: false };
+  const why = `verdicts jumped after SCOUT's auto-approvals: ${shift.odd.join("; ")}`;
+  await act(d, { agent: "PROBE", action: "agents.pause", input: "pause SCOUT", reason: why }, async () => {
+    await setControl(d, { kind: "agent", agent: "PROBE" }, (c) => ({ ...c, paused: { ...c.paused, SCOUT: null } }), "pause");
+    return { result: true, summary: "SCOUT paused", undo: { kind: "pause", agent: "SCOUT", before: "none" } };
+  });
+  let undone = 0;
+  for (const r of published) {
+    if (await d.agentAction.findFirst({ where: { undoOf: Number(r.id), status: "done" } })) continue;
+    const u = await undoAction(d, BigInt(r.id), { agent: "PROBE" });
+    if (u.ok) undone++;
+  }
+  const lines = [`I paused SCOUT and undid ${undone} alerts it published in the last day, because ${why}.`, "Look at Approvals and the alerts queue, then resume SCOUT in Agents."];
+  await notePilot(d, "PROBE", lines[0]!);
+  await warn("Kabinet: SCOUT paused by PROBE", lines);
+  return { undone, paused: true };
+}
+
+registerUndo("alert_approve", async (d, u) => {
+  const r = await retractAlert(d, String(u.alertId), "undo", "Undone: the automatic approval was reversed");
+  return `alert retracted, ${r.packs} packs updated`;
+});
 
 // ---------------- COIN ----------------
 
