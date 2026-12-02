@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'screens/care/family.dart';
 import 'screens/care/insights.dart';
 import 'screens/controls.dart';
+import 'services/notifications.dart' show parsePayload;
 import 'services/push.dart' show payloadFromDeepLink;
 import 'services/voice.dart';
 import 'screens/followups.dart';
@@ -15,6 +16,9 @@ import 'state/app_state.dart';
 import 'theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
+
+/// The tab shell, so a notification can bring Today to the front under the screen it opens.
+final homeShellKey = GlobalKey<HomeShellState>();
 
 String? _pendingPayload;
 String? _lastPalette;
@@ -31,16 +35,20 @@ void openPayload(AppState s, String payload) {
   _pendingPayload = null;
   final parts = payload.split('|');
   final action = parts.length == 2 ? parts[0] : null;
-  final p = parts.last;
-  final i = p.indexOf(':');
-  if (i < 0) return;
-  final kind = p.substring(0, i);
-  final id = p.substring(i + 1);
+  final parsed = parsePayload(parts.last);
+  if (parsed == null) return;
+  final kind = parsed.kind;
+  final id = parsed.id;
   final pack = s.pack(id);
-  if (kind == 'dose' && pack != null && (action == 'taken' || action == 'snooze')) {
-    s.doseAction(pack, action!);
+  // Taken and Snooze from the notification: saved without opening any screen.
+  if (kind == 'dose' && (action == 'taken' || action == 'snooze')) {
+    if (pack != null) s.doseAction(pack, action!, time: parsed.time);
     return;
   }
+  // A tap opens the screen it asked for on top of Today, so Back always goes to Today. Any snap in
+  // progress is closed; its front photo stays on Today as "Continue your snap".
+  nav.popUntil((r) => r.isFirst);
+  homeShellKey.currentState?.go(0);
   if (kind == 'family') {
     final parts = id.split('/');
     final fid = parts.first;
@@ -53,7 +61,7 @@ void openPayload(AppState s, String payload) {
     'join' => JoinFamilyScreen(token: id),
     'digest' => const DigestScreen(),
     'sweep' => const SweepScreen(),
-    'dose' => DoseReminderScreen(packId: id),
+    'dose' => DoseReminderScreen(packId: id, time: parsed.time),
     'checkin' => CheckinScreen(packId: id),
     'expiry' => ExpiryReminderScreen(packId: id),
     'pack' => PackDetailScreen(packId: id),
@@ -125,7 +133,7 @@ class KabinetApp extends StatelessWidget {
                   ? const MaintenanceScreen()
                   : s.updateRequired
                       ? const ForceUpdateScreen()
-                      : home ?? (s.onboarded ? const HomeShell() : const WelcomeScreen()),
+                      : home ?? (s.onboarded ? HomeShell(key: homeShellKey) : const WelcomeScreen()),
         );
         },
       ),

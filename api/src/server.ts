@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { buildApp } from "./app.js";
 import { env } from "./lib/config.js";
 import { runMigrations } from "./lib/migrate.js";
+import { telemetry } from "./lib/telemetry.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -18,9 +19,20 @@ async function main() {
   }
   const app = await buildApp({ logger: true, staticRoot: env.staticRoot || join(here, "public") });
   await app.listen({ port: env.port, host: "0.0.0.0" });
+  telemetry().trace("web app started", 1);
+  // App Service sends SIGTERM before it stops or recycles an instance: send what is queued first.
+  for (const sig of ["SIGTERM", "SIGINT"] as const) {
+    process.once(sig, () => {
+      void Promise.race([telemetry().close(), new Promise((r) => setTimeout(r, 8000))])
+        .then(() => app.close())
+        .finally(() => process.exit(0));
+    });
+  }
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error(e);
+  telemetry().exception(e);
+  await telemetry().close();
   process.exit(1);
 });

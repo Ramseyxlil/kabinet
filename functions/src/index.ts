@@ -16,6 +16,7 @@ import { registerApprovalFlow, startPendingApprovals } from "./agents/approvalFl
 import { resolveAmbers } from "./agents/amberResolver.js";
 import { handleOutputReports } from "./agents/outputReports.js";
 import { opsTick, uptimeProbe } from "./agents/ops.js";
+import { telemetryCheck } from "./agents/telemetryCheck.js";
 import { privacyTick } from "./agents/privacy.js";
 import { sendWeeklyDigest } from "./agents/digest.js";
 import { flushDeferredPushes } from "./agents/deferredPush.js";
@@ -23,6 +24,7 @@ import { sendReviewerTestPush } from "./agents/testPush.js";
 import { fastingTick, missedDoseChain, monthlySweepPush, refillReminders, weeklyVoiceDigest } from "./agents/care.js";
 import { handleRtdn, recentRtdn, recordRtdn, rtdnSummary, type Rtdn } from "../../api/src/services/billing.js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { runDue, type JobName } from "./scheduler.js";
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
 const logger = (ctx: InvocationContext) => (msg: string, data?: Record<string, unknown>) => ctx.log(JSON.stringify({ msg, ...data }));
@@ -55,25 +57,12 @@ app.timer("alerts-poll", {
 });
 app.timer("alert-match", { schedule: "0 30 1 * * *", handler: async (_t, ctx) => void (await alertMatch(db(), logger(ctx))) }); // nightly safety run 02:30 WAT
 
-// --- Approvals: start a waiting orchestration for each new approval ---
-df.app.client.timer("approvals-sync", { schedule: "0 */2 * * * *", handler: async (_t, client) => void (await startPendingApprovals(client)) }); // every 2 minutes
 
 // --- Amber resolver (daily) ---
 app.timer("amber-resolver", { schedule: "0 0 5 * * *", handler: async () => void (await resolveAmbers(db())) }); // 06:00 WAT
 
-// --- Output report agent: called by the API on each report, with a 5-minute sweep as backup ---
-app.timer("output-reports", { schedule: "0 */5 * * * *", handler: async () => void (await handleOutputReports(db(), modelClient())) });
 
 // --- Ops and cost agent (15 min), uptime probe (5 min), deferred pushes (07:00 WAT + catch-up) ---
-df.app.client.timer("ops-agent", {
-  schedule: "0 */15 * * * *",
-  handler: async (_t, client, ctx) => {
-    const r = await opsTick(db(), async (kind) => void (await client.startNew("rerunJob", { input: kind })));
-    await flushDeferredPushes(db());
-    logger(ctx)("ops tick", r);
-  },
-});
-app.timer("uptime-probe", { schedule: "0 */5 * * * *", handler: async () => void (await uptimeProbe(db(), env.publicBaseUrl)) });
 app.timer("deferred-push", { schedule: "0 0 6 * * *", handler: async () => void (await flushDeferredPushes(db())) }); // 07:00 WAT
 
 df.app.orchestration("rerunJob", function* (context: OrchestrationContext) {
@@ -91,27 +80,47 @@ df.app.activity("runJob", {
   },
 });
 
-// --- Broadcasts approved by email are sent here ---
-app.timer("broadcast-sender", {
-  schedule: "0 */2 * * * *",
-  handler: async () => {
-    const d = db();
-    for (const b of await d.broadcast.findMany({ where: { status: "approved" }, take: 5 })) await sendBroadcast(d, b.id);
-  },
-});
 
-// --- Privacy agent (hourly) ---
-app.timer("privacy-agent", { schedule: "0 10 * * * *", handler: async (_t, ctx) => void (await privacyTick(db(), logger(ctx))) });
 
 // --- Weekly digest: Monday 08:00 WAT ---
 app.timer("weekly-digest", { schedule: "0 0 7 * * 1", handler: async () => void (await sendWeeklyDigest(db())) });
 
 // --- v1.1.0 care agents ---
-app.timer("missed-dose-chain", { schedule: "0 */10 * * * *", handler: async () => void (await missedDoseChain(db())) });
 app.timer("refill-reminders", { schedule: "0 0 8 * * *", handler: async () => void (await refillReminders(db())) }); // 09:00 WAT
 app.timer("monthly-sweep", { schedule: "0 0 9 * * 6", handler: async () => void (await monthlySweepPush(db())) }); // Saturdays 10:00 WAT, first Saturday only
 app.timer("weekly-voice-digest", { schedule: "0 0 17 * * 0", handler: async () => void (await weeklyVoiceDigest(db())) }); // Sunday 18:00 WAT
-app.timer("fasting-revert", { schedule: "0 5 * * * *", handler: async () => void (await fastingTick(db())) });
+
+// --- Frequent jobs: one timer every 2 minutes runs whichever are due (see scheduler.ts) ---
+// approvals-sync and broadcast-sender every 2 minutes, uptime-probe and output-reports every 5,
+// missed-dose-chain every 10, ops-agent (with the telemetry check) every 15, fasting-revert at :05
+// and privacy-agent at :10 every hour.
+df.app.client.timer("scheduler", {
+  schedule: "0 */2 * * * *",
+  handler: async (_t, client, ctx) => {
+    const log = logger(ctx);
+    const jobs: Record<JobName, () => Promise<unknown>> = {
+      "approvals-sync": () => startPendingApprovals(client),
+      "broadcast-sender": async () => {
+        const d = db();
+        for (const b of await d.broadcast.findMany({ where: { status: "approved" }, take: 5 })) await sendBroadcast(d, b.id);
+      },
+      "uptime-probe": () => uptimeProbe(db(), env.publicBaseUrl),
+      "output-reports": () => handleOutputReports(db(), modelClient()),
+      "missed-dose-chain": () => missedDoseChain(db()),
+      "ops-agent": async () => {
+        const r = await opsTick(db(), async (kind) => void (await client.startNew("rerunJob", { input: kind })));
+        await flushDeferredPushes(db());
+        const t = await telemetryCheck(db()).catch((e) => ({ status: "error", detail: [String(e)] }));
+        log("ops tick", { ...r, telemetry: t.status });
+      },
+      "fasting-revert": () => fastingTick(db()),
+      "privacy-agent": () => privacyTick(db(), log),
+    };
+    const out = await runDue(new Date().getUTCMinutes(), (name) => jobs[name]());
+    for (const o of out) if (!o.ok) ctx.error(JSON.stringify({ msg: "job failed", job: o.name, error: o.error }));
+    log("scheduler", { ran: out.map((o) => `${o.name}:${o.ok ? "ok" : "failed"}:${o.ms}ms`) });
+  },
+});
 
 // --- Google Play real-time developer notifications (Pub/Sub authenticated push) ---
 // Pub/Sub signs each push with a Google OIDC token for the push service account. We check the

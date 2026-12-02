@@ -8,7 +8,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'api/api_client.dart';
 import 'app.dart';
 import 'services/widget_sync.dart';
-import 'screens/snap.dart';
 import 'services/background.dart';
 import 'services/notifications.dart';
 import 'services/push.dart';
@@ -58,9 +57,7 @@ Future<void> main() async {
       // The 3-hourly check is a backup; alerts are also checked on open and resume.
     }
   }());
-  // Android may close the app while the camera is open on the side photo. On the next start,
-  // go straight back to the side photo with the front photo kept.
-  if (state.onboarded && await state.restoreCapture() != null) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const SnapCameraScreen(step: SnapStep.side))));
-  }
+  // The app never opens the camera by itself. If Android closed the app in the middle of a snap,
+  // Today shows "Continue your snap" with the front photo kept, and the user decides.
+  if (state.onboarded) unawaited(state.checkHalfDoneSnap());
 }

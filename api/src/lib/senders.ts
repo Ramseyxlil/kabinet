@@ -24,13 +24,40 @@ export function sasToken(uri: string, keyName: string, key: string, ttlSec = 360
   return `SharedAccessSignature sr=${target}&sig=${sig}&se=${expiry}&skn=${keyName}`;
 }
 
-/** FCM v1 payload for Notification Hubs. Critical alerts use high priority. */
+/**
+ * The app's channel for a push (the app creates the same ids): NAFDAC alerts, family (missed dose
+ * chain, invites) or updates. Critical pushes always go to alerts.
+ */
+export function pushChannel(m: { deepLink?: string; priority: Priority }): "alerts" | "family" | "general" {
+  if (m.priority === "critical" || m.deepLink?.startsWith("kabinet://alert/")) return "alerts";
+  if (m.deepLink?.startsWith("kabinet://family/") || m.deepLink?.startsWith("kabinet://join/")) return "family";
+  return "general";
+}
+
+/**
+ * FCM v1 payload for Notification Hubs. The tag is what the push is about (for example
+ * "alert:<id>"): the app's own notice about the same thing uses the same tag, so the two replace
+ * each other on the phone instead of showing twice. Lock screen visibility is private.
+ */
 export function fcmV1Payload(m: { title: string; body: string; deepLink?: string; priority: Priority }) {
+  const channel = pushChannel(m);
+  const link = m.deepLink?.startsWith("kabinet://") ? m.deepLink.slice("kabinet://".length) : "";
+  const slash = link.indexOf("/");
+  const tag = link ? (slash < 0 ? `${link}:` : `${link.slice(0, slash)}:${link.slice(slash + 1)}`) : undefined;
   return {
     message: {
       notification: { title: m.title, body: m.body },
-      android: { priority: m.priority === "critical" ? "HIGH" : "NORMAL", notification: { channel_id: m.priority === "critical" ? "alerts" : "general" } },
-      data: { deepLink: m.deepLink ?? "", priority: m.priority },
+      android: {
+        priority: m.priority === "critical" ? "HIGH" : "NORMAL",
+        notification: {
+          channel_id: channel,
+          icon: "ic_stat_kabinet",
+          color: "#1F8A5B",
+          visibility: "PRIVATE",
+          ...(tag ? { tag } : {}),
+        },
+      },
+      data: { deepLink: m.deepLink ?? "", priority: m.priority, channel, ...(tag ? { tag } : {}) },
     },
   };
 }

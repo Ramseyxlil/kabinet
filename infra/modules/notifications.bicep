@@ -6,12 +6,16 @@ param keyVaultName string
 param sku string = 'Free'
 param tags object
 
-resource ns 'Microsoft.NotificationHubs/namespaces@2023-09-01' = {
-  name: 'nh-kabinet-${suffix}'
+// Zone redundancy is off on purpose. Azure turns it on by default for new namespaces in regions
+// with availability zones and bills it as a separate meter (about $350 a month, even on Free).
+// It can only be chosen when a namespace is created, which is why this is nh2: the first
+// namespace was created with it on and was replaced on 2 Dec 2026.
+resource ns 'Microsoft.NotificationHubs/namespaces@2023-10-01-preview' = {
+  name: 'nh2-kabinet-${suffix}'
   location: location
   tags: tags
   sku: { name: sku }
-  properties: { namespaceType: 'NotificationHub' }
+  properties: { namespaceType: 'NotificationHub', zoneRedundancy: 'Disabled' }
 }
 
 resource hub 'Microsoft.NotificationHubs/namespaces/notificationHubs@2023-09-01' = {

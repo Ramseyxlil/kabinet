@@ -183,7 +183,8 @@ mixin CareState on ChangeNotifier {
   static const _icon = MethodChannel('kabinet/icon');
 
   void loadCarePrefs(Map<String, dynamic> prefs) {
-    themeId = prefs['theme'] as String? ?? 'system';
+    // Light by default on every phone, whatever the system setting; Dark and High contrast only when chosen.
+    themeId = prefs['theme'] as String? ?? 'light';
     voiceFirst = prefs['voiceFirst'] == true;
     widgetPersonId = prefs['widgetPerson'] as String?;
     fullLockScreenText = prefs['fullLockScreenText'] == true;

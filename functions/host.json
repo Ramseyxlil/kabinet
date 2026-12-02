@@ -3,9 +3,19 @@
   "functionTimeout": "01:00:00",
   "logging": {
     "applicationInsights": {
-      "samplingSettings": { "isEnabled": true, "maxTelemetryItemsPerSecond": 5, "excludedTypes": "Request;Exception" }
+      "samplingSettings": { "isEnabled": true, "maxTelemetryItemsPerSecond": 20, "excludedTypes": "Request;Exception;Event;Dependency" },
+      "enableLiveMetricsFilters": true
     },
-    "logLevel": { "default": "Information", "Host.Results": "Error", "Function": "Information", "Host.Aggregator": "Warning" }
+    "logLevel": {
+      "default": "Warning",
+      "Host.Results": "Information",
+      "Host.Aggregator": "Warning",
+      "Host.Startup": "Warning",
+      "Function": "Information",
+      "Azure.Core": "Warning",
+      "Azure.Identity": "Warning",
+      "Microsoft": "Warning"
+    }
   },
   "extensions": {
     "durableTask": { "hubName": "KabinetAgents" }

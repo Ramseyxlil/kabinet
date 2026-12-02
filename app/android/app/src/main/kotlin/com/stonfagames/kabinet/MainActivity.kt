@@ -13,9 +13,38 @@ class MainActivity : FlutterActivity() {
     private var pendingLink: String? = null
     private var links: MethodChannel? = null
 
+    companion object {
+        /** The one live MainActivity in this process, so LaunchActivity never has to start another. */
+        @Volatile var current: java.lang.ref.WeakReference<MainActivity>? = null
+
+        /** A notification, widget or link start that arrived while Android had destroyed MainActivity. */
+        @Volatile var heldIntent: Intent? = null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         pendingLink = intent?.data?.takeIf { it.scheme == "kabinet" }?.toString()
         super.onCreate(savedInstanceState)
+        current = java.lang.ref.WeakReference(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        current = java.lang.ref.WeakReference(this)
+        heldIntent?.let {
+            heldIntent = null
+            deliver(it)
+        }
+    }
+
+    override fun onDestroy() {
+        if (current?.get() === this) current = null
+        super.onDestroy()
+    }
+
+    /** Hands a start from outside (notification tap, widget, link) to this activity, as onNewIntent. */
+    fun deliver(intent: Intent) {
+        setIntent(intent)
+        onNewIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {

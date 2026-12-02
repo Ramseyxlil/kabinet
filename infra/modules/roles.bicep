@@ -22,6 +22,7 @@ var role = {
   contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
   logAnalyticsReader: '73c42c96-874c-492b-b04d-ab87d138a893'
   costReader: '72fafb9e-0641-4937-9268-a91bfd8191a3'
+  monitoringReader: '43d0d8ad-25c7-4714-9337-8ba259a9fe05'
 }
 
 resource kv 'Microsoft.KeyVault/vaults@2023-07-01' existing = { name: keyVaultName }
@@ -127,4 +128,10 @@ resource speechFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(speech.id, functionPrincipalId, role.speechUser)
   scope: speech
   properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.speechUser) }
+}
+
+// The telemetry check compares platform request counts (metrics) with what reached Application Insights.
+resource monFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, functionPrincipalId, role.monitoringReader)
+  properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.monitoringReader) }
 }

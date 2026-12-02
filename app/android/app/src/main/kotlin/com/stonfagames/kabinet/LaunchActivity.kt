@@ -40,17 +40,40 @@ class LaunchActivity : Activity() {
         }
         android.util.Log.i("KabinetLaunch", "tasks=${tasks.size} existing=${existing != null} action=${intent.action}")
         val fromLauncher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.data == null
-        if (existing != null && fromLauncher) {
+        // The live MainActivity decides first, whatever task it is in. On Android 13 a widget or link
+        // start places this activity inside Kabinet's own task (tasks=1 above), so "another task"
+        // is not found and the old code started a second MainActivity on top of the live one.
+        val live = MainActivity.current?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
+        if (live != null) {
+            if (!fromLauncher) live.deliver(target)
+            if (live.taskId == taskId) {
+                // Same task: MainActivity is right below; finishing shows it unchanged.
+                finish()
+            } else {
+                tasks.firstOrNull { t ->
+                    val info = runCatching { t.taskInfo }.getOrNull()
+                    @Suppress("DEPRECATION")
+                    (if (android.os.Build.VERSION.SDK_INT >= 29) info?.taskId else info?.persistentId) == live.taskId
+                }?.moveToFront()
+                finishAndRemoveTask()
+            }
+        } else if (existing != null && fromLauncher) {
             // Home screen icon: bring the task back exactly as it was (an open picker stays open).
             existing.moveToFront()
             finishAndRemoveTask()
         } else if (existing != null) {
-            // Notification, widget or link: hand it to the one MainActivity (onNewIntent).
-            target.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // Notification, widget or link: never start a second MainActivity. AppTask.startActivity
+            // with CLEAR_TOP did exactly that on Android 13 (two, then three copies in the
+            // 2 Dec 2026 audit). Hand the intent to the live one directly, or hold it until Android
+            // recreates it when the task comes forward.
+            val live = MainActivity.current?.get()
+            if (live != null && !live.isFinishing && !live.isDestroyed) live.deliver(target) else MainActivity.heldIntent = target
             existing.moveToFront()
-            existing.startActivity(this, target, null)
             finishAndRemoveTask()
         } else {
+            // No live MainActivity. If Android destroyed one in this task, CLEAR_TOP with SINGLE_TOP
+            // reuses it (recreated, onNewIntent) instead of adding a second one.
+            target.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             startActivity(target)
             finish()
         }

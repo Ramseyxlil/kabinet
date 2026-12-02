@@ -27,6 +27,7 @@ import { billingRoutes } from "./routes/billing.js";
 import { adminV2Routes } from "./routes/adminV2.js";
 import { getControls, setControlsDb } from "./lib/appControls.js";
 import { db } from "./lib/db.js";
+import { routeForTelemetry, telemetry } from "./lib/telemetry.js";
 
 export const SITE_PAGES = ["privacy", "terms", "delete-account"];
 
@@ -49,6 +50,13 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
 
   app.addHook("onRequest", async (req) => readIdentity(req));
 
+  // Every request reaches Application Insights by its route pattern (never ids, tokens or queries).
+  app.addHook("onResponse", async (req, reply) => {
+    const t = telemetry();
+    if (!t.enabled) return;
+    t.request({ method: req.method, route: routeForTelemetry(req.routeOptions?.url, req.url), host: req.hostname, status: reply.statusCode, durationMs: reply.elapsedTime });
+  });
+
   // Maintenance mode: every API call answers 503 except config and health. Admin and approvals keep working.
   setControlsDb(db);
   app.addHook("onRequest", async (req, reply) => {
@@ -65,6 +73,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ code: (err as { code?: string }).code ?? "bad_request", message: (err as Error).message });
     req.log.error(err);
+    telemetry().exception(err, { method: req.method, route: routeForTelemetry(req.routeOptions?.url, req.url) });
     return reply.code(500).send({ code: "server_error", message: "Our server had a problem. Try again in a moment." });
   });
 

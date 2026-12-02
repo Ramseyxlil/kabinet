@@ -210,6 +210,7 @@ module functions 'modules/functions.bicep' = {
       AZURE_SUBSCRIPTION_ID: subscription().subscriptionId
       AZURE_RESOURCE_GROUP: resourceGroup().name
       LOG_WORKSPACE_ID: monitoring.outputs.workspaceCustomerId
+      WEB_APP_NAME: webAppName
     }, playSettings)
   }
 }

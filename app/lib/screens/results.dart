@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
 import 'account.dart';
+import 'ask_notifications.dart';
 
 String _shareText(String lang, String verdict, String name, String link) {
   final v = verdict == 'green' ? (lang == 'pcm' ? 'e dey registered and e never expire' : 'registered and in date') : verdict == 'red' ? (lang == 'pcm' ? 'make you talk to pharmacist' : 'talk to a pharmacist') : (lang == 'pcm' ? 'ask pharmacist to confirm' : 'ask a pharmacist to confirm');
@@ -194,6 +195,9 @@ class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
 
   Future<void> _save() async {
     final s = appOf(context, listen: false);
+    // The first time reminders are set, say why notifications are needed, then ask Android.
+    if (_times.isNotEmpty && s.notificationsOn) await ensureReminderPermission(context);
+    if (!mounted) return;
     if (!s.signedIn || (s.draft.personId != null && !s.hasConsent)) {
       final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)));
       if (ok != true) return;

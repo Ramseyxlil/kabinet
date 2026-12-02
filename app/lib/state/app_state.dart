@@ -59,6 +59,21 @@ class AppState extends ChangeNotifier with CareState {
   /// The app's own reduce motion switch (the phone's remove animations setting is also honoured).
   bool reduceMotion = false;
   bool notificationsOn = true;
+
+  /// The system notification prompt was shown once (after the screen that explains reminders).
+  bool notifPermissionAsked = false;
+
+  Future<void> markNotifPermissionAsked() async {
+    notifPermissionAsked = true;
+    await _savePrefs();
+  }
+
+  Future<void> setQuietHours(QuietHours q) async {
+    LocalNotifier.quiet = q;
+    await _savePrefs();
+    await resyncReminders();
+    notifyListeners();
+  }
   @override
   bool signedIn = false;
   bool hasConsent = false;
@@ -234,6 +249,8 @@ class AppState extends ChangeNotifier with CareState {
     reduceMotion = prefs['reduceMotion'] == true;
     loadCarePrefs(prefs);
     notificationsOn = prefs['notifications'] != false;
+    notifPermissionAsked = prefs['notifAsked'] == true;
+    LocalNotifier.quiet = QuietHours.fromJson((prefs['quietHours'] as Map?)?.cast<String, dynamic>());
     signedIn = await store.refreshToken() != null;
     // Had an account here but no session now: ask them to sign in again, never onboarding.
     sessionExpired = !signedIn && hadAccount;
@@ -259,7 +276,7 @@ class AppState extends ChangeNotifier with CareState {
   }
 
   Future<void> _savePrefs() async {
-    await store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'reduceMotion': reduceMotion, ...carePrefs()});
+    await store.writeJson('prefs', {'lang': lang, 'onboarded': onboarded, 'autoplay': autoplayVoice, 'notifications': notificationsOn, 'notifAsked': notifPermissionAsked, 'quietHours': LocalNotifier.quiet.toJson(), 'reduceMotion': reduceMotion, ...carePrefs()});
     await _saveMarkers();
   }
 
@@ -272,6 +289,7 @@ class AppState extends ChangeNotifier with CareState {
     for (final p in activePacks) {
       await notifier.syncPack(p, lang: lang);
     }
+    await notifier.syncGroups(activePacks);
   }
 
   Future<void> _saveMarkers() => store.writeMarkers({'onboarded': onboarded, 'lang': lang, 'hadAccount': hadAccount, 'identity': memberIdentity});
@@ -312,6 +330,7 @@ class AppState extends ChangeNotifier with CareState {
       for (final p in activePacks) {
         await notifier.syncPack(p, lang: lang);
       }
+      await notifier.syncGroups(activePacks);
     }
     notifyListeners();
   }
@@ -611,7 +630,20 @@ class AppState extends ChangeNotifier with CareState {
     return await f.exists() ? await f.readAsBytes() : null;
   }
 
+  /// True when Android closed the app in the middle of a snap: Today offers to continue it.
+  bool halfDoneSnap = false;
+
+  Future<void> checkHalfDoneSnap() async {
+    final had = halfDoneSnap;
+    halfDoneSnap = await restoreCapture() != null;
+    if (had != halfDoneSnap) notifyListeners();
+  }
+
   Future<void> clearCapture() async {
+    if (halfDoneSnap) {
+      halfDoneSnap = false;
+      notifyListeners();
+    }
     await store.writeJson('capture', null);
     try {
       final f = await _captureFile();
@@ -750,6 +782,7 @@ class AppState extends ChangeNotifier with CareState {
     if (!notificationsOn || p.pending) return null;
     try {
       await notifier.syncPack(p, lang: lang);
+      await notifier.syncGroups(activePacks);
       return null;
     } catch (e) {
       return fail(e, UserAction.reminders, screen: screen);
@@ -888,7 +921,7 @@ class AppState extends ChangeNotifier with CareState {
     notifyListeners();
     if (action == 'snooze') {
       try {
-        await notifier.snooze(p, const Duration(minutes: 30), lang: lang);
+        await notifier.snooze(p, const Duration(minutes: 30), lang: lang, time: time);
       } catch (e) {
         fail(e, UserAction.reminders, screen: screen);
       }

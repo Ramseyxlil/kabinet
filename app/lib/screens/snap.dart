@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/doodle.dart';
 import 'account.dart';
 import 'results.dart';
+import '../state/app_state.dart' show SnapDraft;
 
 enum SnapStep { front, side }
 
@@ -74,7 +75,10 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
         setState(() => _cam = null);
         c.dispose();
       }
-    } else if (state == AppLifecycleState.resumed && _cam == null && _review == null) {
+    } else if (state == AppLifecycleState.resumed && _cam == null && _review == null && _error == null) {
+      // After an error (for example the camera permission was refused, which closing the system
+      // dialog also counts as) the camera opens again only when the user taps Retry. Reopening on
+      // resume made Android ask for the permission again and again.
       _openCamera();
     }
   }
@@ -230,7 +234,14 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
     return PopScope(
       canPop: front && review == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _back();
+        // Leaving Snap by any pop (system Back, a notification bringing Today forward) ends this
+        // snap: the saved front photo is cleared, so the camera never comes back on its own.
+        // Only Android closing the app keeps it, and then Today offers to continue.
+        if (didPop) {
+          appOf(context, listen: false).clearCapture();
+        } else {
+          _back();
+        }
       },
       child: Scaffold(
         backgroundColor: K.ink,
@@ -688,4 +699,40 @@ void startSnap(BuildContext context) {
   }
   s.newDraft();
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SnapCameraScreen(step: SnapStep.front)));
+}
+
+/// Shown on Today when Android closed Kabinet in the middle of a snap. Nothing opens until the
+/// user taps Continue; Discard deletes the kept photo.
+class ContinueSnapCard extends StatelessWidget {
+  const ContinueSnapCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    return KCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Doodle(DoodleKind.packThinking, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.t('continueSnapTitle'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 4),
+              Text(s.t('continueSnapBody'), style: TextStyle(color: K.muted)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: SecondaryButton(s.t('discardSnap'), onPressed: () => s.clearCapture())),
+          const SizedBox(width: 10),
+          Expanded(
+            child: PrimaryButton(s.t('continueSnap'), onPressed: () {
+              s.draft = SnapDraft();
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SnapCameraScreen(step: SnapStep.side)));
+            }),
+          ),
+        ]),
+      ]),
+    );
+  }
 }

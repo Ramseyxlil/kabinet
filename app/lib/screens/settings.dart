@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'ask_notifications.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -68,7 +69,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           SectionTitle(s.t('notifications')),
           group([
-            SwitchListTile(title: Text(s.t('localReminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: s.setNotifications),
+            SwitchListTile(title: Text(s.t('localReminders')), subtitle: Text(s.t('permNotif')), value: s.notificationsOn, onChanged: (v) async {
+              if (v) await ensureReminderPermission(context);
+              await s.setNotifications(v);
+            }),
             if (s.signedIn) ...[
               SwitchListTile(title: Text(s.t('channelPush')), value: s.notifyPrefs.push, onChanged: (v) => _setChannel(context, push: v)),
               SwitchListTile(title: Text(s.t('channelSms')), subtitle: Text(s.featureOn('notify_sms') ? s.t('smsNotYet') : s.featureMessage('notify_sms')), value: s.notifyPrefs.sms, onChanged: (v) => _toggleSms(context, v)),

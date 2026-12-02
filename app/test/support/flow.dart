@@ -18,6 +18,16 @@ Future<void> _pumpFor(WidgetTester t, [int ms = 600]) async {
   }
 }
 
+/// Pumps until [text] is on screen, letting real I/O finish between frames (up to [ms]).
+/// A fixed number of frames was flaky on slow CI runners: the front photo is written to disk
+/// before the side step shows.
+Future<void> _pumpUntilText(WidgetTester t, String text, {int ms = 10000}) async {
+  for (var waited = 0; waited < ms && find.text(text).evaluate().isEmpty; waited += 100) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> _tapText(WidgetTester t, String text) async {
   if (find.text(text).evaluate().isEmpty) {
     await t.scrollUntilVisible(find.text(text), 200, scrollable: find.byType(Scrollable).last);
@@ -53,6 +63,7 @@ Future<FakeApi> runSnapFlow(WidgetTester tester, {String verdict = 'green'}) asy
   await _pumpFor(tester);
   expect(find.text('Is the photo clear?'), findsOneWidget);
   await _tapText(tester, 'Use this photo');
+  await _pumpUntilText(tester, 'Now the side with the NAFDAC number');
   expect(find.text('Now the side with the NAFDAC number'), findsOneWidget);
   await _tapText(tester, 'Skip, the front shows everything');
   await _pumpFor(tester, 1000);

@@ -7,8 +7,28 @@ Public build status of Kabinet. Setup-specific details (resource names, links, r
 | Phase | What | Status |
 | --- | --- | --- |
 | 0 | Open source prep | Done (29 Nov 2026), see below |
-| 1 | Glitch audit, stability and observability | Next |
-| 2 to 6 | App rebuild, new features, agents, Mission control, safety suite and release | Planned |
+| 1 | Glitch audit, stability and observability | Done (2 Dec 2026), see below |
+| 2 | Information architecture and app rebuild | Next |
+| 3 to 6 | New features, agents, Mission control, safety suite and release | Planned |
+
+### Phase 1: glitch audit, stability and observability (2 Dec 2026)
+
+- **Glitch audit on Android 13 (API 33).** Every launch path, tab and notification type was recorded on v1.1.0 and on the fixed build. Eleven glitches with causes and fixes are in `docs/GLITCH_AUDIT.md`. The main ones: a widget tap or link opened a second (then third) copy of the app; the camera could open by itself on launch; a notification permission prompt appeared on every launch; the camera permission prompt came back after the user said no; pushes showed a grey square in a "Miscellaneous" channel; one recall could show twice; Taken and Snooze opened the app.
+- **On the fixed build** every path lands on the right screen with one activity and one task: icon (fresh, warm, after force stop, update and reboot), widget, invite link, dose notification (warm and cold, Back goes to Today). The camera never opens at launch. Notifications are asked for once, after a screen that says why. A real push shows the Kabinet glyph on the NAFDAC alerts channel, private on the lock screen.
+- **Known issues 1 to 3 from v1.1.0:** 1 (second copy of the app) fixed and confirmed on API 33; 2 (camera jobs failing with snapshots) fixed by booting camera and launch jobs cold; 3 (full matrix) runs once in Phase 6, as agreed.
+- **Notifications:** six channels shared by app and server, white glyph, grouping, quiet hours (default 22:00 to 07:00; NAFDAC alerts always sound), stable tags so nothing shows twice, Taken and Snooze without opening the app, and the lock screen says "Kabinet reminder" unless names are turned on.
+- **Performance (API 33 emulator, profile mode):** cold start median 2.20 s (worst 2.41 s) with a signed-in cabinet, under the 2.5 s target. Tab switching averages 4.0 ms build time, p90 10.1 ms. Tabs are now built during idle time after start, and the cabinet list is lazy (only rows on screen are built and described to TalkBack). Some frames (3 to 8%) still go over 16 ms, with large variation between identical runs because the emulator renders in software on four shared virtual cores. A real-device measurement is still needed before "no frame over 16 ms" is called met.
+- **Observability.** Successful Function invocations, including Play pushes answered 204, were never recorded because `Host.Results` was at Error; now every request is recorded. The Web App sent no telemetry at all; it now sends request and exception records by route pattern (no ids, tokens or query strings), flushed on shutdown. Ingestion sampling went from 25% to 100%. Instance churn (about 1,600 a day) came from seven frequent timers each scaling from zero; they now run from one 2-minute scheduler. Always-ready stays at 0 (about $21 a month for no user benefit). A telemetry check every 15 minutes emails the owner if request records stop while traffic flows.
+- **Payments check:** a Play Console test notification sent on 2 Dec 2026 at 07:54 UTC is in recentRtdn with handled "test" and kind "test".
+- **Cost:** the Notification Hubs namespace had availability zones on (Azure's default, about $11.29 a day). It was replaced with a Free namespace without zones; all 78 installations and the FCM credential were copied and a test push was accepted. The temporary emulator VM was deleted at the end of the phase.
+- **Repository:** the old repo kept Action logs naming Azure resources and still served pre-rewrite commits, so a fresh public repo was created from the clean history; the old one stays private.
+
+| Check | Result |
+| --- | --- |
+| API tests | 226 passed (11 new: telemetry, push payload) |
+| Functions tests | 46 passed (9 new: scheduler, telemetry check) |
+| Flutter tests | 225 passed |
+| Glitch audit, fixed build, API 33 | Every launch path: one activity, right screen, no crashes |
 
 ### Phase 0: open source prep (29 Nov 2026)
 
@@ -271,6 +291,8 @@ Local reminders now say "Kabinet reminder" and "Tap to open." unless the user tu
 | Themes goldens | 10 main screens in Light, Dark and High contrast (System follows the phone, so it matches Light or Dark). |
 
 ## Known issues (v1.1.0 pre-release)
+
+Status after v2.0 Phase 1: issues 1 and 2 are fixed (see Phase 1 above); issue 3 is covered by the Phase 6 matrix run.
 
 1. **The launcher icon can open a second copy of the app on a fresh Today.** Cause: LaunchActivity (the launcher entry) looks for Kabinet's existing task to bring it forward. It first matched by activity class names, which missed tasks started by a notification, an icon alias or adb. The next version matched any other task but also required `numActivities > 0`, and the emulator log (`KabinetLaunch: tasks=2 existing=false`) shows Android does not fill that in, so it still started a second MainActivity. The user loses the step they were on (it looked like "Snap does nothing"). Fixed in commit c71a8f3 (only the task id decides), which is **not** in the published pre-release APK (built from ac550e2). Left to do: confirm on the API 33 launch-path job (run 45059277054 was in progress at hand-over) and ship as v1.1.1.
 2. **Emulator snapshot caching made the camera jobs fail.** Cause: the snapshot was created with the camera off and restored with the emulated camera on, and restored emulators showed "not responding" dialogs, so taking a photo failed in both camera jobs and API 33 phone failed in the snapshot step. Commit c71a8f3 creates the snapshot with the same camera option and a new cache key. Left to do: confirm in the next run; if the camera jobs still fail with snapshots, turn snapshot caching off for camera and launch jobs. This is a test-setup issue, not an app bug.

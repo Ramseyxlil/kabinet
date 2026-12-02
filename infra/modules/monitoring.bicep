@@ -22,7 +22,8 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   properties: {
     Application_Type: 'web'
     WorkspaceResourceId: workspace.id
-    SamplingPercentage: 25
+    // No ingestion sampling: every request must arrive (the Functions host samples only traces itself).
+    SamplingPercentage: 100
     IngestionMode: 'LogAnalytics'
   }
 }

@@ -19,6 +19,26 @@ String? payloadFromDeepLink(String? link) {
   return '${rest.substring(0, i)}:${rest.substring(i + 1)}';
 }
 
+/// The channel a push belongs to: the server names it, otherwise it follows from the link.
+String pushChannel(Map<String, dynamic> data, String? payload) {
+  final named = data['channel'] as String?;
+  if (named != null && const ['alerts', 'family', 'general', 'followups', 'doses'].contains(named)) return named;
+  if (data['priority'] == 'critical' || (payload?.startsWith('alert:') ?? false)) return 'alerts';
+  if (payload?.startsWith('family:') ?? false) return 'family';
+  return 'general';
+}
+
+String channelName(String id) => switch (id) {
+      'alerts' => 'NAFDAC alerts',
+      'family' => 'Family',
+      'followups' => 'Check-ins, refills and expiry',
+      'doses' => 'Dose reminders',
+      _ => 'Updates',
+    };
+
+/// The Android tag for a push: the one the server set, else the thing it is about.
+String pushTag(Map<String, dynamic> data, String? payload, String? messageId) => (data['tag'] as String?) ?? payload ?? 'msg:${messageId ?? ''}';
+
 /// Push messages from Azure Notification Hubs (FCM v1). No analytics, no other Firebase services.
 abstract class PushService {
   Future<void> init(void Function(String payload) onTap);
@@ -46,21 +66,21 @@ class FirebasePush implements PushService {
       return; // No google-services.json in this build: push stays off.
     }
     final fm = FirebaseMessaging.instance;
-    // Pushes that arrive while the app is open are shown as local notifications.
+    // Pushes that arrive while the app is open are shown as local notifications, on the same
+    // channel, with the same icon and the same tag the server set: a push and a local notice about
+    // the same thing (for example one recall) replace each other instead of showing twice.
     FirebaseMessaging.onMessage.listen((m) {
       final n = m.notification;
       if (n == null) return;
-      final critical = m.data['priority'] == 'critical';
-      _local.show(
-        id: m.messageId.hashCode & 0x7FFFFFFF,
-        title: n.title,
-        body: n.body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(critical ? 'alerts' : 'general', critical ? 'NAFDAC alerts' : 'Updates',
-              importance: critical ? Importance.max : Importance.defaultImportance, priority: critical ? Priority.high : Priority.defaultPriority),
-        ),
-        payload: payloadFromDeepLink(m.data['deepLink'] as String?),
-      );
+      final payload = payloadFromDeepLink(m.data['deepLink'] as String?);
+      final channel = pushChannel(m.data, payload);
+      final c = AndroidNotificationDetails(channel, channelName(channel),
+          icon: 'ic_stat_kabinet',
+          importance: channel == 'alerts' ? Importance.max : (channel == 'family' ? Importance.high : Importance.defaultImportance),
+          priority: channel == 'alerts' || channel == 'family' ? Priority.high : Priority.defaultPriority,
+          tag: pushTag(m.data, payload, m.messageId),
+          visibility: NotificationVisibility.private);
+      _local.show(id: 0, title: n.title, body: n.body, notificationDetails: NotificationDetails(android: c), payload: payload);
     });
     FirebaseMessaging.onMessageOpenedApp.listen((m) {
       final p = payloadFromDeepLink(m.data['deepLink'] as String?);
@@ -74,9 +94,9 @@ class FirebasePush implements PushService {
   @override
   Future<({String token, String installationId})?> token(Store store) async {
     if (!_ready) return null;
-    final fm = FirebaseMessaging.instance;
-    await fm.requestPermission();
-    final t = await fm.getToken();
+    // Never asks for the notification permission here: the token works without it, and the
+    // prompt only comes after the screen that explains reminders (ask_notifications.dart).
+    final t = await FirebaseMessaging.instance.getToken();
     if (t == null) return null;
     var id = await store.read('installationId');
     if (id == null) {

@@ -60,14 +60,26 @@ void main() {
       await frames(t, 90);
     }, reportKey: 'app_start');
 
+    // Tabs tapped by their label in the nav bar: no accessibility tree, as for most users.
+    Finder tab(String label) => find.descendant(of: find.byType(KabinetNavBar), matching: find.text(label));
     await binding.traceAction(() async {
       for (var i = 0; i < 20; i++) {
-        await t.tap(find.bySemanticsLabel(['Cabinet', 'Alerts', 'Family', 'Today'][i % 4]).last);
+        await t.tap(tab(['Cabinet', 'Alerts', 'Family', 'Today'][i % 4]));
         await frames(t, 8);
       }
     }, reportKey: 'tab_switching');
 
-    await t.tap(find.bySemanticsLabel('Cabinet').last);
+    // The same with the accessibility tree on, as with TalkBack.
+    final semantics = t.ensureSemantics();
+    await binding.traceAction(() async {
+      for (var i = 0; i < 20; i++) {
+        await t.tap(tab(['Cabinet', 'Alerts', 'Family', 'Today'][i % 4]));
+        await frames(t, 8);
+      }
+    }, reportKey: 'tab_switching_talkback');
+    semantics.dispose();
+
+    await t.tap(find.descendant(of: find.byType(KabinetNavBar), matching: find.text('Cabinet')));
     await frames(t, 10);
     await binding.traceAction(() async {
       for (var i = 0; i < 3; i++) {

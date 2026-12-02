@@ -119,7 +119,7 @@ class PermissionsScreen extends StatelessWidget {
           item(Icons.record_voice_over_outlined, s.t('permVoice')),
           const SizedBox(height: 12),
           PrimaryButton(s.t('allow'), onPressed: () async {
-            await s.notifier.requestPermission();
+            // No permission prompt in onboarding: notifications are asked for when reminders are first set.
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FirstSnapScreen()));
           }),
           const SizedBox(height: 8),

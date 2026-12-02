@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
@@ -30,6 +32,37 @@ class HomeShellState extends State<HomeShell> {
   /// Tabs are built the first time they are opened and then kept, so switching back never
   /// reloads, re-scrolls or flickers.
   late final Set<int> _built = {widget.initialTab};
+
+  @override
+  void initState() {
+    super.initState();
+    // Once the first screen is up and the app is idle, build the other tabs one per frame, so a
+    // tab switch never has to build a whole screen in the frame after the tap (those first
+    // switches took 40 to 70 ms on an API 33 emulator).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _warm = Timer(const Duration(milliseconds: 300), _warmNext);
+    });
+  }
+
+  Timer? _warm;
+
+  @override
+  void dispose() {
+    _warm?.cancel();
+    super.dispose();
+  }
+
+  void _warmNext() {
+    if (!mounted) return;
+    const tabs = [0, 1, 3, 4];
+    final next = tabs.where((i) => !_built.contains(i)).firstOrNull;
+    if (next == null) return;
+    setState(() => _built.add(next));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _warm = Timer(const Duration(milliseconds: 50), _warmNext);
+    });
+  }
+
   void go(int i) => setState(() {
         _tab = i;
         _built.add(i);
@@ -197,6 +230,7 @@ class TodayScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (s.offline) Padding(padding: const EdgeInsets.only(bottom: 10), child: ErrorBanner(s.t('offline'))),
+            if (s.halfDoneSnap) const Padding(padding: EdgeInsets.only(bottom: 10), child: ContinueSnapCard()),
             for (final m in redAlerts)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -263,42 +297,50 @@ class _CabinetScreenState extends State<CabinetScreen> {
   Widget build(BuildContext context) {
     final s = appOf(context);
     final list = s.packs.where((p) => _person == null || p.personId == _person).toList();
+    // A lazy list: only the rows on screen are built and described to TalkBack. With 50 packs in
+    // a Column, opening the tab rebuilt the accessibility tree for every pack (up to 64 ms).
+    final head = <Widget>[
+      _Header(s.t('cabinet')),
+      SizedBox(
+        height: 52,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
+          Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(s.t('all')), selected: _person == null, onSelected: (_) => setState(() => _person = null))),
+          for (final p in s.persons) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(p.displayName), selected: _person == p.id, onSelected: (_) => setState(() => _person = p.id))),
+        ]),
+      ),
+      if (list.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t('emptyCabinet'), style: TextStyle(color: K.muted)))])),
+        ),
+    ];
     return RefreshIndicator(
       onRefresh: s.refreshCabinet,
-      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-        _Header(s.t('cabinet')),
-        SizedBox(
-          height: 52,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
-            Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(s.t('all')), selected: _person == null, onSelected: (_) => setState(() => _person = null))),
-            for (final p in s.persons) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(p.displayName), selected: _person == p.id, onSelected: (_) => setState(() => _person = p.id))),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(children: [
-            if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t('emptyCabinet'), style: TextStyle(color: K.muted)))]))),
-            for (final p in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: KCard(
-                  semanticLabel: '${p.name}, ${p.verdict}',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackDetailScreen(packId: p.id))),
-                  child: Row(children: [
-                    Container(width: 46, height: 46, decoration: BoxDecoration(color: K.verdictBg(p.verdict), borderRadius: BorderRadius.circular(12)), child: Center(child: VerdictDot(p.verdict, size: 14))),
-                    const SizedBox(width: 14),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: p.status == 'active' ? K.ink : K.muted)),
-                      const SizedBox(height: 2),
-                      Text([s.person(p.personId)?.displayName, if (p.expiryDate != null) '${s.t('expiry')} ${fmtMonth(p.expiryDate)}', if (p.status != 'active') p.status].whereType<String>().join(' · '), style: TextStyle(color: K.muted, fontSize: 14)),
-                    ])),
-                    Icon(Icons.chevron_right, color: K.muted),
-                  ]),
-                ),
-              ),
-          ]),
-        ),
-      ]),
+      child: ListView.builder(
+        padding: const EdgeInsets.only(bottom: 24),
+        itemCount: head.length + list.length,
+        itemBuilder: (context, i) {
+          if (i < head.length) return head[i];
+          final p = list[i - head.length];
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: KCard(
+              semanticLabel: '${p.name}, ${p.verdict}',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackDetailScreen(packId: p.id))),
+              child: Row(children: [
+                Container(width: 46, height: 46, decoration: BoxDecoration(color: K.verdictBg(p.verdict), borderRadius: BorderRadius.circular(12)), child: Center(child: VerdictDot(p.verdict, size: 14))),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: p.status == 'active' ? K.ink : K.muted)),
+                  const SizedBox(height: 2),
+                  Text([s.person(p.personId)?.displayName, if (p.expiryDate != null) '${s.t('expiry')} ${fmtMonth(p.expiryDate)}', if (p.status != 'active') p.status].whereType<String>().join(' · '), style: TextStyle(color: K.muted, fontSize: 14)),
+                ])),
+                Icon(Icons.chevron_right, color: K.muted),
+              ]),
+            ),
+          );
+        },
+      ),
     );
   }
 }

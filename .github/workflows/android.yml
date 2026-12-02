@@ -265,7 +265,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Camera and launch-path jobs boot cold: a restored snapshot left the emulated camera unusable
+      # and showed "not responding" dialogs (Known issue 2, v1.1.0).
       - name: Cache the emulator snapshot
+        if: matrix.mode != 'camera' && matrix.mode != 'launch'
         uses: actions/cache@v4
         id: avd-cache
         with:
@@ -274,7 +277,7 @@ jobs:
             ~/.android/adb*
           key: avd2-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}-${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'cam' || 'nocam' }}
       - name: Create the emulator snapshot (first run only)
-        if: steps.avd-cache.outputs.cache-hit != 'true'
+        if: matrix.mode != 'camera' && matrix.mode != 'launch' && steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           emulator-boot-timeout: 900
@@ -373,7 +376,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Camera and launch-path jobs boot cold: a restored snapshot left the emulated camera unusable
+      # and showed "not responding" dialogs (Known issue 2, v1.1.0).
       - name: Cache the emulator snapshot
+        if: matrix.mode != 'camera' && matrix.mode != 'launch'
         uses: actions/cache@v4
         id: avd-cache
         with:
@@ -382,7 +388,7 @@ jobs:
             ~/.android/adb*
           key: avd2-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.profile }}-${{ matrix.ram }}-${{ matrix.skin }}-${{ (matrix.mode == 'camera' || matrix.mode == 'launch' || matrix.mode == 'icons') && 'cam' || 'nocam' }}
       - name: Create the emulator snapshot (first run only)
-        if: steps.avd-cache.outputs.cache-hit != 'true'
+        if: matrix.mode != 'camera' && matrix.mode != 'launch' && steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           emulator-boot-timeout: 900
