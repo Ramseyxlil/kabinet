@@ -51,6 +51,27 @@ resource translator 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
   properties: { publicNetworkAccess: 'Enabled' }
 }
 
+// Ask Kabinet: every question and answer is checked (S0; the subscription's free account belongs to another project).
+resource contentSafety 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
+  name: 'cs-kabinet-${suffix}'
+  location: location
+  tags: tags
+  kind: 'ContentSafety'
+  sku: { name: 'S0' }
+  properties: { customSubDomainName: 'cs-kabinet-${suffix}', publicNetworkAccess: 'Enabled' }
+}
+
+// Ask Kabinet's leaflet search: 512-dimension embeddings.
+resource embeddings 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+  parent: openAi
+  name: 'text-embedding-3-small'
+  sku: { name: 'GlobalStandard', capacity: 150 }
+  properties: { model: { format: 'OpenAI', name: 'text-embedding-3-small', version: '1' } }
+  dependsOn: [deployment]
+}
+
+output contentSafetyEndpoint string = contentSafety.properties.endpoint
+output contentSafetyName string = contentSafety.name
 output openAiEndpoint string = openAi.properties.endpoint
 output openAiName string = openAi.name
 output speechEndpoint string = speech.properties.endpoint

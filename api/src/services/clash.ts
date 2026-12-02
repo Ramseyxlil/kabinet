@@ -7,6 +7,7 @@ import { getControls, flagOn } from "../lib/appControls.js";
 import { clashWatch, type ClashNote } from "../rules/extras.js";
 import { loadRulePerson } from "./persons.js";
 import { approvedRule } from "./ruleGate.js";
+import { interactionText, leafletInteractions } from "../rules/interactions.js";
 
 export async function recheckPerson(d: Db, householdId: string, personId: string | null | undefined): Promise<ClashNote[]> {
   if (!personId) return [];
@@ -28,6 +29,15 @@ export async function recheckPerson(d: Db, householdId: string, personId: string
   // New v1.1.0 rules (G6PD) only show once signed off; the v1 rules are already live.
   const notes: ClashNote[] = [];
   for (const n of all) if (!n.ruleId.startsWith("G6PD_") || (await approvedRule(d, n.ruleId))) notes.push(n);
+  // Leaflet-stated interactions: each pack's own leaflet against the person's other packs (off until switched on).
+  if (flagOn("leaflet_interactions", controls.features.leaflet_interactions, {})) {
+    for (const p of input) {
+      const others = input.filter((o) => o.id !== p.id);
+      for (const f of leafletInteractions(p.leafletText, p.ingredients, others)) {
+        notes.push({ packId: p.id, ruleId: "LEAFLET_INTERACTION", severity: "amber", otherPackId: f.otherPackId, text: interactionText(person.displayName, f) } as ClashNote);
+      }
+    }
+  }
   for (const p of packs) {
     const mine = notes.filter((n) => n.packId === p.id).map((n) => ({ ruleId: n.ruleId, severity: n.severity, otherPackId: n.otherPackId, text: n.text }));
     if (js(mine) !== (p.clashes ?? "[]")) await d.pack.update({ where: { id: p.id }, data: { clashes: js(mine) } });

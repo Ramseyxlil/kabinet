@@ -17,6 +17,7 @@ import {
   courseDay, courseDaysFromLeaflet, diaryRedFlags, disposalText, fastingTimes, isAntibiotic, isAntimalarial, malariaNudge,
   monthlySweep, readingFlag, readingFlagText, redFlagText, refillEstimate, validReading, weeklyDigest,
 } from "../rules/extras.js";
+import { EMERGENCY_CARD, isEmergency } from "../services/emergency.js";
 
 const DAY = 86_400_000;
 
@@ -77,7 +78,9 @@ export async function careRoutes(app: FastifyInstance) {
     const approved = await approvedRules(d);
     const flags = diaryRedFlags(body.text).filter((r) => approved.has(r));
     const e = await d.diaryEntry.create({ data: { householdId: c.hh, personId: id, packId: body.packId ?? null, at: body.at ? new Date(body.at) : new Date(), textEnc: await encryptField(body.text), source: body.source, redFlags: js(flags), byMemberId: c.sub } });
-    return { entry: { id: e.id, packId: e.packId, at: e.at, text: body.text, source: e.source, redFlags: flags }, redFlag: flags.length ? { text: redFlagText() } : null };
+    // Emergency words always bring up the fixed card (safety principle 8), whatever the side-effect rules' state.
+    const emergency = isEmergency(body.text);
+    return { entry: { id: e.id, packId: e.packId, at: e.at, text: body.text, source: e.source, redFlags: flags }, redFlag: flags.length || emergency ? { text: emergency ? EMERGENCY_CARD : redFlagText() } : null };
   });
 
   app.get("/api/persons/:id/diary", async (req) => {

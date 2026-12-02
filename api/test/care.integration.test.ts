@@ -38,10 +38,14 @@ beforeAll(async () => {
 });
 
 describe("side effect diary", () => {
-  it("saves a note encrypted and gives no red flag before sign-off", async () => {
+  it("saves a note encrypted; before sign-off the side-effect rules stay silent, but emergency words always show the fixed card", async () => {
+    const mild = await post(`/api/persons/${personId}/diary`, auth, { text: "A small rash on my arm", packId });
+    expect(mild.json().redFlag).toBeNull();
     const r = await post(`/api/persons/${personId}/diary`, auth, { text: "My lips swollen and I can't breathe well", packId });
     expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().redFlag).toBeNull();
+    // Safety principle 8: emergency words anywhere give the fixed card; the pending rules record nothing.
+    expect(r.json().entry.redFlags).toEqual([]);
+    expect(r.json().redFlag.text.en).toBe("Go to a clinic or pharmacist now.");
     const row = (await h.db.diaryEntry.findMany({})).at(-1)!;
     expect(row.textEnc).not.toContain("lips");
   });
@@ -55,9 +59,9 @@ describe("side effect diary", () => {
   });
   it("lists and deletes entries", async () => {
     const list = (await get(`/api/persons/${personId}/diary`, auth)).json().entries;
-    expect(list.length).toBe(3);
+    expect(list.length).toBe(4);
     expect((await h.app.inject({ method: "DELETE", url: `/api/diary/${list[0].id}`, headers: auth })).statusCode).toBe(200);
-    expect((await get(`/api/persons/${personId}/diary`, auth)).json().entries.length).toBe(2);
+    expect((await get(`/api/persons/${personId}/diary`, auth)).json().entries.length).toBe(3);
   });
   it("voice notes are transcribed and voice commands map to fixed intents", async () => {
     setStt({ transcribe: async () => "What do I take now" });

@@ -8,6 +8,7 @@ param openAiName string
 param speechName string
 param acsName string
 param workspaceName string
+param contentSafetyName string = ''
 
 var role = {
   kvSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
@@ -23,6 +24,7 @@ var role = {
   logAnalyticsReader: '73c42c96-874c-492b-b04d-ab87d138a893'
   costReader: '72fafb9e-0641-4937-9268-a91bfd8191a3'
   monitoringReader: '43d0d8ad-25c7-4714-9337-8ba259a9fe05'
+  cognitiveServicesUser: 'a97b65f3-24c7-4388-baec-2e87135dc908'
 }
 
 resource kv 'Microsoft.KeyVault/vaults@2023-07-01' existing = { name: keyVaultName }
@@ -134,4 +136,12 @@ resource speechFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 resource monFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(resourceGroup().id, functionPrincipalId, role.monitoringReader)
   properties: { principalId: functionPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.monitoringReader) }
+}
+
+// The Web App checks Ask Kabinet questions and answers with Content Safety.
+resource cs 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = if (!empty(contentSafetyName)) { name: contentSafetyName }
+resource csWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(contentSafetyName)) {
+  name: guid(resourceGroup().id, webPrincipalId, role.cognitiveServicesUser, 'content-safety')
+  scope: cs
+  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
 }

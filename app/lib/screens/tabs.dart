@@ -17,6 +17,7 @@ import 'followups.dart';
 import 'health.dart';
 import 'results.dart';
 import 'settings.dart';
+import 'ask.dart';
 import 'snap.dart';
 import '../state/app_state.dart' show AppState;
 
@@ -279,6 +280,10 @@ class TodayScreen extends StatelessWidget {
               ],
             const SizedBox(height: 16),
             PrimaryButton(s.t('snapNow'), icon: Icons.photo_camera_outlined, onPressed: () => startSnap(context)),
+            if (s.flag('ask_kabinet')) ...[
+              const SizedBox(height: 10),
+              SecondaryButton(s.t('askKabinet'), icon: Icons.chat_bubble_outline, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AskScreen()))),
+            ],
           ]),
         ),
       ]),
@@ -425,6 +430,10 @@ class PackDetailScreen extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           if (p.productId != null)
+            if (s.flag('ask_kabinet')) ...[
+              SecondaryButton(s.t('askAboutThis'), icon: Icons.chat_bubble_outline, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AskScreen(pack: p)))),
+              const SizedBox(height: 10),
+            ],
             PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () => runUserAction(context, UserAction.voice, 'pack_detail', () async {
                   final ex = await s.api.explain(p.productId!, s.lang);
                   if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => HowToTakeScreen(explanation: ex, title: p.name)));

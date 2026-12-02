@@ -121,3 +121,10 @@ Every Google piece lives in one Google Cloud project (named in the private opera
 - **Field boxes come from the vision model.** The model reports where it read each value; the boxes are approximate, so the crop is padded and falls back to the whole photo.
 - **Green says who it was checked for.** A fourth passed check, "checked for {person}: nothing flagged", or "checked the medicine only" when no person was chosen, so a green never implies a person check that did not happen.
 - **Alerts left the tab bar.** The five tabs are Today, Cabinet, Snap, Family and Me; a matching recall is the first card on Today and a Cabinet filter, and the full lists open from the bell.
+
+## v2.0 Phase 3 (2 Dec 2026)
+
+- **Content Safety on S0.** The subscription's one free Content Safety account belongs to another project, so Kabinet has its own S0 account (about $0.38 per 1,000 text checks; every Ask Kabinet question and answer is checked).
+- **Leaflet search inside Azure SQL.** Leaflet and help-doc chunks are embedded with `text-embedding-3-small` at 512 dimensions and stored in a `VECTOR(512)` column in the existing database, searched with `VECTOR_DISTANCE`. No separate search service. The Basic tier's 2 GB holds them (the database used 365 MB before).
+- **Emergency words are not a rule switch.** Safety principle 8 (emergency words anywhere show the fixed "Go to a clinic or pharmacist now" card) is always on, in Ask Kabinet, the diary and support. The side-effect red flag rules (for example a rash) stay off until signed off, as before. The emergency phrases are in `api/src/rules/emergency.json`; Yoruba, Hausa and Igbo phrases are short hand-picked phrases pending review by native speakers, because the machine drafts mistranslated several signs (one turned "fits" into "it suits").
+- **Azure Maps in West Europe.** Maps accounts are not offered in South Africa North. Pharmacy searches send only the word pharmacy and an approximate location (no health data, no account), so the region does not hold personal data.

@@ -60,7 +60,7 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: 
     const nrns = pj<string[]>(a.nrns, []);
     const greenbook = new Set((await d.product.findMany({ where: { nrn: { in: nrns.map((n) => normalizeNrn(n) ?? n) } }, select: { nrn: true } })).map((p) => p.nrn));
     const modelConfidence = pj<ExtractionLike>(a.extracted, {}).confidence ?? null;
-    const t = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, concernsNigeria: a.concernsNigeria, nrns, modelConfidence }, (n) => greenbook.has(n));
+    const t = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, productCategory: a.productCategory, concernsNigeria: a.concernsNigeria, nrns, modelConfidence }, (n) => greenbook.has(n));
 
     await agentRun(d, "alert-triage", opts.backlog ? "backlog" : "alerts-poll", { alertId: a.id, title: a.title, nrns, alertType: a.alertType, modelConfidence }, async () => {
       await d.alert.update({ where: { id: a.id }, data: { triageDecision: t.decision, triageReason: t.reasons.join("; ").slice(0, 1000), confidence: t.confidence } });

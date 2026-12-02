@@ -5,7 +5,10 @@ import { pj } from "../lib/json.js";
 import { normalizeNrn } from "../lib/nrn.js";
 import { decideVerdict, DISCLAIMER, HEADLINES, type Reason, type Verdict } from "../lib/verdict.js";
 import { doseQuotes } from "../rules/leafletText.js";
-import { evaluateRules, type Lang, type RuleAlert, type RulePack, type RulePerson } from "../rules/engine.js";
+import { evaluateRules, type Lang, type RuleAlert, type RuleHit, type RulePack, type RulePerson } from "../rules/engine.js";
+import { interactionText, leafletInteractions } from "../rules/interactions.js";
+import { whoMatch, whoReasonText, type WhoProduct } from "../lib/who.js";
+import { flagOn, getControls } from "../lib/appControls.js";
 import { splitIngredients } from "../rules/ingredients.js";
 import { explainProduct, type ExplainOut } from "./explain.js";
 
@@ -58,8 +61,26 @@ export function scheduleFromQuotes(quotes: string[]): CheckResult["schedule"] {
 export async function approvedAlertsFor(d: Db, nrn: string | null): Promise<RuleAlert[]> {
   if (!nrn) return [];
   // Alert NRN lists are small JSON arrays; LIKE narrows, the rules engine does the exact match.
-  const rows = await d.alert.findMany({ where: { status: "approved", nrns: { contains: nrn } }, select: { id: true, title: true, nrns: true, batches: true } });
+  // NAFDAC alerts only: red authenticity comes only from an approved NAFDAC alert. WHO alerts are amber (whoReasons).
+  const rows = await d.alert.findMany({ where: { status: "approved", source: "nafdac", nrns: { contains: nrn } }, select: { id: true, title: true, nrns: true, batches: true } });
   return rows.map((a) => ({ id: a.id, title: a.title, nrns: pj<string[]>(a.nrns, []), batches: pj<string[]>(a.batches, []) }));
+}
+
+/** Amber reasons for WHO alerts naming this product (and batch, when the alert lists batches). */
+export async function whoReasons(d: Db, name: string | null, batch: string | null): Promise<RuleHit[]> {
+  if (!name) return [];
+  const rows = await d.alert.findMany({ where: { status: "approved", source: "who" }, select: { id: true, title: true, products: true }, take: 300 });
+  const out: RuleHit[] = [];
+  for (const a of rows) {
+    for (const p of pj<WhoProduct[]>(a.products, [])) {
+      const m = whoMatch(p, { name, batch });
+      if (m) {
+        out.push({ ruleId: "WHO_ALERT", severity: "amber", text: whoReasonText(a.title, m), data: { alertId: a.id, matchedOn: m } });
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 export async function activeCabinet(d: Db, householdId: string | null, personId: string | null, excludePackId?: string): Promise<RulePack[]> {
@@ -105,6 +126,17 @@ export async function runCheck(
     alerts,
     leafletText,
   });
+  // WHO Medical Product Alerts: by name and batch, always amber.
+  for (const r of await whoReasons(d, fields.name ?? product?.name ?? null, fields.batch ?? null)) hits.push(r);
+  // Leaflet-stated interactions (safety principle 7): off until the owner switches them on.
+  if (ctx.person && cabinet.length && leafletText) {
+    const controls = await getControls(d);
+    if (flagOn("leaflet_interactions", controls.features.leaflet_interactions, {})) {
+      for (const f of leafletInteractions(leafletText, ingredients, cabinet)) {
+        hits.push({ ruleId: "LEAFLET_INTERACTION", severity: "amber", text: interactionText(ctx.person.displayName, f), data: { otherPack: f.otherPack, ingredient: f.ingredient, quote: f.quote } });
+      }
+    }
+  }
   t("rules", s);
 
   const { verdict, reasons } = decideVerdict({

@@ -86,6 +86,7 @@ export async function alertsPoll(d: Db, model: ModelClient, log: Logger, minutes
             manufacturers: JSON.stringify(f.manufacturers),
             alertType: data.alertType,
             isMedicine: data.isMedicine,
+            productCategory: data.productCategory ?? (data.isMedicine ? "medicine" : "other"),
             concernsNigeria: data.concernsNigeria,
             status: st.status,
             skipReason: st.skipReason,

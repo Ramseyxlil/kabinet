@@ -22,7 +22,7 @@ const DEFAULTS: Record<string, Row> = {
   fastingPlan: { prior: "{}", appliedAt: null, revertedAt: null },
   ruleSignoff: { signedBy: null, signedAt: null, note: null },
   supportTicket: { status: "open", replies: "[]", errorCode: null, memberId: null, body: null },
-  alert: { status: "pending_review", products: "[]", nrns: "[]", batches: "[]", manufacturers: "[]", triageDecision: null, extracted: null, isMedicine: true, concernsNigeria: true, alertType: "other" },
+  alert: { status: "pending_review", products: "[]", nrns: "[]", batches: "[]", manufacturers: "[]", triageDecision: null, extracted: null, isMedicine: true, concernsNigeria: true, alertType: "other", source: "nafdac", productCategory: "medicine" },
   person: { deletedAt: null, importKey: null },
   translationString: { status: "draft", text: null, safety: false, reviewedBy: null, reviewedAt: null },
   member: { deletedAt: null, role: "owner", lang: "en", isReviewer: false, notifyPrefs: '{"push":true,"sms":true,"email":true}', phoneEnc: null, suspendedAt: null, sessionVersion: 0 },

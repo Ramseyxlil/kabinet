@@ -162,6 +162,8 @@ module web 'modules/web.bicep' = {
       STORAGE_ACCOUNT: storage.outputs.name
       OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
       OPENAI_DEPLOYMENT: openAiDeploymentName
+      OPENAI_EMBEDDING_DEPLOYMENT: 'text-embedding-3-small'
+      CONTENT_SAFETY_ENDPOINT: ai.outputs.contentSafetyEndpoint
       SPEECH_ENDPOINT: ai.outputs.speechEndpoint
       SPEECH_REGION: location
       SPEECH_RESOURCE_ID: ai.outputs.speechId
@@ -199,6 +201,8 @@ module functions 'modules/functions.bicep' = {
       STORAGE_ACCOUNT: storage.outputs.name
       OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
       OPENAI_DEPLOYMENT: openAiDeploymentName
+      OPENAI_EMBEDDING_DEPLOYMENT: 'text-embedding-3-small'
+      CONTENT_SAFETY_ENDPOINT: ai.outputs.contentSafetyEndpoint
       PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
       ACS_ENDPOINT: comms.outputs.endpoint
       ACS_EMAIL_SENDER: comms.outputs.sender
@@ -234,6 +238,7 @@ module roles 'modules/roles.bicep' = {
     speechName: ai.outputs.speechName
     acsName: comms.outputs.name
     workspaceName: monitoring.outputs.workspaceName
+    contentSafetyName: ai.outputs.contentSafetyName
   }
 }
 

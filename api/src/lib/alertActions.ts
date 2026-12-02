@@ -132,6 +132,8 @@ export type TriageInput = {
   bodyText: string;
   alertType: string;
   isMedicine: boolean;
+  /** food, infant_formula, cosmetic or herbal: reviewed by a person, never auto-approved. */
+  productCategory?: string | null;
   concernsNigeria: boolean;
   nrns: string[];
   modelConfidence: number | null;
@@ -143,7 +145,11 @@ const QUALIFYING = new Set(["counterfeit", "recall", "unregistered"]);
 /** Code rules decide. The model only extracted the fields that come in here. */
 export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boolean): TriageResult {
   const reasons: string[] = [];
-  if (!a.isMedicine) return { decision: "auto_skip", reasons: ["Not a medicine"], confidence: 1 };
+  if (!a.isMedicine) {
+    // Home products (food, infant formula, cosmetics, herbal) always go to a person; anything else is skipped.
+    if (["food", "infant_formula", "cosmetic", "herbal"].includes(a.productCategory ?? "")) return { decision: "needs_approval", reasons: [`Home product (${a.productCategory}): reviewed by a person`], confidence: 1 };
+    return { decision: "auto_skip", reasons: ["Not a medicine or home product"], confidence: 1 };
+  }
   if (!a.concernsNigeria) return { decision: "auto_skip", reasons: ["Foreign only"], confidence: 1 };
 
   let host = "";

@@ -27,6 +27,8 @@ import { billingRoutes } from "./routes/billing.js";
 import { adminV2Routes } from "./routes/adminV2.js";
 import { guestImportRoutes } from "./routes/guestImport.js";
 import { translationRoutes } from "./routes/translations.js";
+import { askRoutes } from "./routes/ask.js";
+import { pharmacyRoutes } from "./routes/pharmacies.js";
 import { getControls, setControlsDb } from "./lib/appControls.js";
 import { db } from "./lib/db.js";
 import { routeForTelemetry, telemetry } from "./lib/telemetry.js";
@@ -85,6 +87,8 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(accountRoutes);
   await app.register(guestImportRoutes);
   await app.register(translationRoutes);
+  await app.register(askRoutes);
+  await app.register(pharmacyRoutes);
   await app.register(async (s) => personRoutes(s));
   await app.register(async (s) => packRoutes(s));
   await app.register(async (s) => documentRoutes(s));

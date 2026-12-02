@@ -43,8 +43,10 @@ export async function previewMatches(d: Db, a: { id: string; nrns: string; batch
 
 /** Writes AlertMatch rows for approved alerts. Returns how many new matches were created. */
 export async function runAlertMatch(d: Db, alertIds?: string[]): Promise<{ alerts: number; newMatches: number }> {
+  // NAFDAC alerts match by NAFDAC number (and batch). WHO alerts are matched in the checks only,
+  // by name and batch, and always amber; they never create a recall match.
   const alerts = await d.alert.findMany({
-    where: { status: "approved", ...(alertIds ? { id: { in: alertIds } } : {}) },
+    where: { status: "approved", source: "nafdac", ...(alertIds ? { id: { in: alertIds } } : {}) },
     select: { id: true, nrns: true, batches: true },
   });
   let created = 0;

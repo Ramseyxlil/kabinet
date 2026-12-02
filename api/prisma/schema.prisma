@@ -215,6 +215,10 @@ model Alert {
   alertType       String        @default("other") @db.NVarChar(20)
   concernsNigeria Boolean       @default(true)
   isMedicine      Boolean       @default(true)
+  /// nafdac or who. WHO alerts are matched by name, manufacturer and batch, and are always amber.
+  source          String        @default("nafdac") @db.NVarChar(10)
+  /// medicine, food, infant_formula, cosmetic, herbal or other.
+  productCategory String        @default("medicine") @db.NVarChar(20)
   status          String        @default("pending_review") @db.NVarChar(20)
   skipReason      String?       @db.NVarChar(300)
   confidence      Float?
@@ -815,4 +819,22 @@ model TranslationString {
   updatedAt  DateTime  @updatedAt
 
   @@unique([lang, key])
+}
+
+/// Ask Kabinet's sources: leaflet and help-doc chunks with a 512-dimension embedding. Written and
+/// searched with raw SQL (lib/knowledge.ts), since Prisma has no vector type.
+model KnowledgeChunk {
+  id        BigInt                    @id @default(autoincrement())
+  source    String                    @db.NVarChar(20)
+  docKey    String                    @db.NVarChar(100)
+  productId Int?
+  section   String                    @db.NVarChar(120)
+  ord       Int
+  text      String                    @db.NVarChar(4000)
+  docHash   String                    @db.NVarChar(64)
+  embedding Unsupported("vector(512)")?
+  createdAt DateTime                  @default(now())
+
+  @@index([source, docKey])
+  @@index([productId])
 }

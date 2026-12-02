@@ -117,10 +117,13 @@ export async function publicRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/alerts/recent", async (req) => {
-    const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }).parse(req.query);
-    const rows = await db().alert.findMany({ where: { status: "approved" }, orderBy: { publishedAt: "desc" }, take: limit });
-    // Retracted alerts have status "retracted", so they drop out of this list.
-    return { alerts: rows.map((a) => ({ id: a.id, title: a.title, publishedAt: a.publishedAt, alertType: a.alertType, sourceUrl: a.sourceUrl, products: pj(a.products, []) })) };
+    const q = z.object({ limit: z.coerce.number().int().min(1).max(100).default(20), source: z.enum(["nafdac", "who"]).optional(), category: z.enum(["medicine", "food", "infant_formula", "cosmetic", "herbal", "other"]).optional() }).parse(req.query);
+    const rows = await db().alert.findMany({ where: { status: "approved", ...(q.source ? { source: q.source } : {}), ...(q.category ? { productCategory: q.category } : {}) }, orderBy: { publishedAt: "desc" }, take: q.limit });
+    // Retracted alerts have status "retracted", so they drop out of this list. Batches and makers let
+    // the app match Home products on the phone (nothing about them is sent to the server).
+    return {
+      alerts: rows.map((a) => ({ id: a.id, title: a.title, publishedAt: a.publishedAt, alertType: a.alertType, sourceUrl: a.sourceUrl, source: a.source, productCategory: a.productCategory, products: pj(a.products, []), batches: pj(a.batches, []), manufacturers: pj(a.manufacturers, []) })),
+    };
   });
 
   app.get("/api/alerts/:id", async (req) => {

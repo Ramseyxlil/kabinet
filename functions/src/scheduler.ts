@@ -6,7 +6,7 @@
 // timer every 2 minutes runs whichever jobs are due, each isolated so one failure never stops
 // the others.
 
-export type JobName = "approvals-sync" | "broadcast-sender" | "uptime-probe" | "output-reports" | "missed-dose-chain" | "ops-agent" | "fasting-revert" | "privacy-agent";
+export type JobName = "approvals-sync" | "broadcast-sender" | "uptime-probe" | "output-reports" | "missed-dose-chain" | "ops-agent" | "fasting-revert" | "privacy-agent" | "knowledge-index";
 
 /** Every job with its period in minutes and offset within the hour (the old cron schedules). */
 export const SCHEDULE: { name: JobName; every: number; at?: number }[] = [
@@ -18,6 +18,8 @@ export const SCHEDULE: { name: JobName; every: number; at?: number }[] = [
   { name: "ops-agent", every: 15 },
   { name: "fasting-revert", every: 60, at: 5 },
   { name: "privacy-agent", every: 60, at: 10 },
+  // Ask Kabinet's sources: help pages and leaflets not yet indexed, 40 at a time.
+  { name: "knowledge-index", every: 10, at: 4 },
 ];
 
 /** The tick runs every 2 minutes, so a job is due when its slot falls inside this 2-minute window. */

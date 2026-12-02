@@ -1,3 +1,4 @@
+import 'package:kabinet/screens/ask.dart';
 import 'package:kabinet/screens/account.dart';
 import 'package:kabinet/screens/controls.dart';
 import 'package:kabinet/screens/care/appearance.dart';
@@ -71,6 +72,7 @@ final screens = <ScreenCase>[
   ScreenCase('22_alert_detail', () => AlertDetailScreen(alertId: 'a-042', match: FakeApi.matches.first), 'Stop using this pack'),
   ScreenCase('23_family', () => const HomeShell(initialTab: 3), 'People'),
   ScreenCase('24_me', () => const HomeShell(initialTab: 4), 'Language'),
+  ScreenCase('25_ask', () => const AskScreen(), 'Ask about your medicines'),
   ScreenCase('24_add_person', () => AddPersonScreen(onSaved: (_) {}), 'Age group'),
   ScreenCase('25_health_details', () => const HealthDetailsScreen(personId: 'p-mama'), 'Allergies'),
   ScreenCase('26_snap_document', () => const SnapDocumentScreen(personId: 'p-tobi'), 'Snap a prescription or hospital note'),

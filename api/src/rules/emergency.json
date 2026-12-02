@@ -1,0 +1,343 @@
+{
+ "version": "2026-12-02",
+ "source": "Common emergency signs (WHO emergency triage, Resuscitation Council UK). English and Pidgin written by the team; Yoruba, Hausa and Igbo are short hand-picked phrases around the key words, pending review by native speakers (machine drafts were not used: they mistranslated several signs).",
+ "card": {
+  "en": "Go to a clinic or pharmacist now.",
+  "pcm": "Go clinic or pharmacist now now."
+ },
+ "groups": {
+  "unconscious": {
+   "en": [
+    "unconscious",
+    "not waking",
+    "won't wake",
+    "will not wake",
+    "fainted",
+    "passed out",
+    "collapsed",
+    "not responding"
+   ],
+   "pcm": [
+    "no dey wake",
+    "e don faint",
+    "e faint",
+    "e fall down",
+    "e no dey answer"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "daku",
+     "o daku",
+     "ko ji",
+     "ko le ji",
+     "ko dahun"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "suma",
+     "ya suma",
+     "ta suma",
+     "ba ya farkawa",
+     "ba ta farkawa",
+     "ya fadi"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "ada mba",
+     "o dara mba",
+     "anaghi eteta",
+     "o naghi eteta",
+     "anaghi aza"
+    ]
+   }
+  },
+  "breathing": {
+   "en": [
+    "can't breathe",
+    "cannot breathe",
+    "not breathing",
+    "struggling to breathe",
+    "difficulty breathing",
+    "choking",
+    "turning blue"
+   ],
+   "pcm": [
+    "no fit breathe",
+    "e no dey breathe",
+    "breath dey cut",
+    "e dey choke"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "ko le mi",
+     "ko mi",
+     "mi o le mi",
+     "ko le mi daadaa",
+     "eemi"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "ba ya numfashi",
+     "ba ta numfashi",
+     "baya numfashi",
+     "ba zai iya numfashi",
+     "ba za ta iya numfashi",
+     "numfashi da kyar",
+     "shakewa"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "enweghi ike iku ume",
+     "anaghi eku ume",
+     "o naghi eku ume",
+     "ume na-akpa",
+     "ume adighi"
+    ]
+   }
+  },
+  "seizure": {
+   "en": [
+    "seizure",
+    "convulsion",
+    "convulsing",
+    "fitting",
+    "fits"
+   ],
+   "pcm": [
+    "e dey shake",
+    "jerk jerk",
+    "e dey convulse"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "giri",
+     "o n gbon",
+     "warapa"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "farfadiya",
+     "ya kama shi",
+     "jijjiga"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "odido",
+     "akwukwu",
+     "o na-ama jijiji"
+    ]
+   }
+  },
+  "chest": {
+   "en": [
+    "chest pain",
+    "pain in my chest",
+    "pain in his chest",
+    "pain in her chest",
+    "heart attack"
+   ],
+   "pcm": [
+    "chest dey pain",
+    "chest pain am"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "aya n dun",
+     "aya mi n dun",
+     "irora aya"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "ciwon kirji",
+     "kirji na ciwo",
+     "kirjina na ciwo"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "obi na-egbu mgbu",
+     "mgbu obi",
+     "obi m na-egbu"
+    ]
+   }
+  },
+  "bleeding": {
+   "en": [
+    "heavy bleeding",
+    "bleeding a lot",
+    "won't stop bleeding",
+    "vomiting blood",
+    "coughing blood",
+    "blood in stool"
+   ],
+   "pcm": [
+    "blood no gree stop",
+    "blood plenty",
+    "e dey vomit blood"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "eje pupo",
+     "eje ko duro",
+     "bi eje"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "jini da yawa",
+     "jini ba ya tsayawa",
+     "amai na jini",
+     "zubar da jini"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "obara buru ibu",
+     "obara anaghi akwusi",
+     "ogbo obara"
+    ]
+   }
+  },
+  "poison": {
+   "en": [
+    "overdose",
+    "took too many",
+    "swallowed too many",
+    "drank poison",
+    "poisoned",
+    "swallowed the whole",
+    "ate the tablets"
+   ],
+   "pcm": [
+    "drink poison",
+    "swallow plenty tablet",
+    "take too many drug"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "majele",
+     "mu majele",
+     "lo oogun pupo ju",
+     "gbe oogun mi pupo"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "guba",
+     "ya sha guba",
+     "ta sha guba",
+     "sha magani da yawa"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "nsi",
+     "nuru nsi",
+     "were ogwu ka ukwuu"
+    ]
+   }
+  },
+  "swelling": {
+   "en": [
+    "face swelling",
+    "swollen face",
+    "lips swollen",
+    "tongue swollen",
+    "throat closing"
+   ],
+   "pcm": [
+    "face don swell",
+    "lip don swell",
+    "mouth don swell"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "oju wu",
+     "ete wu",
+     "ahon wu"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "fuska ta kumbura",
+     "lebe ya kumbura",
+     "harshe ya kumbura"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "iru zara aza",
+     "egbugbere onu zara",
+     "ire zara"
+    ]
+   }
+  },
+  "selfharm": {
+   "en": [
+    "kill myself",
+    "suicide",
+    "end my life",
+    "want to die",
+    "hurt myself"
+   ],
+   "pcm": [
+    "wan kill myself",
+    "wan die",
+    "end my life"
+   ],
+   "yo": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "pa ara mi",
+     "fe ku",
+     "gba emi ara mi"
+    ]
+   },
+   "ha": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "kashe kaina",
+     "kashe kanta",
+     "kashe kansa",
+     "ina son mutuwa"
+    ]
+   },
+   "ig": {
+    "reviewStatus": "pending_review",
+    "phrases": [
+     "igbu onwe m",
+     "gbuo onwe m",
+     "achoro m inwu"
+    ]
+   }
+  }
+ }
+}

@@ -9,6 +9,8 @@ export const FEATURES = [
   "family_care", "paywall_family_care", "refill", "clash_watch", "side_effect_diary", "doctor_card", "clinic_qr",
   "fasting_mode", "monthly_sweep", "voice_first", "home_widget", "weekly_voice_digest", "pgx_checks",
   "antibiotic_course", "malaria_nudge", "discharge_mode", "bp_sugar_log", "pharmacy_check",
+  // v2.0
+  "ask_kabinet", "health_profile", "immunisation", "home_products", "who_alerts", "pharmacy_finder", "leaflet_interactions",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 export type Lang2 = { en: string; pcm: string };
@@ -76,6 +78,14 @@ export const DEFAULT_CONTROLS: AppControls = {
     discharge_mode: { on: true, message: offMsg("Discharge mode"), minAppVersion: "1.1.0" },
     bp_sugar_log: { on: true, message: offMsg("The BP and sugar log"), minAppVersion: "1.1.0" },
     pharmacy_check: { on: false, message: offMsg("The pharmacy licence check"), minAppVersion: "1.1.0" },
+    ask_kabinet: { on: true, message: offMsg("Ask Kabinet"), minAppVersion: "2.0.0" },
+    health_profile: { on: true, message: offMsg("The health profile"), minAppVersion: "2.0.0" },
+    // Rules need the owner's approval in Mission control before they are switched on.
+    immunisation: { on: false, message: offMsg("The immunisation tracker"), minAppVersion: "2.0.0" },
+    home_products: { on: true, message: offMsg("Home products"), minAppVersion: "2.0.0" },
+    who_alerts: { on: true, message: offMsg("WHO alerts"), minAppVersion: "2.0.0" },
+    pharmacy_finder: { on: true, message: offMsg("The pharmacy finder"), minAppVersion: "2.0.0" },
+    leaflet_interactions: { on: false, message: offMsg("Leaflet interaction checks"), minAppVersion: "2.0.0" },
   },
   minVersion: "1.0.0",
   latestVersion: "1.1.0",

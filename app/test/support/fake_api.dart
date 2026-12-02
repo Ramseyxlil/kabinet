@@ -134,6 +134,16 @@ class FakeApi implements Api {
     return {'accessToken': 'a', 'refreshToken': 'r', 'hasConsent': consentGiven};
   }
 
+  /// What Ask Kabinet answers next.
+  Json nextAsk = {'kind': 'not_found', 'message': {'en': 'I can\x27t find that in the leaflet. Please ask a pharmacist.'}, 'suggestPharmacist': true};
+  final List<String> asked = [];
+  @override
+  Future<Json> ask(String question, String lang, List<int> productIds) async {
+    await _maybeFail('ask');
+    asked.add(question);
+    return nextAsk;
+  }
+
   final List<Json> imports = [];
   @override
   Future<Json> importGuest(Json body) async {

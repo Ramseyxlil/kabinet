@@ -25,6 +25,8 @@ import { fastingTick, missedDoseChain, monthlySweepPush, refillReminders, weekly
 import { handleRtdn, recentRtdn, recordRtdn, rtdnSummary, type Rtdn } from "../../api/src/services/billing.js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { runDue, type JobName } from "./scheduler.js";
+import { knowledgeIndex, sqlPendingLeaflets } from "./jobs/knowledge.js";
+import { whoPoll } from "./jobs/who.js";
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
 const logger = (ctx: InvocationContext) => (msg: string, data?: Record<string, unknown>) => ctx.log(JSON.stringify({ msg, ...data }));
@@ -55,6 +57,8 @@ app.timer("alerts-poll", {
     }
   },
 });
+// --- WHO Medical Product Alerts (daily 03:15 WAT): a second source, amber only ---
+app.timer("who-alerts", { schedule: "0 15 2 * * *", handler: async (_t, ctx) => logger(ctx)("who alerts", await whoPoll(db(), modelClient())) });
 app.timer("alert-match", { schedule: "0 30 1 * * *", handler: async (_t, ctx) => void (await alertMatch(db(), logger(ctx))) }); // nightly safety run 02:30 WAT
 
 
@@ -115,6 +119,7 @@ df.app.client.timer("scheduler", {
       },
       "fasting-revert": () => fastingTick(db()),
       "privacy-agent": () => privacyTick(db(), log),
+      "knowledge-index": async () => log("knowledge index", await knowledgeIndex(db(), sqlPendingLeaflets(db()))),
     };
     const out = await runDue(new Date().getUTCMinutes(), (name) => jobs[name]());
     for (const o of out) if (!o.ok) ctx.error(JSON.stringify({ msg: "job failed", job: o.name, error: o.error }));

@@ -26,6 +26,8 @@ abstract class Api {
   Future<Json> googleSignIn(String idToken, String lang);
   /// Moves a guest's people, packs and doses into the signed-in account (safe to repeat).
   Future<Json> importGuest(Json body);
+  /// Ask Kabinet: answers only from the stored leaflets and help pages.
+  Future<Json> ask(String question, String lang, List<int> productIds);
   Future<Explanation> explain(int productId, String lang);
   Future<void> otpStart(String channel, String identity, String lang);
   Future<Json> otpVerify(String channel, String identity, String code, String lang);
@@ -184,6 +186,9 @@ class HttpApi implements Api {
 
   @override
   Future<Json> importGuest(Json body) => _post('/api/account/import-guest', body);
+
+  @override
+  Future<Json> ask(String question, String lang, List<int> productIds) => _post('/api/ask', {'question': question, 'lang': lang, if (productIds.isNotEmpty) 'productIds': productIds});
 
   @override
   Future<Explanation> explain(int productId, String lang) async => Explanation.fromJson(await _post('/api/explain/$productId?lang=$lang'));
