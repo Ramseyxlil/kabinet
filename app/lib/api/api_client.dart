@@ -28,6 +28,17 @@ abstract class Api {
   Future<Json> importGuest(Json body);
   /// Ask Kabinet: answers only from the stored leaflets and help pages.
   Future<Json> ask(String question, String lang, List<int> productIds);
+  /// Nearby pharmacies, by distance only.
+  Future<Json> pharmacies(double lat, double lon);
+  // Health profile
+  Future<Json> timeline(String personId);
+  Future<Json> readLab(String personId, Uint8List photo);
+  Future<void> saveLab(String personId, Json body);
+  /// Shares one lab result with family carers, or stops sharing it.
+  Future<void> shareLab(String labId, bool shared);
+  Future<Json> immunisations(String personId);
+  Future<void> markImmunisation(String personId, String vaccineKey, String givenAt, String? place);
+  Future<String> fhir(String personId);
   Future<Explanation> explain(int productId, String lang);
   Future<void> otpStart(String channel, String identity, String lang);
   Future<Json> otpVerify(String channel, String identity, String code, String lang);
@@ -188,6 +199,31 @@ class HttpApi implements Api {
   Future<Json> importGuest(Json body) => _post('/api/account/import-guest', body);
 
   @override
+  Future<Json> pharmacies(double lat, double lon) => _post('/api/pharmacies', {'lat': lat, 'lon': lon});
+
+  @override
+  Future<Json> timeline(String personId) => _get('/api/persons/$personId/timeline');
+
+  @override
+  Future<Json> readLab(String personId, Uint8List photo) => _multipart('/api/persons/$personId/lab-results/read', [('photo', photo)], {});
+
+  @override
+  Future<void> saveLab(String personId, Json body) async => _post('/api/persons/$personId/lab-results', body);
+
+  @override
+  Future<Json> immunisations(String personId) => _get('/api/persons/$personId/immunisations');
+
+  @override
+  Future<void> markImmunisation(String personId, String vaccineKey, String givenAt, String? place) async =>
+      _post('/api/persons/$personId/immunisations', {'vaccineKey': vaccineKey, 'givenAt': givenAt, if (place != null) 'place': place});
+
+  @override
+  Future<void> shareLab(String labId, bool shared) async => _patch('/api/lab-results/$labId', {'familyShared': shared});
+
+  @override
+  Future<String> fhir(String personId) async => jsonEncode(await _get('/api/persons/$personId/fhir'));
+
+  @override
   Future<Json> ask(String question, String lang, List<int> productIds) => _post('/api/ask', {'question': question, 'lang': lang, if (productIds.isNotEmpty) 'productIds': productIds});
 
   @override
@@ -276,7 +312,7 @@ class HttpApi implements Api {
   Future<void> markAlertsSeen(List<String> ids) => _post('/api/alerts/mine/seen', {'ids': ids});
 
   @override
-  Future<List<AlertInfo>> recentAlerts() async => ((await _get('/api/alerts/recent'))['alerts'] as List).map((e) => AlertInfo.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+  Future<List<AlertInfo>> recentAlerts() async => ((await _get('/api/alerts/recent?limit=100'))['alerts'] as List).map((e) => AlertInfo.fromJson(Map<String, dynamic>.from(e as Map))).toList();
 
   @override
   Future<AlertInfo> alert(String id) async => AlertInfo.fromJson((await _get('/api/alerts/$id'))['alert'] as Json);

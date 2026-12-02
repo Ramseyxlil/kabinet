@@ -70,6 +70,28 @@ resource embeddings 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01
   dependsOn: [deployment]
 }
 
+// Health profile: lab reports read with the layout model (S0; the free account belongs to another project).
+resource docIntel 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
+  name: 'di-kabinet-${suffix}'
+  location: location
+  tags: tags
+  kind: 'FormRecognizer'
+  sku: { name: 'S0' }
+  properties: { customSubDomainName: 'di-kabinet-${suffix}', publicNetworkAccess: 'Enabled' }
+}
+
+// Pharmacy finder. Maps accounts are not offered in South Africa North; searches carry no personal data.
+resource maps 'Microsoft.Maps/accounts@2024-07-01-preview' = {
+  name: 'maps-kabinet-${suffix}'
+  location: 'westeurope'
+  tags: tags
+  kind: 'Gen2'
+  sku: { name: 'G2' }
+  properties: {}
+}
+
+output docIntelEndpoint string = docIntel.properties.endpoint
+output docIntelName string = docIntel.name
 output contentSafetyEndpoint string = contentSafety.properties.endpoint
 output contentSafetyName string = contentSafety.name
 output openAiEndpoint string = openAi.properties.endpoint

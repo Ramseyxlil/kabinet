@@ -300,7 +300,15 @@ class AlertInfo {
   final List<String> nrns;
   final List<String> batches;
   final String? bodyText;
-  const AlertInfo({required this.id, required this.title, required this.publishedAt, required this.alertType, required this.sourceUrl, this.nrns = const [], this.batches = const [], this.bodyText});
+
+  /// nafdac or who.
+  final String source;
+
+  /// medicine, food, infant_formula, cosmetic, herbal or other.
+  final String productCategory;
+  final List<String> productNames;
+  final List<String> manufacturers;
+  const AlertInfo({required this.id, required this.title, required this.publishedAt, required this.alertType, required this.sourceUrl, this.nrns = const [], this.batches = const [], this.bodyText, this.source = 'nafdac', this.productCategory = 'medicine', this.productNames = const [], this.manufacturers = const []});
   factory AlertInfo.fromJson(Json j) => AlertInfo(
         id: j['id'] as String,
         title: j['title'] as String,
@@ -310,8 +318,12 @@ class AlertInfo {
         nrns: (j['nrns'] as List? ?? []).map((e) => e.toString()).toList(),
         batches: (j['batches'] as List? ?? []).map((e) => e.toString()).toList(),
         bodyText: j['bodyText'] as String?,
+        source: j['source'] as String? ?? 'nafdac',
+        productCategory: j['productCategory'] as String? ?? 'medicine',
+        productNames: [for (final p in (j['products'] as List? ?? [])) if (p is Map && p['name'] is String) p['name'] as String else if (p is String) p],
+        manufacturers: (j['manufacturers'] as List? ?? []).map((e) => e.toString()).toList(),
       );
-  Json toJson() => {'id': id, 'title': title, 'publishedAt': publishedAt.toIso8601String(), 'alertType': alertType, 'sourceUrl': sourceUrl, 'nrns': nrns, 'batches': batches};
+  Json toJson() => {'id': id, 'title': title, 'publishedAt': publishedAt.toIso8601String(), 'alertType': alertType, 'sourceUrl': sourceUrl, 'nrns': nrns, 'batches': batches, 'source': source, 'productCategory': productCategory, 'products': [for (final n in productNames) {'name': n}], 'manufacturers': manufacturers};
 }
 
 class AlertMatch {

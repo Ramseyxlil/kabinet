@@ -23,6 +23,7 @@ export async function encryptHealth(h: HealthProfile): Promise<string> {
     g6pd: h.g6pd ?? null,
     genotype: h.genotype ?? null,
     emergencyContact: h.emergencyContact ?? null,
+    birthDate: h.birthDate ?? null,
   });
 }
 

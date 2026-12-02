@@ -27,7 +27,20 @@ export interface PlayClient {
   revokeAndRefund(token: string): Promise<void>;
   /** Read-only check: the subscription products of the app (monetization.subscriptions.list). */
   listSubscriptions(): Promise<{ status: number; products: string[]; plans?: PlayPlan[]; error?: string }>;
+  /** Each base plan's price per region. */
+  getPrices(productId: string): Promise<PlanPrice[]>;
+  /** Sets one region's price of a base plan for new subscribers (existing ones keep theirs). */
+  setPrice(productId: string, basePlanId: string, regionCode: string, amount: number, currencyCode: string): Promise<{ before: PlanPrice | null; after: PlanPrice }>;
 }
+
+export type PlanPrice = { basePlanId: string; regionCode: string; currencyCode: string; amount: number };
+
+type Money = { currencyCode: string; units?: string; nanos?: number };
+const toAmount = (m: Money) => Number(m.units ?? 0) + (m.nanos ?? 0) / 1e9;
+const toMoney = (amount: number, currencyCode: string): Money => {
+  const units = Math.floor(amount);
+  return { currencyCode, units: String(units), nanos: Math.round((amount - units) * 1e9) };
+};
 
 /** One subscription product as Play Console has it: base plans and offers (read-only check). */
 export type PlayPlan = {
@@ -139,6 +152,22 @@ class GooglePlay implements PlayClient {
       plans.push(plan);
     }
     return { status: r.status, products: subs.map((x) => x.productId), plans };
+  }
+  async getPrices(productId: string): Promise<PlanPrice[]> {
+    const sub = (await (await call(`/subscriptions/${encodeURIComponent(productId)}`)).json()) as { basePlans?: Array<{ basePlanId: string; regionalConfigs?: Array<{ regionCode: string; price: Money }> }> };
+    return (sub.basePlans ?? []).flatMap((b) => (b.regionalConfigs ?? []).map((r) => ({ basePlanId: b.basePlanId, regionCode: r.regionCode, currencyCode: r.price.currencyCode, amount: toAmount(r.price) })));
+  }
+  async setPrice(productId: string, basePlanId: string, regionCode: string, amount: number, currencyCode: string) {
+    const path = `/subscriptions/${encodeURIComponent(productId)}`;
+    const sub = (await (await call(path)).json()) as { basePlans?: Array<{ basePlanId: string; regionalConfigs?: Array<{ regionCode: string; price: Money }> }> } & Record<string, unknown>;
+    const plan = (sub.basePlans ?? []).find((b) => b.basePlanId === basePlanId);
+    if (!plan) throw new Error(`no base plan ${basePlanId}`);
+    const cfg = (plan.regionalConfigs ?? []).find((r) => r.regionCode === regionCode);
+    const before = cfg ? { basePlanId, regionCode, currencyCode: cfg.price.currencyCode, amount: toAmount(cfg.price) } : null;
+    if (cfg) cfg.price = toMoney(amount, currencyCode);
+    else (plan.regionalConfigs ??= []).push({ regionCode, price: toMoney(amount, currencyCode) });
+    await call(`${path}?updateMask=basePlans&regionsVersion.version=2022%2F02`, { method: "PATCH", body: JSON.stringify(sub) });
+    return { before, after: { basePlanId, regionCode, currencyCode, amount } };
   }
   async getSubscription(token: string) {
     return (await (await call(`/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`)).json()) as SubscriptionV2;

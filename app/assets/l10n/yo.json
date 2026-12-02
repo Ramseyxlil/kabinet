@@ -74,6 +74,316 @@
   "reviewed": false,
   "safety": false
  },
+ "healthProfile": {
+  "text": "Profaili ilera",
+  "reviewed": false,
+  "safety": false
+ },
+ "healthProfileBody": {
+  "text": "Awọn ipo, awọn aiṣedeede, awọn oogun, awọn kika, awọn abajade laabu ati awọn ajesara lori akoko kan. Kabinet tọju awọn abajade rẹ ati pe ko tumọ wọn.",
+  "reviewed": false,
+  "safety": false
+ },
+ "addLabResult": {
+  "text": "Ṣafikun abajade lab kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "immunisations": {
+  "text": "Awọn ajesara",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportFhir": {
+  "text": "Export fun ile-iwosan kan (FHIR)",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareWithFamily": {
+  "text": "Pin pẹlu awọn alabojuto ẹbi",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareWithFamilyBody": {
+  "text": "Nikan abajade yii. O le da pinpin pin nigbakugba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "timeline": {
+  "text": "Akoko akoko",
+  "reviewed": false,
+  "safety": false
+ },
+ "timelineEmpty": {
+  "text": "Ko si nkankan nibi sibẹsibẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkLabResult": {
+  "text": "Wo ohun tí a kà",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkLabBody": {
+  "text": "Ṣayẹwo gbogbo iye lodi si ijabọ naa. Ṣe atunṣe ohunkohun ti ko tọ, ki o yọ ohunkohun ti ko ni abajade.",
+  "reviewed": false,
+  "safety": false
+ },
+ "labTitleOptional": {
+  "text": "Orukọ ti idanwo (aṣayan)",
+  "reviewed": false,
+  "safety": false
+ },
+ "unclearValue": {
+  "text": "A ko le ka eyi ni kedere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "testName": {
+  "text": "Idanwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "value": {
+  "text": "Abajade",
+  "reviewed": false,
+  "safety": false
+ },
+ "unit": {
+  "text": "Unit",
+  "reviewed": false,
+  "safety": false
+ },
+ "referenceRange": {
+  "text": "Ibiti itọkasi lori ijabọ naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkedAgainstReport": {
+  "text": "Mo ṣayẹwo eyi lodi si ijabọ naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "needsBirthDate": {
+  "text": "Ṣafikun ọjọ ibimọ ọmọ naa ninu awọn alaye ilera rẹ lati rii nigbati awọn ajesara yẹ ki o yẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "immunisationNote": {
+  "text": "Lati iṣeto deede ti Nigeria. Oṣiṣẹ ilera rẹ pinnu iru awọn ajesara lati fun.",
+  "reviewed": false,
+  "safety": false
+ },
+ "givenOn": {
+  "text": "Fi fun",
+  "reviewed": false,
+  "safety": false
+ },
+ "dueOn": {
+  "text": "Nitori",
+  "reviewed": false,
+  "safety": false
+ },
+ "markGiven": {
+  "text": "Fún Máàkù",
+  "reviewed": false,
+  "safety": false
+ },
+ "source": {
+  "text": "Orisun",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeProducts": {
+  "text": "Awọn ọja ile",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeProductsBody": {
+  "text": "Ounjẹ, wara ọmọ, ohun ikunra ati awọn ọja eweko ti o ni ni ile. Kabinet ṣayẹwo wọn lodi si NAFDAC ati awọn itaniji WHO. Wọn duro lori foonu yii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noHomeProducts": {
+  "text": "Ko si awọn ọja ile sibẹsibẹ. Ṣafikun ọkan lati gbọ ti itaniji kan ba lorukọ rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "addProduct": {
+  "text": "Ṣafikun ọja kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapLabel": {
+  "text": "Mú àmì náà",
+  "reviewed": false,
+  "safety": false
+ },
+ "productName": {
+  "text": "Orukọ ọja",
+  "reviewed": false,
+  "safety": false
+ },
+ "brandOptional": {
+  "text": "Brand (aṣayan)",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacOptional": {
+  "text": "NAFDAC nọmba (aṣayan)",
+  "reviewed": false,
+  "safety": false
+ },
+ "batchOptional": {
+  "text": "Ipele (aṣayan)",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_food": {
+  "text": "Oúnjẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_infant_formula": {
+  "text": "Agbekalẹ ọmọ-ọwọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_cosmetic": {
+  "text": "Kosimetik",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_herbal": {
+  "text": "Egbogi",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_medicine": {
+  "text": "Awọn oogun",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchSure": {
+  "text": "Itaniji NAFDAC lorukọ ọja yii. Dẹkun lilo rẹ ki o tọju idii naa. Beere lọwọ oniwosan oogun tabi pe NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchCheckBatch": {
+  "text": "Itaniji kan lorukọ ọja bii eleyi. Ṣayẹwo ipele lori idii rẹ lodi si itaniji naa, tabi beere lọwọ oniwosan onisegun.",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchWho": {
+  "text": "WHO ni itaniji fun ọja bii eleyi. NAFDAC ko ti jẹrisi rẹ fun Nigeria. Ṣayẹwo ipele naa ki o beere lọwọ oniwosan onisegun.",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsForYou": {
+  "text": "Fún ẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsNafdac": {
+  "text": "Gbogbo NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsWho": {
+  "text": "TA",
+  "reviewed": false,
+  "safety": false
+ },
+ "allTypes": {
+  "text": "Gbogbo",
+  "reviewed": false,
+  "safety": false
+ },
+ "findPharmacy": {
+  "text": "Wa ile elegbogi kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "findPharmacyBody": {
+  "text": "Wo awọn ile elegbogi nitosi rẹ, pẹlu bọtini ipe ati awọn itọnisọna. Kabinet lo ipo isunmọ rẹ nikan fun wiwa yii ati pe ko tọju rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "findNearMe": {
+  "text": "Wa awọn ile elegbogi nitosi mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "noLocation": {
+  "text": "A ko le gba ipo rẹ. Tan ipo fun Kabinet, tabi beere lọwọ oniwosan oogun ti o mọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPharmaciesNear": {
+  "text": "Ko si awọn ile elegbogi ti a rii nitosi rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pharmaciesNote": {
+  "text": "Ti o sunmọ julọ ni akọkọ. Kabinet ko ṣe ipo tabi ṣeduro awọn ile elegbogi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "call": {
+  "text": "Pe",
+  "reviewed": false,
+  "safety": false
+ },
+ "directions": {
+  "text": "Awọn itọnisọna",
+  "reviewed": false,
+  "safety": false
+ },
+ "askAboutThis": {
+  "text": "Béèrè nípa oògùn yìí",
+  "reviewed": false,
+  "safety": false
+ },
+ "askKabinet": {
+  "text": "Beere lọwọ Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "askIntro": {
+  "text": "Beere nipa awọn oogun rẹ tabi nipa ohun elo naa. Mo dahun nikan lati awọn iwe pẹlẹbẹ oogun ati iranlọwọ Kabinet , ati pe Mo fihan ọ awọn ọrọ iwe ti Mo lo.",
+  "reviewed": false,
+  "safety": false
+ },
+ "askHint": {
+  "text": "Tẹ ìbéèrè rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "askFooter": {
+  "text": "Kabinet ko ṣe iwadii ati pe ko rọpo oniwosan oniwosan tabi dokita rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample1": {
+  "text": "Báwo ni mo ṣe lè tọ́jú oògùn yìí?",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample2": {
+  "text": "Ṣe Mo le lo ti o ba jẹ pe Mo loyun?",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample3": {
+  "text": "Kini awọ dupa, amber ati pupa tumọ si?",
+  "reviewed": false,
+  "safety": false
+ },
+ "callEmergency": {
+  "text": "Pe 112",
+  "reviewed": false,
+  "safety": false
+ },
  "searchCabinet": {
   "text": "Wa nipasẹ orukọ, eroja tabi nọmba NAFDAC",
   "reviewed": false,

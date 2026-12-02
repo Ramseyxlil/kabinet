@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
 import '../widgets/emergency_card.dart';
+import 'pharmacies.dart';
 
 /// One turn in the conversation: the question and what came back.
 class _Turn {
@@ -166,7 +167,13 @@ class _AnswerView extends StatelessWidget {
         ],
         if (a['suggestPharmacist'] == true) ...[
           const SizedBox(height: 10),
-          Row(children: [Icon(Icons.local_pharmacy_outlined, color: K.green, size: 20), const SizedBox(width: 8), Expanded(child: Text(s.t('askPharmacist'), style: const TextStyle(fontWeight: FontWeight.w700)))]),
+          InkWell(
+            onTap: s.flag('pharmacy_finder') ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PharmacyFinderScreen())) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [Icon(Icons.local_pharmacy_outlined, color: K.green, size: 20), const SizedBox(width: 8), Expanded(child: Text(s.t('askPharmacist'), style: const TextStyle(fontWeight: FontWeight.w700))), if (s.flag('pharmacy_finder')) Icon(Icons.chevron_right, color: K.muted)]),
+            ),
+          ),
         ],
       ]),
     );

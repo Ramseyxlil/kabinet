@@ -180,6 +180,8 @@ describe("billing", () => {
       acknowledge: async (_p, t) => void acked.push(t),
       revokeAndRefund: async (t) => void refunded.push(t),
       listSubscriptions: async () => ({ status: 200, products: ["family_care"] }),
+      getPrices: async () => [],
+      setPrice: async (_p, basePlanId, regionCode, amount, currencyCode) => ({ before: null, after: { basePlanId, regionCode, currencyCode, amount } }),
     });
     familyId = (await post("/api/families", auth, { name: "Care family", displayName: "Ada" })).json().family.id;
     payer2 = await h.signedIn("payer2@example.com");

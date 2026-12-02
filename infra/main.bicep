@@ -164,6 +164,7 @@ module web 'modules/web.bicep' = {
       OPENAI_DEPLOYMENT: openAiDeploymentName
       OPENAI_EMBEDDING_DEPLOYMENT: 'text-embedding-3-small'
       CONTENT_SAFETY_ENDPOINT: ai.outputs.contentSafetyEndpoint
+      DOC_INTELLIGENCE_ENDPOINT: ai.outputs.docIntelEndpoint
       SPEECH_ENDPOINT: ai.outputs.speechEndpoint
       SPEECH_REGION: location
       SPEECH_RESOURCE_ID: ai.outputs.speechId
@@ -239,6 +240,7 @@ module roles 'modules/roles.bicep' = {
     acsName: comms.outputs.name
     workspaceName: monitoring.outputs.workspaceName
     contentSafetyName: ai.outputs.contentSafetyName
+    docIntelName: ai.outputs.docIntelName
   }
 }
 

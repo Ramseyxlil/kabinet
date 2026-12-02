@@ -9,8 +9,31 @@ Public build status of Kabinet. Setup-specific details (resource names, links, r
 | 0 | Open source prep | Done (29 Nov 2026), see below |
 | 1 | Glitch audit, stability and observability | Done (2 Dec 2026), see below |
 | 2 | Information architecture and app rebuild | Done (2 Dec 2026), see below |
-| 3 | New features | Next |
-| 4 to 6 | Agents, Mission control, safety suite and release | Planned |
+| 3 | New features | Done (2 Dec 2026), see below |
+| 4 | Agent workforce | Next |
+| 5 to 6 | Mission control, safety suite and release | Planned |
+
+### Phase 3: new features (2 Dec 2026)
+
+- **Ask Kabinet:** questions about a person's medicines are answered only from leaflet text and Kabinet's help pages, found by vector search inside Azure SQL (`VECTOR(512)`, `text-embedding-3-small`). Every answer quotes its source; a quote that is not word for word in the leaflet is dropped, doses appear only as exact quotes, and anything not found says "I could not find this in the leaflet. Ask your pharmacist." Azure AI Content Safety checks every question (and prompt shields catch attempts to override the instructions) and every answer. No question text is stored or logged.
+- **Emergency card:** emergency words in English, Pidgin, Yoruba, Hausa or Igbo, anywhere a person types (Ask Kabinet, the diary, support), show the fixed "Go to a clinic or pharmacist now" card with a call button, before any model runs.
+- **Health profile:** a timeline per person (medicines, readings, lab results, vaccines, documents), lab reports read with Azure AI Document Intelligence and confirmed value by value (unclear values must be corrected or ticked), export as PDF and as FHIR R4 (Patient, AllergyIntolerance, Condition, MedicationStatement, Immunization, Observation). Kabinet never interprets a result.
+- **Per-item sharing:** each lab result is private until the person shares it with their family carers, one by one; carers see the timeline only when the person shares health, never documents or where a vaccine was given.
+- **Immunisation tracker:** the NPHCDA schedule (23 doses) with due, overdue and given, behind the `immunisation` flag until the owner approves the schedule file.
+- **Leaflet-stated interactions:** amber, with the exact leaflet sentence and "Ask your pharmacist before taking both", behind the `leaflet_interactions` flag.
+- **WHO alerts:** the WHO medical product alerts are read daily and can only ever give amber ("WHO has warned about a product like this"); red for authenticity still comes only from an approved NAFDAC alert. Alerts has For you, All NAFDAC and WHO tabs with category filters.
+- **Home products:** cosmetics, food, herbal, household and device alerts matched to products a person adds by name; new alerts in these categories wait for approval.
+- **Pharmacy finder:** nearest pharmacies by distance only (Azure Maps), from a red or amber verdict and from Me, with call and directions. Only an approximate location is sent.
+- **Prices:** the owner can read and change each base plan's price per region through the Play Developer API, with a typed confirmation and an audit entry (the Mission control screen comes in Phase 5). Existing subscribers keep their price. The paywall stays off.
+- **Payments:** restore purchases, Manage in Play and "any member can pay" were checked in code and tests. The license-tester purchase on a device is still to be done by the owner.
+- **Languages:** drafts of the 62 new strings in Yoruba, Hausa and Igbo (572 strings in all), in the review queue.
+
+| Check | Result |
+| --- | --- |
+| API tests | 267 passed (31 new: Ask Kabinet, emergency words, interactions, WHO, pharmacies, health profile, per-item sharing, prices) |
+| Functions tests | 49 passed (3 new: knowledge index, WHO list) |
+| Flutter tests | 246 passed, crawler 65 passed (Ask, emergency card, home products, pharmacies, alerts tabs, health profile) |
+| Accessibility checks on every screen (labels, 48 dp targets, contrast) | Passed, including the new screens |
 
 ### Phase 2: information architecture and app rebuild (2 Dec 2026)
 

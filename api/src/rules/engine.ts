@@ -20,6 +20,7 @@ export type HealthProfile = {
   g6pd?: "normal" | "deficient" | "unknown" | null;
   genotype?: "AA" | "AS" | "SS" | "AC" | "SC" | "unknown" | null;
   emergencyContact?: { name: string; phone: string } | null;
+  birthDate?: string | null;
 };
 
 export type RulePerson = { id: string; displayName: string; health: HealthProfile };

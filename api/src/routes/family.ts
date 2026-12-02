@@ -7,6 +7,7 @@ import { js, pj } from "../lib/json.js";
 import { randomToken, sha256 } from "../lib/crypto.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { encryptHealth, requireConsent, toPersonOut } from "../services/persons.js";
+import { buildTimeline } from "./healthProfile.js";
 import {
   MAX_FAMILIES_PER_ACCOUNT, MAX_PEOPLE, SHARE_ITEMS, can, isCarer, myFamilies, myRow, requireCan, requireFeature, shareOf, targetRow,
   type FamilyMemberRow, type Share,
@@ -289,6 +290,16 @@ export async function familyRoutes(app: FastifyInstance) {
     const p = await d.person.findFirst({ where: { id: personId, householdId: t.householdId, deletedAt: null } });
     if (!p) throw new HttpError(404, "person_not_found");
     return { person: await toPersonOut(p) };
+  });
+
+  // A carer's view of the health timeline: only with "health" shared, and lab results only one by one.
+  app.get("/api/families/:id/people/:fmId/timeline", async (req) => {
+    const { d, t, personId } = await view(req, "health");
+    const p = await d.person.findFirst({ where: { id: personId, householdId: t.householdId, deletedAt: null } });
+    if (!p) throw new HttpError(404, "person_not_found");
+    const out = await toPersonOut(p);
+    const items = await buildTimeline(d, t.householdId, personId, t.role !== "dependant");
+    return { person: out, conditions: out.health.conditions ?? [], allergies: out.health.allergies ?? [], items };
   });
 
   app.patch("/api/families/:id/people/:fmId/health", async (req) => {

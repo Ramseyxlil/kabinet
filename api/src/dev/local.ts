@@ -140,6 +140,10 @@ export function fakeModel(): ModelClient {
 }
 
 // --- Fake Play: tokens starting with "test-" are active family_care subscriptions ---
+const localPrices = new Map([
+  ["monthly:NG", { basePlanId: "monthly", regionCode: "NG", currencyCode: "NGN", amount: 1500 }],
+  ["yearly:NG", { basePlanId: "yearly", regionCode: "NG", currencyCode: "NGN", amount: 15000 }],
+]);
 export function fakePlay(): PlayClient {
   return {
     async getSubscription(token: string): Promise<SubscriptionV2> {
@@ -158,6 +162,16 @@ export function fakePlay(): PlayClient {
     async acknowledge() {},
     async revokeAndRefund(token: string) {
       log("fake Play refund", { token: token.slice(0, 8) });
+    },
+    async getPrices() {
+      return [...localPrices.values()];
+    },
+    async setPrice(_p: string, basePlanId: string, regionCode: string, amount: number, currencyCode: string) {
+      const key = `${basePlanId}:${regionCode}`;
+      const before = localPrices.get(key) ?? null;
+      const after = { basePlanId, regionCode, currencyCode, amount };
+      localPrices.set(key, after);
+      return { before, after };
     },
     async listSubscriptions() {
       const phases = ["P1M free"];

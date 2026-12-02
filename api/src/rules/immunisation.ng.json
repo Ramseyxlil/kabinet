@@ -1,0 +1,32 @@
+{
+  "version": "2026-12-02",
+  "flag": "immunisation",
+  "reviewStatus": "pending_owner_approval",
+  "source": "National Primary Health Care Development Agency (NPHCDA), Nigeria National Routine Immunization Schedule, as published by NPHCDA and WHO Nigeria (2023 revision, with HPV for girls 9 to 14 introduced in 2023). Meningitis A is given in the meningitis belt states; check with your health worker.",
+  "note": "Kabinet shows when a dose is due by age only. It never says whether a child should or should not have a vaccine; that is for the health worker.",
+  "vaccines": [
+    { "key": "bcg", "name": "BCG", "ageDays": 0, "graceDays": 28 },
+    { "key": "opv0", "name": "OPV 0 (polio)", "ageDays": 0, "graceDays": 14 },
+    { "key": "hepb0", "name": "Hepatitis B birth dose", "ageDays": 0, "graceDays": 1 },
+    { "key": "opv1", "name": "OPV 1 (polio)", "ageDays": 42, "graceDays": 28 },
+    { "key": "penta1", "name": "Pentavalent 1 (DPT, hepatitis B, Hib)", "ageDays": 42, "graceDays": 28 },
+    { "key": "pcv1", "name": "PCV 1 (pneumococcal)", "ageDays": 42, "graceDays": 28 },
+    { "key": "rota1", "name": "Rotavirus 1", "ageDays": 42, "graceDays": 28 },
+    { "key": "ipv1", "name": "IPV 1 (polio injection)", "ageDays": 42, "graceDays": 28 },
+    { "key": "opv2", "name": "OPV 2 (polio)", "ageDays": 70, "graceDays": 28 },
+    { "key": "penta2", "name": "Pentavalent 2", "ageDays": 70, "graceDays": 28 },
+    { "key": "pcv2", "name": "PCV 2", "ageDays": 70, "graceDays": 28 },
+    { "key": "rota2", "name": "Rotavirus 2", "ageDays": 70, "graceDays": 28 },
+    { "key": "opv3", "name": "OPV 3 (polio)", "ageDays": 98, "graceDays": 28 },
+    { "key": "penta3", "name": "Pentavalent 3", "ageDays": 98, "graceDays": 28 },
+    { "key": "pcv3", "name": "PCV 3", "ageDays": 98, "graceDays": 28 },
+    { "key": "ipv2", "name": "IPV 2 (polio injection)", "ageDays": 98, "graceDays": 28 },
+    { "key": "rota3", "name": "Rotavirus 3", "ageDays": 98, "graceDays": 28 },
+    { "key": "vita1", "name": "Vitamin A, first dose", "ageDays": 182, "graceDays": 60 },
+    { "key": "mcv1", "name": "Measles 1", "ageDays": 273, "graceDays": 60 },
+    { "key": "yf", "name": "Yellow fever", "ageDays": 273, "graceDays": 60 },
+    { "key": "mena", "name": "Meningitis A (meningitis belt states)", "ageDays": 273, "graceDays": 60 },
+    { "key": "mcv2", "name": "Measles 2", "ageDays": 456, "graceDays": 90 },
+    { "key": "hpv", "name": "HPV (girls 9 to 14 years)", "ageDays": 3287, "graceDays": 1826, "sex": "female" }
+  ]
+}

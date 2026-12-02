@@ -74,6 +74,316 @@
   "reviewed": false,
   "safety": false
  },
+ "healthProfile": {
+  "text": "Bayanin lafiya",
+  "reviewed": false,
+  "safety": false
+ },
+ "healthProfileBody": {
+  "text": "Yanayi, allergies, magunguna, karatu, sakamakon dakin gwaje-gwaje da allurar rigakafi a kan lokaci guda. Kabinet kiyaye sakamakonku kuma baya fassara su.",
+  "reviewed": false,
+  "safety": false
+ },
+ "addLabResult": {
+  "text": "Ƙara Lab Result",
+  "reviewed": false,
+  "safety": false
+ },
+ "immunisations": {
+  "text": "Sinadarai na rigakafin kamuwa da cuta",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportFhir": {
+  "text": "Fitarwa don Asibiti (FHIR)",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareWithFamily": {
+  "text": "Raba tare da masu kula da iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareWithFamilyBody": {
+  "text": "Kawai wannan sakamakon. Kuna iya dakatar da rabawa kowane lokaci.",
+  "reviewed": false,
+  "safety": false
+ },
+ "timeline": {
+  "text": "Jerin lokuta",
+  "reviewed": false,
+  "safety": false
+ },
+ "timelineEmpty": {
+  "text": "Babu wani abu a nan tukuna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkLabResult": {
+  "text": "Duba abin da muka karanta",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkLabBody": {
+  "text": "Bincika kowane darajar akan rahoton. Gyara duk abin da ba daidai ba kuma cire duk abin da ba sakamako bane.",
+  "reviewed": false,
+  "safety": false
+ },
+ "labTitleOptional": {
+  "text": "Sunan gwajin gwaji (zaɓi)",
+  "reviewed": false,
+  "safety": false
+ },
+ "unclearValue": {
+  "text": "Ba za mu iya karanta wannan a fili ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "testName": {
+  "text": "Gwaji",
+  "reviewed": false,
+  "safety": false
+ },
+ "value": {
+  "text": "Sakamakon",
+  "reviewed": false,
+  "safety": false
+ },
+ "unit": {
+  "text": "Naúrar",
+  "reviewed": false,
+  "safety": false
+ },
+ "referenceRange": {
+  "text": "Reference range on the report",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkedAgainstReport": {
+  "text": "Na duba wannan a kan rahoton",
+  "reviewed": false,
+  "safety": false
+ },
+ "needsBirthDate": {
+  "text": "Ƙara ranar haihuwar jariri a cikin bayanan lafiyar su don ganin lokacin da za a yi allurar rigakafi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "immunisationNote": {
+  "text": "Daga jadawalin yau da kullun na Najeriya. Ma'aikacin kiwon lafiya ya yanke shawara game da allurar rigakafin da za a bayar.",
+  "reviewed": false,
+  "safety": false
+ },
+ "givenOn": {
+  "text": "An bayar",
+  "reviewed": false,
+  "safety": false
+ },
+ "dueOn": {
+  "text": "Saboda",
+  "reviewed": false,
+  "safety": false
+ },
+ "markGiven": {
+  "text": "An bayar da Mark",
+  "reviewed": false,
+  "safety": false
+ },
+ "source": {
+  "text": "Source",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeProducts": {
+  "text": "Kayayyakin gida",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeProductsBody": {
+  "text": "Abinci, madarar jariri, kayan shafawa da kayan ganye da kuke da su a gida. Kabinet duba su a kan NAFDAC da faɗakarwar WHO. Suna ci gaba da kasancewa a kan wannan wayar.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noHomeProducts": {
+  "text": "Babu samfuran gida tukuna. Ƙara ɗaya don jin idan faɗakarwar ta suna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "addProduct": {
+  "text": "Ƙara samfurin",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapLabel": {
+  "text": "Snap da lakabin",
+  "reviewed": false,
+  "safety": false
+ },
+ "productName": {
+  "text": "Sunan samfurin",
+  "reviewed": false,
+  "safety": false
+ },
+ "brandOptional": {
+  "text": "Brand (zaɓi)",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacOptional": {
+  "text": "NAFDAC lambar (zaɓi)",
+  "reviewed": false,
+  "safety": false
+ },
+ "batchOptional": {
+  "text": "Batch (zaɓi)",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_food": {
+  "text": "Abinci",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_infant_formula": {
+  "text": "Formula na jarirai",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_cosmetic": {
+  "text": "Kayan kwalliya",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_herbal": {
+  "text": "Herbal",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_medicine": {
+  "text": "Magunguna",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchSure": {
+  "text": "Faɗakarwar NAFDAC ta kira wannan samfurin. Dakatar da amfani da shi kuma kiyaye fakitin. Tambayi mai ba da magani ko kira NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchCheckBatch": {
+  "text": "Faɗakarwa yana kiran samfurin kamar wannan. Duba rukunin da ke kan fakitin ku akan faɗakarwa, ko tambayi mai ba da magani.",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchWho": {
+  "text": "WHO tana da faɗakarwa game da samfurin kamar wannan. NAFDAC ba ta tabbatar da shi ga Najeriya ba. Duba rukunin kuma tambayi likitan magunguna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsForYou": {
+  "text": "Domin kai",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsNafdac": {
+  "text": "Duk NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsWho": {
+  "text": "WANE",
+  "reviewed": false,
+  "safety": false
+ },
+ "allTypes": {
+  "text": "Duk",
+  "reviewed": false,
+  "safety": false
+ },
+ "findPharmacy": {
+  "text": "Nemi kantin magani",
+  "reviewed": false,
+  "safety": false
+ },
+ "findPharmacyBody": {
+  "text": "Duba kantin magani kusa da ku, tare da maɓallin kira da umarni. Kabinet amfani da wurin ku kawai don wannan binciken kuma baya kiyaye shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "findNearMe": {
+  "text": "Nemo kantan magani kusa da ni",
+  "reviewed": false,
+  "safety": false
+ },
+ "noLocation": {
+  "text": "Ba za mu iya samun wurin ku ba. Kunna wuri don Kabinet, ko tambayi mai ba da magani da kuka sani.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPharmaciesNear": {
+  "text": "Ba a samu kantin magani a kusa da kai ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pharmaciesNote": {
+  "text": "Mafi kusa na farko. Kabinet ba ya ba da shawara ko bayar da shawarar kantin magani.",
+  "reviewed": false,
+  "safety": false
+ },
+ "call": {
+  "text": "Kira",
+  "reviewed": false,
+  "safety": false
+ },
+ "directions": {
+  "text": "Jagora",
+  "reviewed": false,
+  "safety": false
+ },
+ "askAboutThis": {
+  "text": "Tambayi game da wannan magani",
+  "reviewed": false,
+  "safety": false
+ },
+ "askKabinet": {
+  "text": "Tambayi Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "askIntro": {
+  "text": "Tambayi game da magungunan ku ko game da app. Ina amsa kawai daga takardun magani da taimako Kabinet , kuma na nuna muku kalmomin takardun da na yi amfani da su.",
+  "reviewed": false,
+  "safety": false
+ },
+ "askHint": {
+  "text": "Rubuta tambayarka",
+  "reviewed": false,
+  "safety": false
+ },
+ "askFooter": {
+  "text": "Kabinet ba ya ganewa kuma baya maye gurbin likitan ku ko likitan ku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample1": {
+  "text": "Ta yaya zan adana wannan magani?",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample2": {
+  "text": "Zan iya shan shi idan ina da ciki?",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample3": {
+  "text": "Menene ma'anar kore, amber da ja?",
+  "reviewed": false,
+  "safety": false
+ },
+ "callEmergency": {
+  "text": "Kira 112",
+  "reviewed": false,
+  "safety": false
+ },
  "searchCabinet": {
   "text": "Bincika ta suna, sinadarin ko lambar NAFDAC",
   "reviewed": false,

@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/doodle.dart';
 import 'account.dart';
 import 'followups.dart' show NafdacReportScreen;
+import 'pharmacies.dart';
 import 'ask_notifications.dart';
 
 String _shareText(String lang, String verdict, String name, String link) {
@@ -111,6 +112,11 @@ class VerdictScreen extends StatelessWidget {
           ] else ...[
             SectionTitle(v == 'green' ? s.t('checksPassed') : s.t('whyThis')),
             for (final reason in r.reasons) _ReasonCard(reason),
+          ],
+          if (v != 'green' && s.flag('pharmacy_finder')) ...[
+            const SizedBox(height: 4),
+            SecondaryButton(s.t('findPharmacy'), icon: Icons.local_pharmacy_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PharmacyFinderScreen()))),
+            const SizedBox(height: 6),
           ],
           if (v == 'red') ...[
             const SizedBox(height: 4),

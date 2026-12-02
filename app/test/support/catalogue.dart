@@ -1,4 +1,6 @@
 import 'package:kabinet/screens/ask.dart';
+import 'package:kabinet/screens/home_products.dart';
+import 'package:kabinet/screens/pharmacies.dart';
 import 'package:kabinet/screens/account.dart';
 import 'package:kabinet/screens/controls.dart';
 import 'package:kabinet/screens/care/appearance.dart';
@@ -68,7 +70,9 @@ final screens = <ScreenCase>[
   ScreenCase('18_today', () => const HomeShell(initialTab: 0), 'Doses today'),
   ScreenCase('19_cabinet', () => const HomeShell(initialTab: 1), 'Cabinet'),
   ScreenCase('20_pack_detail', () => const PackDetailScreen(packId: 'k-para'), 'Paracetamol Paediatric Syrup'),
-  ScreenCase('21_alerts', () => const AlertsPage(), 'Recent NAFDAC alerts'),
+  ScreenCase('21_alerts', () => const AlertsPage(), 'All NAFDAC'),
+  ScreenCase('26_home_products', () => const HomeProductsScreen(), 'Home products'),
+  ScreenCase('27_pharmacies', () => const PharmacyFinderScreen(), 'Find pharmacies near me'),
   ScreenCase('22_alert_detail', () => AlertDetailScreen(alertId: 'a-042', match: FakeApi.matches.first), 'Stop using this pack'),
   ScreenCase('23_family', () => const HomeShell(initialTab: 3), 'People'),
   ScreenCase('24_me', () => const HomeShell(initialTab: 4), 'Language'),

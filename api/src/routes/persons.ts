@@ -19,6 +19,8 @@ export const Health = z.object({
   g6pd: z.enum(["normal", "deficient", "unknown"]).nullable().optional(),
   genotype: z.enum(["AA", "AS", "SS", "AC", "SC", "unknown"]).nullable().optional(),
   emergencyContact: z.object({ name: z.string().min(1).max(80), phone: z.string().min(5).max(20) }).nullable().optional(),
+  /** For a child, the immunisation schedule counts from this (YYYY-MM-DD). */
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
 });
 const PersonIn = z.object({ displayName: z.string().min(1).max(80), health: Health.default({}) });
 

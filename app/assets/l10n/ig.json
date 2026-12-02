@@ -74,6 +74,316 @@
   "reviewed": false,
   "safety": false
  },
+ "healthProfile": {
+  "text": "Profaịlụ ahụike",
+  "reviewed": false,
+  "safety": false
+ },
+ "healthProfileBody": {
+  "text": "Ọnọdụ, allergies, ọgwụ, ịgụ, nsonaazụ ụlọ nyocha na ọgwụ mgbochi n'otu usoro iheomume. Kabinet na-edebe nsonaazụ gị ma ghara ịkọwa ha.",
+  "reviewed": false,
+  "safety": false
+ },
+ "addLabResult": {
+  "text": "Tinye nsonaazụ ụlọ nyocha",
+  "reviewed": false,
+  "safety": false
+ },
+ "immunisations": {
+  "text": "Ọgwụ mgbochi",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportFhir": {
+  "text": "Mbupụ maka ụlọ ọgwụ (FHIR)",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareWithFamily": {
+  "text": "Soro ndị na-elekọta ezinụlọ na-ekerịta ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareWithFamilyBody": {
+  "text": "Naanị nsonaazụ a. Ị nwere ike ịkwụsị ịkekọrịta oge ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "timeline": {
+  "text": "Usoro iheomume",
+  "reviewed": false,
+  "safety": false
+ },
+ "timelineEmpty": {
+  "text": "Ọ dịghị ihe ọ bụla ebe a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkLabResult": {
+  "text": "Lelee ihe anyị na-agụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkLabBody": {
+  "text": "Lelee uru ọ bụla megide akụkọ ahụ. Dozie ihe ọ bụla na-ezighi ezi, ma wepụ ihe ọ bụla na-abụghị nsonaazụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "labTitleOptional": {
+  "text": "Aha ule (nhọrọ)",
+  "reviewed": false,
+  "safety": false
+ },
+ "unclearValue": {
+  "text": "Anyị enweghị ike ịgụ nke a n'ụzọ doro anya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "testName": {
+  "text": "Nnwale",
+  "reviewed": false,
+  "safety": false
+ },
+ "value": {
+  "text": "Nsonaazụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "unit": {
+  "text": "Ngalaba",
+  "reviewed": false,
+  "safety": false
+ },
+ "referenceRange": {
+  "text": "Reference range na akụkọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkedAgainstReport": {
+  "text": "M nyochara nke a na akụkọ ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "needsBirthDate": {
+  "text": "Tinye ụbọchị ọmụmụ nwa ahụ na nkọwa ahụike ha iji hụ mgbe a ga-agba ọgwụ mgbochi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "immunisationNote": {
+  "text": "Site na usoro ihe omume Naịjirịa. Onye ọrụ ahụike gị na-ekpebi ọgwụ mgbochi ị ga-enye.",
+  "reviewed": false,
+  "safety": false
+ },
+ "givenOn": {
+  "text": "Nyere",
+  "reviewed": false,
+  "safety": false
+ },
+ "dueOn": {
+  "text": "N'ihi",
+  "reviewed": false,
+  "safety": false
+ },
+ "markGiven": {
+  "text": "Mark nyere",
+  "reviewed": false,
+  "safety": false
+ },
+ "source": {
+  "text": "Isi mmalite",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeProducts": {
+  "text": "Ngwaahịa ụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeProductsBody": {
+  "text": "Nri, mmiri ara ehi ụmụaka, ihe ịchọ mma na ngwaahịa ahịhịa ị nwere n'ụlọ. Kabinet na-enyocha ha megide NAFDAC na ịdọ aka ná ntị WHO. Ha na-anọ na ekwentị a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noHomeProducts": {
+  "text": "Enweghị ngwaahịa ụlọ. Tinye otu iji nụ ma ọ bụrụ na ịdọ aka ná ntị na-akpọ ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "addProduct": {
+  "text": "Tinye otu ngwaahịa",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapLabel": {
+  "text": "Dịnụnụ akara ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "productName": {
+  "text": "Aha ngwaahịa",
+  "reviewed": false,
+  "safety": false
+ },
+ "brandOptional": {
+  "text": "Brand (nhọrọ)",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacOptional": {
+  "text": "NAFDAC nọmba (nhọrọ)",
+  "reviewed": false,
+  "safety": false
+ },
+ "batchOptional": {
+  "text": "Ogbe (nhọrọ)",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_food": {
+  "text": "Nri",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_infant_formula": {
+  "text": "Usoro nwa ọhụrụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_cosmetic": {
+  "text": "Ihe ịchọ mma",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_herbal": {
+  "text": "Herbal",
+  "reviewed": false,
+  "safety": false
+ },
+ "cat_medicine": {
+  "text": "Ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchSure": {
+  "text": "A NAFDAC ịdọ aka ná ntị na-akpọ ngwaahịa a. Kwụsị iji ya ma debe ngwugwu ahụ. Jụọ onye na-ere ọgwụ ma ọ bụ kpọọ NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchCheckBatch": {
+  "text": "Ịdọ aka ná ntị na-akpọ ngwaahịa dị ka nke a. Lelee ogbe na mkpọ gị megide ịdọ aka ná ntị, ma ọ bụ jụọ onye na-ere ọgwụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "homeMatchWho": {
+  "text": "WHO nwere ịdọ aka ná ntị maka ngwaahịa dị ka nke a. NAFDAC ekwenyebeghị ya maka Nigeria. Lelee ogbe ahụ ma jụọ onye na-ere ọgwụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsForYou": {
+  "text": "Maka gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsNafdac": {
+  "text": "Ihe niile NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "alertsWho": {
+  "text": "ÒNYE",
+  "reviewed": false,
+  "safety": false
+ },
+ "allTypes": {
+  "text": "Ihe niile",
+  "reviewed": false,
+  "safety": false
+ },
+ "findPharmacy": {
+  "text": "Chọta onye na-ere ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "findPharmacyBody": {
+  "text": "Hụ ụlọ ahịa ọgwụ dị gị nso, yana bọtịnụ oku na ntụziaka. Kabinet na-eji ọnọdụ gị naanị maka ọchụchọ a ma ghara idobe ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "findNearMe": {
+  "text": "Chọta ndị na-ere ọgwụ dị m nso",
+  "reviewed": false,
+  "safety": false
+ },
+ "noLocation": {
+  "text": "Anyị enweghị ike ịnweta ọnọdụ gị. Tụgharịa ọnọdụ maka Kabinet, ma ọ bụ jụọ onye na-ere ọgwụ ị maara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPharmaciesNear": {
+  "text": "Achọpụtaghị ụlọ ahịa ọgwụ dị gị nso.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pharmaciesNote": {
+  "text": "Kacha nso mbụ. Kabinet anaghị atụ aro ma ọ bụ kwado ụlọ ọgwụ ọgwụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "call": {
+  "text": "Kpọọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "directions": {
+  "text": "Ntuziaka",
+  "reviewed": false,
+  "safety": false
+ },
+ "askAboutThis": {
+  "text": "Jụọ maka ọgwụ a",
+  "reviewed": false,
+  "safety": false
+ },
+ "askKabinet": {
+  "text": "Jụọ Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "askIntro": {
+  "text": "Jụọ maka ọgwụ gị ma ọ bụ banyere ngwa ahụ. M na-aza naanị site na akwụkwọ mpempe akwụkwọ na enyemaka Kabinet , m na-egosikwa gị okwu mpempe akwụkwọ m jiri.",
+  "reviewed": false,
+  "safety": false
+ },
+ "askHint": {
+  "text": "Pịnye ajụjụ gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "askFooter": {
+  "text": "Kabinet anaghị achọpụta ma ọ bụ dochie dọkịta ma ọ bụ dọkịta gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample1": {
+  "text": "Kedu ka m ga-esi chekwaa ọgwụ a?",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample2": {
+  "text": "Enwere m ike ịṅụ ọgwụ a ma ọ bụrụ na m dị ime?",
+  "reviewed": false,
+  "safety": false
+ },
+ "askExample3": {
+  "text": "Kedu ihe acha anụnụ anụnụ, amber na acha uhie uhie pụtara?",
+  "reviewed": false,
+  "safety": false
+ },
+ "callEmergency": {
+  "text": "Kpọọ 112",
+  "reviewed": false,
+  "safety": false
+ },
  "searchCabinet": {
   "text": "Chọọ site na aha, mgwakota ma ọ bụ nọmba NAFDAC",
   "reviewed": false,

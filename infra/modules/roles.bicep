@@ -9,6 +9,7 @@ param speechName string
 param acsName string
 param workspaceName string
 param contentSafetyName string = ''
+param docIntelName string = ''
 
 var role = {
   kvSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
@@ -143,5 +144,13 @@ resource cs 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = if (!em
 resource csWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(contentSafetyName)) {
   name: guid(resourceGroup().id, webPrincipalId, role.cognitiveServicesUser, 'content-safety')
   scope: cs
+  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
+}
+
+// The Web App reads lab reports with Document Intelligence.
+resource di 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = if (!empty(docIntelName)) { name: docIntelName }
+resource diWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(docIntelName)) {
+  name: guid(resourceGroup().id, webPrincipalId, role.cognitiveServicesUser, 'doc-intel')
+  scope: di
   properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
 }

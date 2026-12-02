@@ -144,6 +144,49 @@ class FakeApi implements Api {
     return nextAsk;
   }
 
+  List<Json> nearbyPharmacies = [
+    {'name': 'Near Pharmacy', 'address': '12 Allen Avenue, Ikeja', 'phone': '+2348000000000', 'lat': 6.6, 'lon': 3.35, 'distanceM': 320},
+  ];
+  @override
+  Future<Json> pharmacies(double lat, double lon) async {
+    await _maybeFail('pharmacies');
+    return {'pharmacies': nearbyPharmacies};
+  }
+
+  Json timelineJson = {
+    'conditions': ['asthma'],
+    'allergies': ['penicillin'],
+    'items': [
+      {'kind': 'lab', 'at': '2026-11-30T09:00:00Z', 'id': 'l1', 'data': {'title': 'Full blood count', 'items': [{'name': 'Haemoglobin', 'value': '11.2', 'unit': 'g/dL', 'range': '11.5-15.5'}]}},
+      {'kind': 'medicine', 'at': '2026-11-20T09:00:00Z', 'id': 'k1', 'data': {'name': 'Paracetamol Syrup', 'status': 'active', 'verdict': 'green'}},
+    ],
+  };
+  @override
+  Future<Json> timeline(String personId) async => timelineJson;
+  List<Json> labRead = [
+    {'name': 'Haemoglobin', 'value': '11.2', 'unit': 'g/dL', 'range': '11.5-15.5', 'confidence': 0.9, 'unclear': false},
+    {'name': 'WBC', 'value': '7,8?', 'unit': null, 'range': null, 'confidence': 0.5, 'unclear': true},
+  ];
+  final List<Json> savedLabs = [];
+  final Map<String, bool> sharedLabs = {};
+  @override
+  Future<void> shareLab(String labId, bool shared) async => sharedLabs[labId] = shared;
+  @override
+  Future<Json> readLab(String personId, Uint8List photo) async => {'items': labRead};
+  @override
+  Future<void> saveLab(String personId, Json body) async => savedLabs.add(body);
+  Json immunisationJson = {'needsBirthDate': false, 'schedule': [
+    {'key': 'bcg', 'name': 'BCG', 'dueAt': '2026-01-10', 'status': 'given', 'givenAt': '2026-01-11'},
+    {'key': 'penta1', 'name': 'Pentavalent 1', 'dueAt': '2026-02-21', 'status': 'overdue', 'givenAt': null},
+  ], 'source': 'NPHCDA schedule'};
+  final List<String> marked = [];
+  @override
+  Future<Json> immunisations(String personId) async => immunisationJson;
+  @override
+  Future<void> markImmunisation(String personId, String vaccineKey, String givenAt, String? place) async => marked.add('$vaccineKey@$givenAt');
+  @override
+  Future<String> fhir(String personId) async => '{"resourceType":"Bundle","type":"collection","entry":[]}';
+
   final List<Json> imports = [];
   @override
   Future<Json> importGuest(Json body) async {

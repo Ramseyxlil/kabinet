@@ -838,3 +838,33 @@ model KnowledgeChunk {
   @@index([source, docKey])
   @@index([productId])
 }
+
+/// A lab result the person confirmed field by field. Encrypted JSON: { title, items: [{ name, value,
+/// unit, range }], source }. Kabinet stores results and never interprets them.
+model LabResult {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String    @db.UniqueIdentifier
+  takenAt     DateTime
+  dataEnc     String    @db.NVarChar(Max)
+  /// Private by default; the person shares each result with their family carers one by one.
+  familyShared Boolean  @default(false)
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  @@index([personId, takenAt])
+}
+
+/// A vaccine dose given, from the Nigerian schedule (rules/immunisation.ng.json). The place is encrypted.
+model Immunisation {
+  id          String    @id @default(uuid()) @db.UniqueIdentifier
+  householdId String    @db.UniqueIdentifier
+  personId    String    @db.UniqueIdentifier
+  vaccineKey  String    @db.NVarChar(40)
+  givenAt     DateTime
+  placeEnc    String?   @db.NVarChar(1000)
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  @@index([personId])
+}

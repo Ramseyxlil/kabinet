@@ -18,6 +18,8 @@ import 'health.dart';
 import 'results.dart';
 import 'settings.dart';
 import 'ask.dart';
+import 'home_products.dart';
+import '../state/home_products.dart' show kHomeCategories;
 import 'snap.dart';
 import '../state/app_state.dart' show AppState;
 
@@ -233,6 +235,7 @@ class TodayScreen extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (s.offline) Padding(padding: const EdgeInsets.only(bottom: 10), child: ErrorBanner(s.t('offline'))),
             if (s.halfDoneSnap) const Padding(padding: EdgeInsets.only(bottom: 10), child: ContinueSnapCard()),
+            if (s.flag('home_products')) for (final m in s.homeAlertMatches) Padding(padding: const EdgeInsets.only(bottom: 10), child: HomeMatchCard(m)),
             for (final m in redAlerts)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -347,6 +350,8 @@ class _CabinetScreenState extends State<CabinetScreen> {
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
           Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(s.t('all')), selected: _person == null, onSelected: (_) => setState(() => _person = null))),
           for (final p in s.persons) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(p.displayName), selected: _person == p.id, onSelected: (_) => setState(() => _person = p.id))),
+          if (s.flag('home_products'))
+            Padding(padding: const EdgeInsets.only(right: 8), child: ActionChip(avatar: const Icon(Icons.shopping_basket_outlined, size: 18), label: Text(s.t('homeProducts')), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HomeProductsScreen())))),
         ]),
       ),
       if (s.packs.isNotEmpty) filters,
@@ -458,6 +463,12 @@ class AlertsScreen extends StatefulWidget {
 }
 
 class _AlertsScreenState extends State<AlertsScreen> {
+  /// 0 For you, 1 All NAFDAC, 2 WHO.
+  int _tab = 0;
+  String? _cat;
+
+  List<AlertInfo> _filtered(AppState s) => s.recentAlerts.where((a) => a.source == (_tab == 2 ? 'who' : 'nafdac') && (_cat == null || a.productCategory == _cat)).toList();
+
   @override
   void initState() {
     super.initState();
@@ -478,7 +489,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (s.signedIn) ...[
+            SegmentedButton<int>(
+              segments: [ButtonSegment(value: 0, label: Text(s.t('alertsForYou'))), ButtonSegment(value: 1, label: Text(s.t('alertsNafdac'))), ButtonSegment(value: 2, label: Text(s.t('alertsWho')))],
+              selected: {_tab},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() => _tab = v.first),
+            ),
+            const SizedBox(height: 8),
+            if (_tab == 0 && s.signedIn) ...[
               SectionTitle(s.t('messages')),
               if (s.inbox.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.bottle, size: 48, motion: DoodleMotion.still), const SizedBox(width: 12), Expanded(child: Text(s.t('noMessages'), style: TextStyle(color: K.muted)))])),
               for (final m in s.inbox.take(10))
@@ -499,8 +517,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ),
                 ),
             ],
+            if (_tab == 0) ...[
             SectionTitle(s.t('inYourHouse')),
-            if (s.myAlerts.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.heart, size: 48), const SizedBox(width: 12), Expanded(child: Text(s.t('noHouseAlerts')))])),
+            for (final m in s.homeAlertMatches) Padding(padding: const EdgeInsets.only(bottom: 10), child: HomeMatchCard(m)),
+            if (s.myAlerts.isEmpty && s.homeAlertMatches.isEmpty) KCard(child: Row(children: [const Doodle(DoodleKind.heart, size: 48), const SizedBox(width: 12), Expanded(child: Text(s.t('noHouseAlerts')))])),
             for (final m in s.myAlerts)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -514,8 +534,16 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ]),
                 ),
               ),
-            SectionTitle(s.t('nationalAlerts')),
-            for (final a in s.recentAlerts)
+            ],
+            if (_tab != 0) ...[
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                ChoiceChip(label: Text(s.t('allTypes')), selected: _cat == null, materialTapTargetSize: MaterialTapTargetSize.padded, onSelected: (_) => setState(() => _cat = null)),
+                for (final c in ['medicine', ...kHomeCategories]) ChoiceChip(label: Text(s.t('cat_$c')), selected: _cat == c, materialTapTargetSize: MaterialTapTargetSize.padded, onSelected: (_) => setState(() => _cat = c)),
+              ]),
+              SectionTitle(s.t(_tab == 2 ? 'alertsWho' : 'nationalAlerts')),
+              if (_filtered(s).isEmpty) KCard(child: Text(s.t('noAlerts'), style: TextStyle(color: K.muted))),
+            ],
+            for (final a in _tab == 0 ? const <AlertInfo>[] : _filtered(s))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: KCard(

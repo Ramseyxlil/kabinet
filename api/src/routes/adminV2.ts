@@ -18,6 +18,7 @@ import { recheckAll } from "../services/clash.js";
 import { familyCoverage, applyEarlyFamiliesRule } from "../services/entitlements.js";
 import { createSponsorBatch } from "../services/billing.js";
 import { TOKEN_PRICE } from "./admin.js";
+import { play } from "../lib/play.js";
 
 export const BUDGET_USD = 70;
 const days = (n: number) => new Date(Date.now() - n * 86_400_000);
@@ -229,6 +230,32 @@ export async function adminV2Routes(app: FastifyInstance) {
     await saveControls(d, { ...c, billing: b });
     await audit(req, "billing.settings", null, JSON.stringify({ before: c.billing, after: b }));
     return { billing: b };
+  });
+
+  /** Play base-plan prices per region (owner only; support and pharmacists never see money). */
+  app.get("/api/admin/v2/money/prices", async () => {
+    const c = await getControls(db(), 0);
+    return { productId: c.billing.productId, prices: await play().getPrices(c.billing.productId) };
+  });
+
+  /**
+   * Changes one region's price for new subscribers through the Play Developer API. Existing
+   * subscribers keep their price (Play's legacy price cohort). The owner types the new price
+   * with its currency, for example "NGN 2000", to confirm. This never turns the paywall on.
+   */
+  app.put("/api/admin/v2/money/prices", async (req) => {
+    const b = z.object({
+      basePlanId: z.enum(["monthly", "yearly"]),
+      regionCode: z.string().regex(/^[A-Z]{2}$/),
+      currencyCode: z.string().regex(/^[A-Z]{3}$/),
+      amount: z.number().positive().max(10_000_000),
+      confirm: z.string(),
+    }).parse(req.body);
+    if (b.confirm.trim() !== `${b.currencyCode} ${b.amount}`) throw new HttpError(400, "type_the_price", `Type "${b.currencyCode} ${b.amount}" to confirm.`);
+    const c = await getControls(db(), 0);
+    const r = await play().setPrice(c.billing.productId, b.basePlanId, b.regionCode, b.amount, b.currencyCode);
+    await audit(req, "billing.price", `${c.billing.productId}/${b.basePlanId}/${b.regionCode}`, JSON.stringify(r));
+    return r;
   });
 
   app.post("/api/admin/v2/sponsors", async (req) => {

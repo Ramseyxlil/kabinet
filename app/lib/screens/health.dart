@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'health_profile.dart';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -400,6 +401,7 @@ class PersonProfileScreen extends StatelessWidget {
           if (s.signedIn) ...[
             const SizedBox(height: 6),
             for (final (key, icon, on, screen) in <(String, IconData, bool, Widget Function())>[
+              ('healthProfile', Icons.timeline, s.flag('health_profile'), () => HealthProfileScreen(person: p)),
               ('diary', Icons.edit_note, s.userOn('side_effect_diary'), () => DiaryScreen(personId: p.id)),
               ('readings', Icons.monitor_heart_outlined, s.userOn('bp_sugar_log'), () => ReadingsScreen(personId: p.id)),
               ('doctorCard', Icons.assignment_ind_outlined, s.flag('doctor_card'), () => DoctorCardScreen(personId: p.id)),

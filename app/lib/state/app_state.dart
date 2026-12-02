@@ -16,6 +16,7 @@ import '../services/notifications.dart';
 import '../services/google_auth.dart';
 import '../services/translations.dart';
 import 'guest.dart';
+import 'home_products.dart';
 import '../services/push.dart';
 import '../services/store.dart';
 import 'care.dart';
@@ -290,6 +291,7 @@ class AppState extends ChangeNotifier with CareState {
         }
       }
     }
+    homeProducts = [for (final p in ((await store.readJson('homeProducts'))?['items'] as List? ?? [])) HomeProduct.fromJson(Map<String, dynamic>.from(p as Map))];
     final ac = await store.readJson('alerts');
     if (ac != null) {
       myAlerts = (ac['mine'] as List? ?? []).map((e) => AlertMatch.fromJson(Map<String, dynamic>.from(e as Map))).toList();
@@ -1205,6 +1207,26 @@ class AppState extends ChangeNotifier with CareState {
   // ---- guest (no account): everything stays on this phone ----
 
   GuestData guest = GuestData();
+
+  // ---- home products (food, infant formula, cosmetics, herbal): on this phone only ----
+
+  List<HomeProduct> homeProducts = [];
+
+  /// NAFDAC and WHO alerts that name a home product.
+  List<HomeMatch> get homeAlertMatches => homeMatches(homeProducts, recentAlerts);
+
+  Future<void> addHomeProduct({required String name, String? brand, required String category, String? batch, String? nafdacNo}) async {
+    homeProducts = [...homeProducts, HomeProduct(id: _localId(), name: name, brand: brand, category: category, batch: batch, nafdacNo: nafdacNo, addedAt: clock())];
+    await store.writeJson('homeProducts', {'items': [for (final p in homeProducts) p.toJson()]});
+    track('home_product_added', {'category': category});
+    notifyListeners();
+  }
+
+  Future<void> removeHomeProduct(String id) async {
+    homeProducts = homeProducts.where((p) => p.id != id).toList();
+    await store.writeJson('homeProducts', {'items': [for (final p in homeProducts) p.toJson()]});
+    notifyListeners();
+  }
 
   /// Using Kabinet without an account: never had one on this phone. A phone whose session ended
   /// is not a guest; it keeps its cached cabinet and asks the same person to sign in again.
