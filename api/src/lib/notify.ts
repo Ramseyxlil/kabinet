@@ -84,9 +84,10 @@ export async function notifyHousehold(d: Db, m: Message, now = new Date()): Prom
   // Dedupe per household and key.
   const dup = await d.notification.findFirst({ where: { householdId: m.householdId, dedupeKey: m.dedupeKey } });
   if (dup) return { notificationId: dup.id, sends: [] };
-  // Rate limit per household.
-  const today = await d.notification.count({ where: { householdId: m.householdId, priority: m.priority, createdAt: { gt: new Date(now.getTime() - 86_400_000) } } });
-  if (today >= MAX_PER_DAY[m.priority]) return { notificationId: null, sends: [{ channel: "inapp", status: "rate_limited" }] };
+  // Rate limit per household. The operator's test push (type "test", function key only) neither
+  // counts nor is limited, so emulator runs can never use up a household's room for real alerts.
+  const today = await d.notification.count({ where: { householdId: m.householdId, priority: m.priority, type: { not: "test" }, createdAt: { gt: new Date(now.getTime() - 86_400_000) } } });
+  if (m.type !== "test" && today >= MAX_PER_DAY[m.priority]) return { notificationId: null, sends: [{ channel: "inapp", status: "rate_limited" }] };
 
   const n = await d.notification.create({
     data: { householdId: m.householdId, type: m.type, priority: m.priority, titleEn: m.title.en, titlePcm: m.title.pcm, bodyEn: m.body.en, bodyPcm: m.body.pcm, deepLink: m.deepLink ?? null, dedupeKey: m.dedupeKey },

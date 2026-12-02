@@ -1,0 +1,10 @@
+import { db } from "../src/lib/db.js";
+const d = db() as any;
+const a = await d.alert.findFirst({ where: { title: { contains: "Levamisole" } } });
+console.log(JSON.stringify({ id: a.id, url: a.sourceUrl, type: a.alertType, products: a.products, nrns: a.nrns, batches: a.batches, mf: a.manufacturers, triage: a.triageReason, cat: a.productCategory }, null, 1));
+console.log(a.bodyText.slice(0, 2500));
+const ps = await d.product.count({ where: { ingredients: { contains: "evamisole" } } });
+console.log("greenbook products with levamisole:", ps);
+const packs = await d.pack.count({ where: { ingredients: { contains: "evamisole" } } }).catch(() => "n/a");
+console.log("packs with levamisole:", packs);
+process.exit(0);

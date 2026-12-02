@@ -153,6 +153,49 @@ describe("approve and retract an alert", () => {
     expect(p!.verdict).toBe("amber");
     expect(JSON.parse(String(p!.verdictReasons))).toEqual(amberReasons);
   });
+
+  it("an alert about every medicine with an ingredient (Levamisole) matches by ingredient: amber, NAFDAC's words, the pharmacist, never 'fake'", async () => {
+    const { hh } = await household();
+    const lev = await d.pack.create({ data: { householdId: hh.id, name: "Ketrax 40 mg", ingredients: '["Levamisole hydrochloride"]', nrn: "04-1111", verdict: "green", verdictReasons: JSON.stringify(greenReasons) } });
+    const other = await d.pack.create({ data: { householdId: hh.id, name: "Zentel", ingredients: '["Albendazole"]', nrn: "04-2222", verdict: "green", verdictReasons: JSON.stringify(greenReasons) } });
+    const body =
+      "NAFDAC received a notification that the Italian Medicines Agency endorsed a recommendation to withdraw medicines containing levamisole from the EU market. " +
+      "Consumers who have purchased or recently taken medicines containing Levamisole and are experiencing any of the following symptoms: muscle weakness, difficulty speaking, confusion, or challenges with coordination and movement should stop using the product immediately and consult a qualified healthcare professional.";
+    const alert = await d.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/lev", title: "Public Alert No. 030/2026", alertType: "recall", publishedAt: new Date(), bodyText: body, products: JSON.stringify([{ name: "Levamisole-containing medicines", nrn: null, batches: [] }]) } });
+
+    const r = await approveAlert(d as never, String(alert.id), "owner");
+    expect(r.newMatches).toBe(1);
+    const p = await d.pack.findUnique({ where: { id: lev.id } });
+    expect(p!.verdict).toBe("amber");
+    const reason = JSON.parse(String(p!.verdictReasons))[0];
+    expect(reason.code).toBe("NAFDAC_INGREDIENT_ALERT");
+    expect(reason.severity).toBe("amber");
+    expect(reason.text.en).toContain("This medicine contains Levamisole.");
+    expect(reason.text.en).toContain('NAFDAC says: "Consumers who have purchased or recently taken medicines containing Levamisole');
+    expect(reason.text.en).toContain("Talk to your pharmacist before you take it.");
+    expect(reason.text.en).not.toMatch(/fake|falsified|counterfeit/i);
+    expect(reason.text.pcm).not.toMatch(/fake/i);
+    expect(String((await d.pack.findUnique({ where: { id: other.id } }))!.verdict)).toBe("green");
+    const n = (await d.notification.findMany({ where: { householdId: hh.id } }))[0]!;
+    expect(JSON.stringify(n)).toContain("contains it. Talk to your pharmacist");
+    expect(JSON.stringify(n)).not.toMatch(/fake|falsified|Stop using/i);
+
+    await retractAlert(d as never, String(alert.id), "owner", "test");
+    const back = await d.pack.findUnique({ where: { id: lev.id } });
+    expect(back!.verdict).toBe("green");
+    expect(JSON.parse(String(back!.verdictReasons))).toEqual(greenReasons);
+  });
+
+  it("reads the ingredient from the usual NAFDAC wordings, and only as a whole word", async () => {
+    const { ingredientOf, hasIngredient } = await import("../src/lib/match.js");
+    expect(ingredientOf("Levamisole-containing medicines")).toBe("levamisole");
+    expect(ingredientOf("Medicines containing Pholcodine")).toBe("pholcodine");
+    expect(ingredientOf("All products containing codeine")).toBe("codeine");
+    expect(ingredientOf("Ketrax 40 mg tablets")).toBeNull();
+    expect(hasIngredient(["Levamisole HCl"], "levamisole")).toBe(true);
+    expect(hasIngredient(["Dexlevamisolex"], "levamisole")).toBe(false);
+    expect(hasIngredient([], "levamisole")).toBe(false);
+  });
 });
 
 describe("approvals by email", () => {
@@ -251,6 +294,17 @@ describe("notification routing", () => {
     await notifyHousehold(d as never, msg(hh.id, "critical"), day);
     expect(mailer.sent).toHaveLength(1);
     setPushSender({ enabled: async () => true, send: async (ids, m2) => (pushes.push({ ids, title: m2.title }), { id: "p" }) });
+  });
+
+  it("test pushes never use up a household's daily room for real alerts, and are never limited", async () => {
+    const { hh } = await household();
+    for (let i = 0; i < 25; i++) await notifyHousehold(d as never, { ...msg(hh.id, "critical", `test-${i}`), type: "test" }, day);
+    const test = await notifyHousehold(d as never, { ...msg(hh.id, "critical", "test-last"), type: "test" }, day);
+    expect(test.notificationId).not.toBeNull();
+    const real = await notifyHousehold(d as never, msg(hh.id, "critical", "alert-1"), day);
+    expect(real.notificationId).not.toBeNull();
+    for (let i = 2; i <= 20; i++) await notifyHousehold(d as never, msg(hh.id, "critical", `alert-${i}`), day);
+    expect((await notifyHousehold(d as never, msg(hh.id, "critical", "alert-21"), day)).sends[0]!.status).toBe("rate_limited");
   });
 });
 

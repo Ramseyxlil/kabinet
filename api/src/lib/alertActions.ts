@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import { js, pj } from "./json.js";
-import { runAlertMatch } from "./match.js";
+import { ingredientAlertText, ingredientMatched, runAlertMatch } from "./match.js";
 import { normalizeNrn } from "./nrn.js";
 import { notifyHousehold } from "./notify.js";
 import { sourceSentence } from "./approvals.js";
@@ -56,14 +56,17 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
     if (!pack || pack.deletedAt) continue;
     const reasons = pj<(Reason & { alertId?: string })[]>(pack.verdictReasons, []);
     // A name-only match, or an alert SCOUT published as a notice (alertType "notice"), is amber, never red.
-    const nameOnly = m.matchedOn === "name" || a.alertType === "notice";
+    // An ingredient match ("Levamisole-containing medicines") is amber too: the pack is not named.
+    const ingredient = m.matchedOn === "ingredient" ? ingredientMatched(a.products, pack.ingredients) : null;
+    const nameOnly = m.matchedOn === "name" || m.matchedOn === "ingredient" || a.alertType === "notice";
     if (!reasons.some((x) => x.alertId === alertId)) {
       const reason = alertReason(alertId, a.title, { verdict: pack.verdict, reasons });
       if (nameOnly) {
         reason.severity = "amber";
-        reason.code = a.alertType === "notice" ? "NAFDAC_NOTICE" : "NAFDAC_NAME_ALERT";
-        reason.text =
-          a.alertType === "notice"
+        reason.code = ingredient ? "NAFDAC_INGREDIENT_ALERT" : a.alertType === "notice" ? "NAFDAC_NOTICE" : "NAFDAC_NAME_ALERT";
+        reason.text = ingredient
+          ? ingredientAlertText(ingredient, a.title, a.bodyText)
+          : a.alertType === "notice"
             ? { en: `NAFDAC has a notice about this product (${a.title}). Ask your pharmacist about it before you take it.`, pcm: `NAFDAC get notice about this product (${a.title}). Ask your pharmacist before you take am.` }
             : { en: `NAFDAC has warned about a product with this name (${a.title}). Check the pack with your pharmacist before you take it.`, pcm: `NAFDAC don warn about product wey get this name (${a.title}). Make your pharmacist check the pack before you take am.` };
       }
@@ -77,7 +80,12 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
       type: "alert_match",
       priority: nameOnly ? "normal" : "critical",
       title: { en: `NAFDAC alert: ${pack.name}`, pcm: `NAFDAC alert: ${pack.name}` },
-      body: nameOnly
+      body: ingredient
+        ? {
+            en: `NAFDAC has an alert about medicines containing ${ingredient}, and ${pack.name} in your cabinet contains it. Talk to your pharmacist before you take it.`,
+            pcm: `NAFDAC don put alert about medicine wey get ${ingredient}, and ${pack.name} for your cabinet get am. Talk to your pharmacist before you take am.`,
+          }
+        : nameOnly
         ? {
             en: `NAFDAC has warned about a product with the same name as ${pack.name} in your cabinet. Check the pack with your pharmacist before you take it.`,
             pcm: `NAFDAC don warn about product wey get the same name as ${pack.name} for your cabinet. Make your pharmacist check am before you take am.`,
@@ -98,7 +106,7 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
       await notifyHousehold(d, {
         householdId: hh,
         type: "alert_match_family",
-        priority: "critical",
+        priority: nameOnly ? "normal" : "critical",
         title: { en: `NAFDAC alert: ${pack.name}`, pcm: `NAFDAC alert: ${pack.name}` },
         body: {
           en: `NAFDAC has issued an alert that matches ${pack.name} in your family's cabinet. Check with them today.`,

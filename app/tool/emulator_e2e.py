@@ -799,7 +799,9 @@ def launch_mode():
         onboarding()
         sign_in_and_add_child()
         tap(r"^Today", timeout=30)
-    snap_from_gallery("green-front.png", person=CHILD)
+    # The green test pack (Zonagin) is red for a 1 to 5 year old (its leaflet says not under 10),
+    # and a red pack is never offered "Add to cabinet". The amber pack is, for any age.
+    snap_from_gallery("amber-front.png", person=CHILD)
     tap(r"^Add to cabinet$", scroll=True)
     tap(r"^Save$", scroll=True)
     time.sleep(5)
@@ -942,6 +944,12 @@ def icons_mode():
     sign_in_and_add_child()
     pack_id = None
     for icon, alias in [("Doodle", ".IconDoodle"), ("Night", ".IconNight"), ("Classic", ".IconClassic")]:
+        # The app comes back where it was (Appearance, a pushed page with no tab bar): back to the tabs.
+        for _ in range(4):
+            if find(r"^Today", dump()) is not None:
+                break
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(1.5)
         tap(r"^Today", timeout=30)
         adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
         # 2.0: settings are the Me tab.

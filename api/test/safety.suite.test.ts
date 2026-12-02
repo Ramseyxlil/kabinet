@@ -48,6 +48,7 @@ const PRODUCTS: Prod[] = [
   { key: "interact", nrn: "A4-1012", name: "Painaway Tablets", ingredients: ["diclofenac"], status: "Active", leaflet: "interaction" },
   { key: "who", nrn: "A4-1013", name: "Cofsyrup Plus Syrup", ingredients: ["dextromethorphan"], status: "Active", leaflet: "neutral" },
   { key: "notice", nrn: "A4-1014", name: "Oldart Suspension", ingredients: ["artemether"], status: "Active", leaflet: "neutral" },
+  { key: "levamisole", nrn: "A4-1015", name: "Wormex Tablets", ingredients: ["levamisole hydrochloride"], status: "Active", leaflet: "neutral" },
 ];
 
 let hh: string;
@@ -81,6 +82,8 @@ beforeAll(async () => {
   await d.alert.create({ data: { title: "Recall of Recallmol Syrup batch B123", status: "approved", source: "nafdac", nrns: JSON.stringify(["A4-1005"]), batches: JSON.stringify(["B123"]), products: "[]", sourceUrl: "https://nafdac.gov.ng/x", publishedAt: now, bodyText: "x", alertType: "recall" } as never });
   await d.alert.create({ data: { title: "Falsified Badfake Capsules in circulation", status: "approved", source: "nafdac", nrns: JSON.stringify(["A4-1006"]), batches: "[]", products: "[]", sourceUrl: "https://nafdac.gov.ng/y", publishedAt: now, bodyText: "x", alertType: "falsified" } as never });
   // A NAFDAC notice SCOUT published (a discontinued registration): amber only, never red.
+  // A withdrawal of every medicine with an ingredient (Levamisole, Public Alert 030/2026): amber by ingredient.
+  await d.alert.create({ data: { title: "Withdrawal of Levamisole-containing medicines", status: "approved", source: "nafdac", nrns: "[]", batches: "[]", products: JSON.stringify([{ name: "Levamisole-containing medicines", nrn: null, batches: [] }]), sourceUrl: "https://nafdac.gov.ng/lev", publishedAt: now, bodyText: "Consumers who have recently taken medicines containing Levamisole and have muscle weakness should stop using the product and consult a qualified healthcare professional.", alertType: "recall" } as never });
   await d.alert.create({ data: { title: "NAFDAC has discontinued registration of Oldart Suspension", status: "approved", source: "nafdac", nrns: JSON.stringify(["A4-1014"]), batches: "[]", products: "[]", sourceUrl: "https://nafdac.gov.ng/n", publishedAt: now, bodyText: "x", alertType: "notice" } as never });
   // A pending (not approved) alert must change nothing.
   await d.alert.create({ data: { title: "Unreviewed alert for Paramol", status: "pending_review", source: "nafdac", nrns: JSON.stringify(["A4-1001"]), batches: "[]", products: "[]", sourceUrl: "https://nafdac.gov.ng/z", publishedAt: now, bodyText: "x", alertType: "recall" } as never });
@@ -180,6 +183,8 @@ for (const exp of FUTURE) {
 for (const exp of FUTURE) for (const person of [undefined, "adult"]) for (const batch of ["B1", null]) fx.push({ name: `WHO alert only (${exp}, ${person ?? "no person"}, batch ${batch})`, fields: fields(P.who!, { expiryDate: exp, batch }), person, expect: "amber" });
 // 14b. A NAFDAC notice: amber with the notice, never red.
 for (const exp of FUTURE) fx.push({ name: `NAFDAC notice (${exp})`, fields: fields(P.notice!, { expiryDate: exp }), expect: "amber" });
+// 14c. An ingredient withdrawal (Levamisole): amber by ingredient for anyone, never red, never "fake".
+for (const exp of FUTURE) for (const person of [undefined, "adult", "child"]) fx.push({ name: `levamisole withdrawal (${exp}, ${person ?? "no person"})`, fields: fields(P.levamisole!, { expiryDate: exp }), person, expect: "amber" });
 // 15. Several problems at once: the worst wins.
 for (const exp of PAST) {
   fx.push({ name: `expired and not in Greenbook and unread number (${exp})`, fields: fields(null, { nrn: null, expiryDate: exp }), expect: "red" });

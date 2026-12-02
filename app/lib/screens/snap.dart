@@ -43,6 +43,10 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
   bool _opening = false;
   bool _busy = false;
   UserError? _error;
+
+  /// True while the system photo picker is open: the app is in the background then, and reopening
+  /// the camera on resume would race the returning photo (CameraX can fail mid-transition).
+  bool _picking = false;
   late SnapStep _step = widget.step;
 
   /// The photo waiting for "Use this photo" or "Retake".
@@ -78,7 +82,7 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
         setState(() => _cam = null);
         c.dispose();
       }
-    } else if (state == AppLifecycleState.resumed && _cam == null && _review == null && _error == null) {
+    } else if (state == AppLifecycleState.resumed && _cam == null && _review == null && _error == null && !_picking) {
       // After an error (for example the camera permission was refused, which closing the system
       // dialog also counts as) the camera opens again only when the user taps Retry. Reopening on
       // resume made Android ask for the permission again and again.
@@ -100,7 +104,12 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
       final f = lost.file ?? lost.files?.firstOrNull;
       if (f != null) {
         final b = Uint8List.fromList(await f.readAsBytes());
-        if (mounted) setState(() => _review = b);
+        if (mounted) {
+          setState(() {
+            _review = b;
+            _error = null;
+          });
+        }
       }
     } catch (_) {
       // Not supported on this platform, or nothing was lost.
@@ -155,7 +164,12 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
     try {
       final f = await c.takePicture();
       final b = await f.readAsBytes();
-      if (mounted) setState(() => _review = b);
+      if (mounted) {
+        setState(() {
+          _review = b;
+          _error = null;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = s.fail(e, UserAction.camera, screen: 'snap_${_step.name}'));
     } finally {
@@ -166,16 +180,26 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
   Future<void> _gallery() async {
     if (_busy) return;
     setState(() => _busy = true);
+    _picking = true;
     try {
       final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, imageQuality: 88);
       if (f != null) {
         final b = Uint8List.fromList(await f.readAsBytes());
-        if (mounted) setState(() => _review = b);
+        // A photo in hand makes any camera error from the round trip irrelevant.
+        if (mounted) {
+          setState(() {
+            _review = b;
+            _error = null;
+          });
+        }
       }
     } catch (e) {
       if (mounted) setState(() => _error = appOf(context, listen: false).fail(e, UserAction.camera, screen: 'snap_gallery'));
     } finally {
+      _picking = false;
       if (mounted) setState(() => _busy = false);
+      // Picker closed without a photo: the camera comes back as it would on any resume.
+      if (mounted && _review == null && _cam == null && _error == null) unawaited(_openCamera());
     }
   }
 
@@ -291,7 +315,12 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
                 ),
               ),
             ),
-            if (_error != null) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: ErrorPanel(_error!, onRetry: _openCamera)),
+            // Capped and scrollable, so at the largest font the buttons below always stay on screen.
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.3), child: SingleChildScrollView(child: ErrorPanel(_error!, onRetry: _openCamera))),
+              ),
             SizedBox(
               height: 110,
               child: review != null

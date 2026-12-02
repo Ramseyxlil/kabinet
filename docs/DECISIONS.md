@@ -186,7 +186,13 @@ Every Google piece lives in one Google Cloud project (named in the private opera
   - **"All batches"** means the whole product.
 - **NAFDAC notices** (discontinued registrations, poisoning warnings, watchlists) are published as type "notice" and only ever give amber. Alerts typed "other" before this change keep their red.
 - **Owner approvals batch weekly.** Only urgent ones email at once: an alert the agents could not verify, a broadcast the owner started, and a frozen Greenbook sync. Everything else waits for the Monday report, which has Approve all (PILOT, typed APPROVE <count>) and Review.
-- **PROBE as an error budget for automation.** After agents publish alerts, a sudden jump in red or green verdicts makes PROBE pause SCOUT, undo its last day of auto-approvals and tell the owner.
+- **PROBE as an error budget for automation.** After agents publish alerts, a jump in red verdicts, or one alert matching an unusually large share of households (50 or more, and 20%), makes PROBE pause SCOUT, undo its last day of auto-approvals and tell the owner. A rise in green never does: publishing recalls can only make verdicts stricter.
+- **Test traffic never counts as real use.** The first PROBE rollback (2 Dec) came from tests, not from SCOUT: green "rose from 40% to 73%" because the load test, the review account and the emulator runs checked registered test packs, and the day had no real checks at all. PROBE, analytics and the investor metrics now leave out:
+  - the review account's households and members, and every phone it signs in on;
+  - devices named `loadtest-`, `e2e-`, `liveask-` or `emulator-`;
+  - test phones: the app gives itself an `emulator-` id when our emulator runs set `kabinet_test_device`, or when Firebase Test Lab (Play's pre-launch report) runs it.
+
+  After the fix, the 71 undone alerts were re-published through the maker-checker: 67 published, 4 general notices held in the queue, 0 households matched.
 - **One proxy hop.** The API trusts only Azure's front end for the client address. Before, a client could set X-Forwarded-For and slip past the per-IP limits.
 - **Load testing has no bypass.** It runs from 20 GitHub runners with 50 households each, so the per-IP limits apply as they would to real users.
 - **Ask Kabinet in Yoruba, Hausa and Igbo.** The question is also translated to English with Azure Translator to find the passage in the English leaflet. The answer is written in the person's language and quotes the leaflet word for word. It never answers part of a question.

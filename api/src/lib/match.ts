@@ -3,11 +3,56 @@ import { pj } from "./json.js";
 import type { Db } from "./db.js";
 
 export type MatchAlert = { id: string; nrns: string[]; batches: string[]; names?: string[]; type?: string };
-export type MatchPack = { id: string; householdId: string; nrn: string | null; batch: string | null; name?: string | null };
+export type MatchPack = { id: string; householdId: string; nrn: string | null; batch: string | null; name?: string | null; ingredients?: string[] };
 /** nrn and nrn+batch: the alert names this NAFDAC number. batch: an alert with no NAFDAC number lists
  * this exact batch and the product name agrees. name: an unregistered or falsified product with no
- * NAFDAC number and no batch, matched by name; it only ever gives amber. */
-export type Match = { alertId: string; packId: string; householdId: string; matchedOn: "nrn" | "nrn+batch" | "batch" | "name" };
+ * NAFDAC number and no batch, matched by name; it only ever gives amber. ingredient: an alert about every
+ * medicine with an ingredient ("Levamisole-containing medicines"); amber only, never "fake". */
+export type Match = { alertId: string; packId: string; householdId: string; matchedOn: "nrn" | "nrn+batch" | "batch" | "name" | "ingredient" };
+
+const CLASS = "(?:medicines|medicinal products|products|drugs|preparations|formulations)";
+const ING = "([a-z][a-z \-]*?[a-z])";
+/** "Levamisole-containing medicines", "medicines containing levamisole": the ingredient the alert covers. */
+export function ingredientOf(name: string): string | null {
+  const s = name.toLowerCase().replace(/\s+/g, " ").trim();
+  const m = s.match(new RegExp(`^(?:all )?${ING}[ -]containing ${CLASS}$`)) ?? s.match(new RegExp(`^(?:all )?${CLASS} containing ${ING}$`));
+  return m ? m[1]!.replace(/-/g, " ").trim() : null;
+}
+
+/** The pack lists this ingredient as a whole word ("levamisole hydrochloride" counts, "xlevamisole" does not). */
+export function hasIngredient(ingredients: string[] | undefined, ingredient: string): boolean {
+  const re = new RegExp(`(^|[^a-z])${ingredient.replace(/[^a-z ]/g, "").replace(/ /g, "[ -]")}([^a-z]|$)`);
+  return (ingredients ?? []).some((i) => re.test(i.toLowerCase()));
+}
+
+/** NAFDAC's own words for the person: the advice sentence that names the ingredient, else the first. */
+export function nafdacQuote(body: string, ingredient: string): string {
+  const sentences = body.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z])/).map((x) => x.trim()).filter((x) => x.length > 20);
+  const has = (x: string) => x.toLowerCase().includes(ingredient);
+  const pick =
+    sentences.find((x) => has(x) && /\b(consumers?|patients?|members of the public)\b/i.test(x)) ??
+    sentences.find((x) => has(x) && /\b(stop|withdraw|avoid|consult|caution)/i.test(x)) ??
+    sentences.find(has) ??
+    sentences[0] ??
+    "";
+  return pick.length > 320 ? `${pick.slice(0, 317).replace(/\s+\S*$/, "")}...` : pick;
+}
+
+/** An alert about every medicine with an ingredient: amber, NAFDAC's own words, and the pharmacist. Never "fake". */
+export function ingredientAlertText(ingredient: string, title: string, body: string): { en: string; pcm: string } {
+  const name = ingredient.replace(/\b\w/g, (c) => c.toUpperCase());
+  const quote = nafdacQuote(body, ingredient);
+  return {
+    en: `This medicine contains ${name}. NAFDAC has an alert about medicines containing ${name} ("${title}").${quote ? ` NAFDAC says: "${quote}"` : ""} Talk to your pharmacist before you take it.`,
+    pcm: `This medicine get ${name} inside. NAFDAC don put alert about medicine wey get ${name} ("${title}").${quote ? ` NAFDAC talk say: "${quote}"` : ""} Talk to your pharmacist before you take am.`,
+  };
+}
+
+/** The ingredient of an approved ingredient alert that this pack contains (JSON columns as stored). */
+export function ingredientMatched(products: string, packIngredients: string): string | null {
+  const ings = pj<Array<{ name: string }>>(products, []).map((p) => ingredientOf(p.name ?? "")).filter((x): x is string => !!x);
+  return ings.find((i) => hasIngredient(pj<string[]>(packIngredients, []), i)) ?? null;
+}
 
 const words = (s: string | null | undefined) => new Set((s ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2));
 const GENERIC = new Set(["tablet", "tablets", "tab", "tabs", "capsule", "capsules", "syrup", "injection", "suspension", "cream", "drops", "nasal", "oral", "the", "and", "for", "drug", "medicine", "medicines", "containing"]);
@@ -27,6 +72,7 @@ export function matchPacks(alert: MatchAlert, packs: MatchPack[]): Match[] {
   const nrns = new Set(alert.nrns.map(normalizeNrn).filter((x): x is string => !!x));
   const batches = new Set(alert.batches.map(normalizeBatch).filter((x): x is string => !!x));
   const names = alert.names ?? [];
+  const ingredients = names.map(ingredientOf).filter((x): x is string => !!x);
   const out: Match[] = [];
   for (const p of packs) {
     if (nrns.size) {
@@ -44,6 +90,9 @@ export function matchPacks(alert: MatchAlert, packs: MatchPack[]): Match[] {
       // Batch-only alert: an exact batch, and the product name must agree.
       const b = normalizeBatch(p.batch);
       if (b && batches.has(b) && names.some((n) => namesAgree(p.name, n))) out.push({ alertId: alert.id, packId: p.id, householdId: p.householdId, matchedOn: "batch" });
+    } else if (ingredients.length) {
+      // An alert about every medicine with an ingredient: the pack's ingredients decide (amber only).
+      if (ingredients.some((i) => hasIngredient(p.ingredients, i))) out.push({ alertId: alert.id, packId: p.id, householdId: p.householdId, matchedOn: "ingredient" });
     } else if (MARKED_TYPES.has(alert.type ?? "") && names.some((n) => namesAgree(p.name, n))) {
       out.push({ alertId: alert.id, packId: p.id, householdId: p.householdId, matchedOn: "name" });
     }
@@ -66,6 +115,11 @@ export async function previewMatches(d: Db, a: { id: string; nrns: string; batch
   const alert = alertForMatching(a);
   const nrns = alert.nrns.map(normalizeNrn).filter((x): x is string => !!x);
   const select = { id: true, householdId: true, nrn: true, batch: true, name: true };
+  const ingredients = (alert.names ?? []).map(ingredientOf).filter((x): x is string => !!x);
+  if (!nrns.length && !alert.batches.length && ingredients.length) {
+    const rows = await d.pack.findMany({ where: { OR: ingredients.map((i) => ({ ingredients: { contains: i.split(" ")[0]! } })), deletedAt: null, status: "active" }, select: { ...select, ingredients: true } });
+    return matchPacks(alert, rows.map((r) => ({ ...r, ingredients: pj<string[]>(r.ingredients, []) })));
+  }
   if (nrns.length) {
     const packs = await d.pack.findMany({ where: { nrn: { in: nrns }, deletedAt: null, status: "active" }, select });
     return matchPacks(alert, packs);
