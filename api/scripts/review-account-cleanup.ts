@@ -1,13 +1,14 @@
 // Tidies the shared review account after automated runs: test children ("Tobi 1234") older than
 // two hours, their packs, and fixture packs left without a person. Soft deletes, as the app does.
 // Never touches a household that is not a review account.
-//   SQL_SERVER=... SQL_DATABASE=... tsx api/scripts/review-account-cleanup.ts [apply]
+//   SQL_SERVER=... SQL_DATABASE=... tsx api/scripts/review-account-cleanup.ts [apply] [hours, default 2]
 import { db } from "../src/lib/db.js";
 
 const FIXTURE_PACKS = ["Paracetamol Paediatric Syrup", "Flu-Cof Tablets", "Zentrofen Forte", "Zonagin 500 mg Tablets", "Unknown medicine"];
 const d = db();
 const apply = process.argv[2] === "apply";
-const cutoff = new Date(Date.now() - 2 * 3600e3);
+const hours = Number(process.argv[3] ?? 2);
+const cutoff = new Date(Date.now() - hours * 3600e3);
 const now = new Date();
 for (const { householdId } of await d.member.findMany({ where: { isReviewer: true }, select: { householdId: true } })) {
   const kids = (await d.person.findMany({ where: { householdId, deletedAt: null, createdAt: { lt: cutoff } }, select: { id: true, displayName: true } })).filter((p) => /^Tobi \d+$/.test(p.displayName ?? ""));

@@ -951,7 +951,7 @@ def sign_in_and_add_child():
     else:
         # 1.x (the previous release in the update cell): adding a person asks a guest to sign in first.
         tap(r"^Family", timeout=30)
-        tap(r"^Add a person$", scroll=True)
+        tap(r"^Add a person$", timeout=90, scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
     type_text(REVIEWER)
     # At the largest font the keyboard covers Send code: close it first.
@@ -972,7 +972,7 @@ def sign_in_and_add_child():
         wait_for(r"^Age group$|Your health details|^Family", timeout=30)
     if v2 or find(r"^Age group$|Your health details", dump()) is None:
         tap(r"^Family", timeout=60)
-        tap(r"^Add a person$", scroll=True)
+        tap(r"^Add a person$", timeout=90, scroll=True)
     # Consent is asked once per account; a repeat run on the same account goes straight to the form.
     n = wait_for(r"Your health details|^Age group$", timeout=60)
     if re.search(r"Your health details", " ".join(labels(n))):
