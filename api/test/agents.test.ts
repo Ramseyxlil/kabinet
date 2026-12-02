@@ -160,6 +160,7 @@ describe("approve and retract an alert", () => {
     const other = await d.pack.create({ data: { householdId: hh.id, name: "Zentel", ingredients: '["Albendazole"]', nrn: "04-2222", verdict: "green", verdictReasons: JSON.stringify(greenReasons) } });
     const body =
       "NAFDAC received a notification that the Italian Medicines Agency endorsed a recommendation to withdraw medicines containing levamisole from the EU market. " +
+      "Importers, distributors, retailers, healthcare professionals, and consumers should be cautious and vigilant throughout the supply chain to prevent the purchase or use of medicines containing Levamisole. " +
       "Consumers who have purchased or recently taken medicines containing Levamisole and are experiencing any of the following symptoms: muscle weakness, difficulty speaking, confusion, or challenges with coordination and movement should stop using the product immediately and consult a qualified healthcare professional.";
     const alert = await d.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/lev", title: "Public Alert No. 030/2026", alertType: "recall", publishedAt: new Date(), bodyText: body, products: JSON.stringify([{ name: "Levamisole-containing medicines", nrn: null, batches: [] }]) } });
 

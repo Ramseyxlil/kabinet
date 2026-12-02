@@ -29,8 +29,11 @@ export function hasIngredient(ingredients: string[] | undefined, ingredient: str
 export function nafdacQuote(body: string, ingredient: string): string {
   const sentences = body.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z])/).map((x) => x.trim()).filter((x) => x.length > 20);
   const has = (x: string) => x.toLowerCase().includes(ingredient);
+  const toPerson = (x: string) => /\b(consumers?|patients?|members of the public)\b/i.test(x);
+  const advice = (x: string) => /\b(stop|consult|seek|see a|report)\b/i.test(x);
   const pick =
-    sentences.find((x) => has(x) && /\b(consumers?|patients?|members of the public)\b/i.test(x)) ??
+    sentences.find((x) => has(x) && toPerson(x) && advice(x)) ??
+    sentences.find((x) => has(x) && toPerson(x)) ??
     sentences.find((x) => has(x) && /\b(stop|withdraw|avoid|consult|caution)/i.test(x)) ??
     sentences.find(has) ??
     sentences[0] ??
