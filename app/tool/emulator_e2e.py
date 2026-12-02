@@ -806,12 +806,17 @@ def resume_checks(pack_id):
     time.sleep(4)
     adb("shell", "input", "keyevent", "3")
     time.sleep(2)
-    # The tap closes the picker and the snap (Phase 1 design); Back goes to Today, which offers
-    # "Continue your snap?" with the front photo kept. Continue returns to step 2.
-    tap_dose_notification(pack_id, "picker-step-2", back_to=r"Continue your snap|Doses today|^Today")
-    wait_for(r"Continue your snap", timeout=30, scroll=True)
-    tap_until(r"^Continue$", r"Now the side with the NAFDAC number", tries=2, timeout=30)
-    note("step 2 and the front photo kept after a notification tap")
+    # The tap closes the picker and ends the snap (a notification never leaves the camera to come
+    # back on its own); Back goes to Today. Snap again from the start, to step 2.
+    tap_dose_notification(pack_id, "picker-step-2", back_to=r"Doses today|^Today")
+    tap(r"^Snap$", timeout=30)
+    wait_for(r"Snap the front of the pack", timeout=30)
+    time.sleep(2)
+    tap(r"^Take photo$")
+    wait_for(r"Is the photo clear", timeout=30)
+    tap(r"^Use this photo$")
+    wait_for(r"Now the side with the NAFDAC number", timeout=30)
+    note("after a notification tap, a new snap reaches step 2")
     # Both photos normally: still reaches a reading.
     time.sleep(2)
     tap(r"^Take photo$")

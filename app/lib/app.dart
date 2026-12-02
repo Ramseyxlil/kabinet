@@ -46,7 +46,7 @@ void openPayload(AppState s, String payload) {
     return;
   }
   // A tap opens the screen it asked for on top of Today, so Back always goes to Today. Any snap in
-  // progress is closed; its front photo stays on Today as "Continue your snap".
+  // progress ends (its photos are cleared, see SnapScreen), so the camera never comes back on its own.
   nav.popUntil((r) => r.isFirst);
   homeShellKey.currentState?.go(0);
   if (kind == 'family') {
