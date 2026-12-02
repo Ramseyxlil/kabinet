@@ -149,7 +149,7 @@ Every Google piece lives in one Google Cloud project (named in the private opera
 
 ## v2.0 Phase 5 (2 Dec 2026)
 
-- **Live updates on Azure Web PubSub, Free tier.** `wps-kabinet-2xsild` (20 connections, 20,000 messages a day, no cost) has local keys turned off. The Web App and the Function App publish with their managed identities (Web PubSub Service Owner). Events carry an agent name, an action and a status, never personal data. Open pages reload what they show on each event, and every minute without one.
+- **Live updates on Azure Web PubSub, Free tier.** The Web PubSub service (20 connections, 20,000 messages a day, no cost) has local keys turned off. The Web App and the Function App publish with their managed identities (Web PubSub Service Owner). Events carry an agent name, an action and a status, never personal data. Open pages reload what they show on each event, and every minute without one.
 - **PILOT's voice input uses the browser's speech recognition.** That is Chrome and Edge on Android and desktop. Owner commands are short and English, so Azure Speech is not needed here. Where the browser has no speech recognition, the microphone button is hidden.
 - **Rule versions.** The rules in the code have a version key (the v1 and v2 rule versions plus a hash of every rule's id, severity, text and flag). The owner approves a version by typing APPROVE RULES; Mission control shows the difference against the last approved version.
   - **Optional rules roll back at once:** their sign-off is withdrawn, so the rule gate switches them off.

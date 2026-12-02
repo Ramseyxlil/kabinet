@@ -215,7 +215,7 @@ export async function coinTick(d: Db, warn: (subject: string, lines: string[]) =
   const warnedKey = "coin-rtdn-warned";
   if (stale && !(await getState<boolean>(d, warnedKey, false))) {
     await act(d, { agent: "COIN", action: "billing.warn", input: "rtdn stale", reason: "no Play notification for 7 days while people are subscribed" }, async () => {
-      await warn("Kabinet: Play notifications stopped", [`${live.length} subscriptions are live, but no Play notification has arrived for 7 days (last: ${last?.createdAt.toISOString() ?? "never"}).`, "Check the Pub/Sub push subscription in kabinet-push and the play-rtdn function."]);
+      await warn("Kabinet: Play notifications stopped", [`${live.length} subscriptions are live, but no Play notification has arrived for 7 days (last: ${last?.createdAt.toISOString() ?? "never"}).`, "Check the Pub/Sub push subscription in the Google Cloud project and the play-rtdn function."]);
       return { result: true, summary: "owner warned" };
     });
     await setState(d, warnedKey, true);

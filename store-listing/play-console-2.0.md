@@ -26,7 +26,7 @@ These are the changes to make in Play Console before or with the 2.0.0 release. 
 
 ## 4. Google Sign-In
 
-10. In Google Cloud project `kabinet-push`, create a **Web** OAuth client.
+10. In the Google Cloud project used for push and Play notifications, create a **Web** OAuth client.
     - Put its client id in the `GOOGLE_OAUTH_CLIENT_IDS` app setting (Bicep parameter `googleOauthClientIds`).
     - Also add the Android OAuth client for package `com.stonfagames.kabinet` with the **Play app signing** SHA-1 (Play Console > Setup > App signing).
     - Until then, "Continue with Google" stays hidden and email sign-in works.
