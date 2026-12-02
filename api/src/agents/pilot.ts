@@ -637,10 +637,14 @@ export async function ask(c: Ctx, text: string, context?: PageContext): Promise<
   await c.d.pilotTurn.create({ data: { conversationId: c.conversationId, role: "owner", text: text.slice(0, 4000) } });
   let answer = await answerFor(c, withContext(text, context));
   // Never the same reply twice in a row: say that nothing changed instead of repeating it.
-  const last = (await c.d.pilotTurn.findMany({ where: { conversationId: c.conversationId, role: "pilot" }, orderBy: { createdAt: "desc" }, take: 1 }))[0];
-  if (last && last.text === answer.text && !answer.card) {
-    const at = new Date(last.createdAt).toISOString().slice(11, 16);
+  // Compared with the last few replies, not just one: two replies can share a timestamp.
+  const recent = await c.d.pilotTurn.findMany({ where: { conversationId: c.conversationId, role: "pilot" }, orderBy: { createdAt: "desc" }, take: 5 });
+  const same = recent.find((r) => r.text === answer.text);
+  if (same && !answer.card) {
+    const at = new Date(same.createdAt).toISOString().slice(11, 16);
     answer = { ...answer, text: answer.source ? `Nothing has changed since my last answer at ${at} UTC.` : `As before, ${answer.text.charAt(0).toLowerCase()}${answer.text.slice(1)}` };
+    // Still the same as an earlier rephrasing: say it differently once more.
+    if (recent.some((r) => r.text === answer.text)) answer = { ...answer, text: `${answer.text} (asked again)` };
   }
   await c.d.pilotTurn.create({ data: { conversationId: c.conversationId, role: "pilot", text: answer.text.slice(0, 4000), tools: js([answer.tool]) } });
   return answer;
