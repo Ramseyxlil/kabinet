@@ -43,6 +43,15 @@ Future<void> settle(WidgetTester t) async {
   }
 }
 
+/// Waits (up to 10 s) for [text]: the front photo is written to disk before the side step shows,
+/// which takes longer on a slow CI runner than a fixed number of frames.
+Future<void> waitText(WidgetTester t, String text) async {
+  for (var i = 0; i < 100 && find.text(text).evaluate().isEmpty; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump(const Duration(milliseconds: 70));
+  }
+}
+
 Future<void> shutter(WidgetTester t) async {
   await t.tap(find.bySemanticsLabel('Take photo'));
   await settle(t);
@@ -69,6 +78,7 @@ void main() {
     await shutter(t);
     expect(find.text('Is the photo clear?'), findsOneWidget);
     await tapText(t, 'Use this photo');
+    await waitText(t, 'Now the side with the NAFDAC number');
     expect(find.text('Now the side with the NAFDAC number'), findsOneWidget);
     // The side step uses the same open camera, so the shutter works.
     await shutter(t);
@@ -106,6 +116,7 @@ void main() {
     expect(s.draft.front, cam.photo(2));
     await shutter(t);
     await tapText(t, 'Retake');
+    await waitText(t, 'Now the side with the NAFDAC number');
     expect(find.text('Now the side with the NAFDAC number'), findsOneWidget);
     // Back from the side step returns to the front photo, not out of the snap.
     await t.tap(find.byType(BackButton));
@@ -140,11 +151,13 @@ void main() {
     await open(t, first);
     await shutter(t);
     await tapText(t, 'Use this photo');
+    await waitText(t, 'Now the side with the NAFDAC number');
     expect(find.text('Now the side with the NAFDAC number'), findsOneWidget);
     // The process dies: a new app state over the same storage, opened at the first step.
     await t.pumpWidget(const SizedBox());
     final again = await phone();
     await open(t, again);
+    await waitText(t, 'Now the side with the NAFDAC number');
     expect(find.text('Now the side with the NAFDAC number'), findsOneWidget);
     expect(again.draft.front, cam.photo(1));
     await shutter(t);
