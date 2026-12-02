@@ -53,7 +53,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         // A notification, widget or link tap shows its screen at once: close a photo picker this
         // activity opened (image_picker's request codes), which would otherwise stay on top and
-        // hide the dose screen. The picker answers "cancelled"; the snap step and photos are kept.
+        // hide the dose screen. The picker answers "cancelled"; the tap ends the snap as before.
         // The home screen icon never comes here (LaunchActivity), so an open picker stays open then.
         val fromLauncher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.data == null
         if (!fromLauncher) for (code in PICKER_REQUEST_CODES) runCatching { finishActivity(code) }
