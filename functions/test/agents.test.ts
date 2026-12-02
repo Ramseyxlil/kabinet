@@ -182,6 +182,18 @@ describe("alert triage agent", () => {
     expect((await d.approval.findMany({ where: { refId: bad.id } }))[0]!.summary).toMatch(/Batch QQ111: Not written on NAFDAC.s page/);
   });
 
+  it("PROBE does not roll back when only green rises or the checks come from a load test", async () => {
+    const a = await alert();
+    await triageAlerts(d as never, [String(a.id)], { reread: agree });
+    for (let i = 0; i < 120; i++) await d.snap.create({ data: { verdict: "amber", createdAt: new Date(Date.now() - (2 + (i % 25)) * 86_400_000) } as never });
+    // A load test: thousands of green checks, and red ones from load-test devices.
+    for (let i = 0; i < 200; i++) await d.snap.create({ data: { verdict: "green", deviceId: "loadtest-x-" + i } as never });
+    for (let i = 0; i < 60; i++) await d.snap.create({ data: { verdict: "red", deviceId: "loadtest-y-" + i } as never });
+    for (let i = 0; i < 40; i++) await d.snap.create({ data: { verdict: "green" } as never });
+    expect(await probeAfterApprovals(d as never, async () => undefined)).toEqual({ undone: 0, paused: false });
+    expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("approved");
+  });
+
   it("PROBE pauses SCOUT and undoes its last batch when verdicts jump after auto-approvals", async () => {
     const a = await alert();
     await triageAlerts(d as never, [String(a.id)], { reread: agree });

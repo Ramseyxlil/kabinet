@@ -188,8 +188,10 @@ export function probeFixtures(): Array<{ name: string; ok: boolean; got: string 
 
 /** Share of green and red verdicts in the last day against the 28 days before. */
 export async function verdictShift(d: Db): Promise<{ day: Record<string, number>; base: Record<string, number>; odd: string[] }> {
-  const recent = await d.snap.findMany({ where: { createdAt: { gte: hours(24) }, verdict: { not: null } }, select: { verdict: true } });
-  const base = await d.snap.findMany({ where: { createdAt: { gte: hours(24 * 29), lt: hours(24) }, verdict: { not: null } }, select: { verdict: true } });
+  // Load-test traffic (devices named loadtest-...) is never real use, so it never counts.
+  const real = (rows: { verdict: string | null; deviceId: string | null }[]) => rows.filter((r) => !(r.deviceId ?? "").startsWith("loadtest-"));
+  const recent = real(await d.snap.findMany({ where: { createdAt: { gte: hours(24) }, verdict: { not: null } }, select: { verdict: true, deviceId: true } }));
+  const base = real(await d.snap.findMany({ where: { createdAt: { gte: hours(24 * 29), lt: hours(24) }, verdict: { not: null } }, select: { verdict: true, deviceId: true } }));
   const share = (rows: { verdict: string | null }[]) => {
     const n = rows.length || 1;
     return { n: rows.length, green: rows.filter((r) => r.verdict === "green").length / n, red: rows.filter((r) => r.verdict === "red").length / n };
@@ -221,16 +223,25 @@ export async function probeNightly(d: Db, warn: (subject: string, lines: string[
 }
 
 /**
- * After SCOUT publishes alerts on its own, a sudden jump in red or green verdicts means something
- * is wrong. PROBE then pauses SCOUT, undoes its auto-approvals of the last 24 hours and tells PILOT.
+ * After SCOUT publishes alerts on its own, two things mean something went wrong: red verdicts rising
+ * sharply, or the newly published alerts matching an unusual number of saved packs (a misread number
+ * hitting a popular product). Then PROBE pauses SCOUT, undoes its auto-approvals of the last 24 hours
+ * and tells PILOT. Green rising is never caused by publishing alerts, so it is not a reason here.
  */
+export const MASS_MATCH = { min: 50, share: 0.2 };
 export async function probeAfterApprovals(d: Db, warn: (subject: string, lines: string[]) => Promise<void>): Promise<{ undone: number; paused: boolean }> {
   const recent = await d.agentAction.findMany({ where: { agent: "SCOUT", status: "done", createdAt: { gte: hours(24) } } });
   const published = recent.filter((r) => r.action === "alerts.auto_approve" || r.action === "alerts.backlog_approve");
   if (!published.length) return { undone: 0, paused: false };
   const shift = await verdictShift(d);
-  if (!shift.odd.length) return { undone: 0, paused: false };
-  const why = `verdicts jumped after SCOUT's auto-approvals: ${shift.odd.join("; ")}`;
+  const reasons = shift.odd.filter((o) => o.startsWith("red"));
+  const ids = published.map((r) => r.inputSummary.replace(/^alert /, "")).filter(Boolean);
+  const matched = ids.length ? await d.alertMatch.count({ where: { alertId: { in: ids }, createdAt: { gte: hours(24) } } }) : 0;
+  const active = await d.pack.count({ where: { status: "active", deletedAt: null } });
+  if (matched > Math.max(MASS_MATCH.min, MASS_MATCH.share * active)) reasons.push(`the alerts matched ${matched} saved packs out of ${active}`);
+  if (!reasons.length) return { undone: 0, paused: false };
+  const shiftOdd = reasons;
+  const why = `after SCOUT's auto-approvals ${shiftOdd.join("; ")}`;
   await act(d, { agent: "PROBE", action: "agents.pause", input: "pause SCOUT", reason: why }, async () => {
     await setControl(d, { kind: "agent", agent: "PROBE" }, (c) => ({ ...c, paused: { ...c.paused, SCOUT: null } }), "pause");
     return { result: true, summary: "SCOUT paused", undo: { kind: "pause", agent: "SCOUT", before: "none" } };

@@ -265,6 +265,16 @@ def pick_newest_photo():
             if not chooser_open():
                 note("file chooser: picked with the keyboard")
                 break
+    # At large display sizes a tap can open the photo in the Gallery viewer instead of picking it:
+    # go back to the chooser and pick the first item with the keyboard.
+    if any("gallery3d" in (e.get("package") or "") for e in dump().iter("node")):
+        note("the photo opened in the Gallery viewer; back, then pick with the keyboard")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
+        for key in ("61", "20", "66"):
+            adb("shell", "input", "keyevent", key)
+            time.sleep(0.8)
+        time.sleep(2)
     note("picked newest photo")
     time.sleep(1.5)
     # Some picker versions need a confirm tap.
@@ -493,13 +503,31 @@ def onboarding():
         note("relaunched from the launcher")
         wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
-    tap(r"^Continue$", scroll=True)
-    wait_for(r"What Kabinet does", timeout=30)
-    tap(r"^Continue$", scroll=True)
-    wait_for(r"Your health stays yours", timeout=30)
-    tap(r"^Start$", scroll=True)
-    wait_for(r"^Today$", timeout=60)
+    # 2.0: welcome, what Kabinet does, privacy, Today. 1.x (the update test's old version): welcome,
+    # then "Not now" to its first-check screen. A system dialog (an emulator app not responding) can
+    # swallow a tap, so each step is tapped again until the next screen shows.
+    nxt = tap_until(r"^Continue$", r"What Kabinet does|^Not now$|Check your first medicine")
+    if not re.search(r"What Kabinet does", " ".join(labels(nxt))):
+        if find(r"^Not now$", dump()) is not None:
+            tap(r"^Not now$", scroll=True)
+        wait_for(r"Check your first medicine", timeout=60)
+        note("old version's welcome done")
+        return
+    tap_until(r"^Continue$", r"Your health stays yours")
+    tap_until(r"^Start$", r"^Today$")
     screenshot("01-today")
+
+
+def tap_until(tap_pattern, expect_pattern, tries=3, timeout=25):
+    """Taps, then waits for the next screen; taps again if a system dialog swallowed the tap."""
+    for attempt in range(tries):
+        tap(tap_pattern, scroll=True)
+        try:
+            return wait_for(expect_pattern, timeout=timeout)
+        except TimeoutError:
+            note(f"no {expect_pattern} after tapping {tap_pattern} (try {attempt + 1})")
+            handle_system_dialogs(dump())
+    return wait_for(expect_pattern, timeout=timeout)
 
 
 def camera_mode():
@@ -890,7 +918,8 @@ def icons_mode():
     for icon, alias in [("Doodle", ".IconDoodle"), ("Night", ".IconNight"), ("Classic", ".IconClassic")]:
         tap(r"^Today", timeout=30)
         adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
-        tap(r"^Settings$|settings", timeout=30)
+        # 2.0: settings are the Me tab.
+        tap(r"^Me$", timeout=30)
         tap(r"^Appearance", timeout=30, scroll=True)
         tap(rf"App icon: {icon}|^{icon}$", timeout=30, scroll=True)
         time.sleep(6)
@@ -958,12 +987,9 @@ def full_mode():
 
     wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
-    tap(r"^Continue$", scroll=True)
-    wait_for(r"What Kabinet does", timeout=30)
-    tap(r"^Continue$", scroll=True)
-    wait_for(r"Your health stays yours", timeout=30)
-    tap(r"^Start$", scroll=True)
-    wait_for(r"^Today$", timeout=60)
+    tap_until(r"^Continue$", r"What Kabinet does")
+    tap_until(r"^Continue$", r"Your health stays yours")
+    tap_until(r"^Start$", r"^Today$")
     screenshot("01-today")
 
     v = snap_from_gallery("green-front.png")
