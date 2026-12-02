@@ -167,7 +167,7 @@ export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boo
   if (!typeOk) reasons.push(`Type "${a.alertType}" is not counterfeit, falsified, recall or unregistered`);
 
   if (!a.nrns.length) reasons.push("No NAFDAC number was found");
-  const normText = text.toUpperCase().replace(/[–—]/g, "-");
+  const normText = text.toUpperCase().replace(/[\u2013\u2014]/g, "-");
   for (const n of a.nrns) {
     const norm = normalizeNrn(n);
     const [p, num] = (norm ?? "").split("-");

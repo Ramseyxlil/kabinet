@@ -153,8 +153,8 @@ void main() {
   test('every UI string has English and Pidgin', () {
     for (final k in Strings.keys) {
       expect(Strings.hasBoth(k), isTrue, reason: k);
-      expect(const Strings('en').t(k).contains('—'), isFalse, reason: 'em dash in $k');
-      expect(const Strings('pcm').t(k).contains('—'), isFalse, reason: 'em dash in $k');
+      expect(const Strings('en').t(k).contains('\u2014'), isFalse, reason: 'em dash in $k');
+      expect(const Strings('pcm').t(k).contains('\u2014'), isFalse, reason: 'em dash in $k');
     }
   });
 

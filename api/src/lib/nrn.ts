@@ -2,7 +2,7 @@
 // Packs print them in many ways: "NAFDAC REG. NO: A4-1234", "Nafdac No. A4 1234", "A4/1234", "A4–1234".
 
 const PREFIX = String.raw`(?:[A-Z]{1,2}\d{1,2}|\d{2})`;
-const NRN_RE = new RegExp(String.raw`\b(${PREFIX})\s*[-–—/.\s]\s*(\d{3,7})\b`, "i");
+const NRN_RE = new RegExp(String.raw`\b(${PREFIX})\s*[-\u2013\u2014/.\s]\s*(\d{3,7})\b`, "i");
 
 /** Canonical form: upper case prefix, single hyphen, digits. Returns null if no NRN shape is found. */
 export function normalizeNrn(input: string | null | undefined): string | null {

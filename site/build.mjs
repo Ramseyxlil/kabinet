@@ -136,7 +136,7 @@ for (const p of pages) {
   if (/\sstyle="/.test(html)) throw new Error(`${p.file} has a style attribute; use a class so the policy can forbid inline style attributes`);
   if (/\son[a-z]+="/.test(html)) throw new Error(`${p.file} has an inline event handler`);
   csp[p.file] = { script: inlineHashes(html, "script"), style: inlineHashes(html, "style") };
-  if (/—/.test(html)) throw new Error(`${p.file} contains an em dash`);
+  if (/\u2014/.test(html)) throw new Error(`${p.file} contains an em dash`);
   if (/\[[A-Z][A-Z _]{3,}\]/.test(html)) throw new Error(`${p.file} contains a placeholder`);
   if ((html.match(/<h1[\s>]/g) ?? []).length !== 1) throw new Error(`${p.file} must have exactly one h1`);
   writeFileSync(join(out, p.file), html);
