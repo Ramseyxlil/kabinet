@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fake_api.dart';
 import 'support/harness.dart';
 
-const tabs = {0: 'Today', 1: 'Cabinet', 3: 'Alerts', 4: 'Family'};
+const tabs = {0: 'Today', 1: 'Cabinet', 3: 'Family', 4: 'Me'};
 
 bool isSelected(WidgetTester t, String label) {
   final node = t.getSemantics(find.bySemanticsLabel(label).last);
@@ -62,7 +62,7 @@ void main() {
   testWidgets('a tab keeps its scroll position when you switch away and back', (t) async {
     final s = await sampleState();
     s.clock = () => FakeApi.now;
-    await pumpScreen(t, s, const HomeShell(initialTab: 3));
+    await pumpScreen(t, s, const HomeShell(initialTab: 4));
     final list = find.byType(Scrollable).first;
     await t.drag(list, const Offset(0, -300));
     await t.pump();
@@ -70,7 +70,7 @@ void main() {
     expect(before, greaterThan(0));
     await t.tap(find.bySemanticsLabel('Today').last);
     await t.pump();
-    await t.tap(find.bySemanticsLabel('Alerts').last);
+    await t.tap(find.bySemanticsLabel('Me').last);
     await t.pump();
     expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, before);
   });

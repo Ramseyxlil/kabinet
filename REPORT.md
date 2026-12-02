@@ -8,8 +8,30 @@ Public build status of Kabinet. Setup-specific details (resource names, links, r
 | --- | --- | --- |
 | 0 | Open source prep | Done (29 Nov 2026), see below |
 | 1 | Glitch audit, stability and observability | Done (2 Dec 2026), see below |
-| 2 | Information architecture and app rebuild | Next |
-| 3 to 6 | New features, agents, Mission control, safety suite and release | Planned |
+| 2 | Information architecture and app rebuild | Done (2 Dec 2026), see below |
+| 3 | New features | Next |
+| 4 to 6 | Agents, Mission control, safety suite and release | Planned |
+
+### Phase 2: information architecture and app rebuild (2 Dec 2026)
+
+- **`docs/IA.md`** maps every tab, flow and screen, what each needs (nothing, the phone, or an account), and where each v1.1 screen went.
+- **Tabs:** Today, Cabinet, Snap (centre, the only door to the camera), Family, Me. Alerts open from the bell on Today; the Cabinet tab carries the recall count.
+- **Welcome:** language first (English, Pidgin, Yoruba, Hausa, Igbo, all selectable), then what Kabinet does, then privacy, then Today. Three screens, no permission prompts, no sign-up.
+- **No sign-up wall.** Without an account, people, packs, reminders, doses and consent stay on the phone. Every check still runs against the person: the app sends their health details and active packs with the check, the server uses them for that check only and never stores them (a duplicate-ingredient bug in this path was caught by the new tests and fixed). An account is asked for only for sync, backup, Family Care, the health profile, payment and support history, on one sheet with one sentence saying why.
+- **Sign-in:** "Continue with Google" (Android Credential Manager, ID token verified on the API against Google's keys, the app's OAuth client ids and a verified email) and email code. Both reach the same account for the same email. The Google button appears once `GOOGLE_OAUTH_CLIENT_IDS` is set.
+- **Guest to account:** one repeatable request moves people, packs and recent doses; the phone deletes nothing until the server answers; a failed import is retried at the next sign-in. A phone whose session ended is never treated as a guest.
+- **Snap:** mode chips (Medicine, Prescription, Lab result, Discharge sheet). "Check what we read" shows the part of the photo each value came from; the NAFDAC number, batch or expiry read below 85% confidence must be corrected or ticked as checked before any verdict.
+- **Verdicts:** green lists every check that passed, now including "checked for this person, nothing flagged" (or "checked the medicine only"); amber leads with what could not be confirmed and what to do; red leads with the warning, then what to do now, then why, and "Draft a report to NAFDAC".
+- **Cabinet:** filters Active, Finished, Expired and Recalled, search by name, ingredient or NAFDAC number, lazy list.
+- **Me:** account card, five languages, voice, appearance (Light by default), notifications with quiet hours and lock screen names, privacy with export and delete, about with BRAND_CREDIT, the source link and the contact address.
+- **Languages:** Azure Translator drafts of all 510 app strings in Yoruba, Hausa and Igbo ship with the app and are seeded into a review queue (owner or pharmacist approves or corrects; every review is in the audit log). Approved text reaches phones without a release. Safety text (red and emergency cards, recall steps, "talk to a pharmacist") shows in English until a reviewer approves it.
+
+| Check | Result |
+| --- | --- |
+| API tests | 236 passed (10 new: guest checks, guest import, Google sign-in, translations) |
+| Functions tests | 46 passed |
+| Flutter tests | 231 passed, crawler 62 passed (guest mode, new welcome, tabs, confirm checks, verdict layout) |
+| Accessibility checks on every screen (labels, 48 dp targets, contrast) | Passed, including the new screens |
 
 ### Phase 1: glitch audit, stability and observability (2 Dec 2026)
 

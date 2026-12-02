@@ -62,6 +62,7 @@ dependencies:
   home_widget: ^0.10.0
   qr_flutter: ^4.1.0
   pdf: ^3.13.1
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -101,6 +102,7 @@ flutter:
     - assets/images/
     - assets/doodles/
     - assets/icons/
+    - assets/l10n/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

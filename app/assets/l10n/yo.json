@@ -1,0 +1,2552 @@
+{
+ "appName": {
+  "text": "Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "disclaimer": {
+  "text": "Kabinet ṣayẹwo NAFDAC iforukọsilẹ, awọn itaniji ati aami idii. Ko ṣe iwadii ati pe ko rọpo oniwosan tabi dokita rẹ.",
+  "reviewed": false,
+  "safety": true
+ },
+ "welcomeTitle": {
+  "text": "Ṣayẹwo gbogbo oògùn ṣaaju ki ẹbi rẹ to mu",
+  "reviewed": false,
+  "safety": false
+ },
+ "welcomeBody": {
+  "text": "Gba idii naa. A ṣayẹwo NAFDAC iforukọsilẹ, awọn itaniji, ipari ati ẹniti o jẹ fun. Lẹhinna a ṣalaye bi a ṣe le gba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "chooseLanguage": {
+  "text": "Yan èdè rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "soon": {
+  "text": "Láìpẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "continue": {
+  "text": "Tẹ̀síwájú",
+  "reviewed": false,
+  "safety": false
+ },
+ "permTitle": {
+  "text": "Kamẹra ati ohùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "permCamera": {
+  "text": "Kamẹra, lati ya awọn akopọ oogun. Awọn fọto nikan ni a ya nigbati o ba tẹ bọtini naa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "permNotif": {
+  "text": "Awọn iwifunni, fun awọn olurannileti iwọn lilo, awọn ayẹwo ati awọn itaniji NAFDAC nipa awọn idii rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "permVoice": {
+  "text": "Awọn akọsilẹ ohùn ṣalaye oogun kọọkan. Wọn ko ṣere funrararẹ. Tẹ ni kia kia play nigbati o ba ṣetan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "allow": {
+  "text": "Gba laaye ki o si tẹsiwaju",
+  "reviewed": false,
+  "safety": false
+ },
+ "notNow": {
+  "text": "Kì í ṣe nísinsìnyí",
+  "reviewed": false,
+  "safety": false
+ },
+ "firstSnapTitle": {
+  "text": "Ṣayẹwo oògùn akọkọ rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "firstSnapBody": {
+  "text": "Ko si iforukọsilẹ ti o nilo. Gba akopọ kan lati inu minisita rẹ ki o si imolara iwaju.",
+  "reviewed": false,
+  "safety": false
+ },
+ "searchCabinet": {
+  "text": "Wa nipasẹ orukọ, eroja tabi nọmba NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_active": {
+  "text": "Ti nṣiṣe lọwọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_finished": {
+  "text": "Ti pari",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_expired": {
+  "text": "Ti pari",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_recalled": {
+  "text": "Ranti",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPacksMatch": {
+  "text": "Ko si awọn idii ti o baamu. Gbiyanju àlẹmọ miiran tabi wiwa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeMedicine": {
+  "text": "Oògùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "modePrescription": {
+  "text": "Oogun",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeLab": {
+  "text": "Lab esi",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeDischarge": {
+  "text": "Jade dì",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatToDoNow": {
+  "text": "Kí ni láti ṣe nísinsìnyí",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep1": {
+  "text": "Maṣe gba tabi fi fun ẹnikẹni.",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep2": {
+  "text": "Jeki idii naa. Oniwosan oogun le fẹ lati rii.",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep3": {
+  "text": "Kan si oniwosan oogun tabi dokita kan loni ki o mu package naa pẹlu rẹ.",
+  "reviewed": false,
+  "safety": true
+ },
+ "couldNotConfirm": {
+  "text": "Ohun ti a ko le jẹrisi",
+  "reviewed": false,
+  "safety": false
+ },
+ "amberWhatToDo": {
+  "text": "Eyi ko tumọ si pe oogun naa jẹ buburu. Ṣayẹwo awọn alaye lori idii naa ki o si fọ lẹẹkansii, tabi beere lọwọ oniwosan oniwosan rẹ ṣaaju ki o to mu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatCheckedOut": {
+  "text": "Kini o yẹ jade",
+  "reviewed": false,
+  "safety": false
+ },
+ "checksPassed": {
+  "text": "Awọn sọwedowo ti o kọja",
+  "reviewed": false,
+  "safety": false
+ },
+ "draftNafdacReport": {
+  "text": "Kọ ijabọ kan si NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "passed": {
+  "text": "Ti kọja",
+  "reviewed": false,
+  "safety": false
+ },
+ "cropOf": {
+  "text": "Nibo ni a ti ka awọn {field} lori fọto rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkedAgainstPack": {
+  "text": "Mo ṣayẹwo eyi lodi si idii naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkFieldsFirst": {
+  "text": "A ko ni idaniloju nipa diẹ ninu awọn alaye. Ṣe atunṣe wọn, tabi ami pe o ṣayẹwo wọn lodi si idii naa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "me": {
+  "text": "Èmi",
+  "reviewed": false,
+  "safety": false
+ },
+ "account": {
+  "text": "Àkáǹtì",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveToAccount": {
+  "text": "Fipamọ Ile-iṣẹ Rẹ si Akọọlẹ Kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveToAccountBody": {
+  "text": "Aṣayan. O jẹ ki o jẹ ailewu ti o ba yi awọn foonu pada, ati jẹ ki ẹbi pin rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountSynced": {
+  "text": "A ti fipamọ iwe aṣẹ rẹ si akọọlẹ rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHours": {
+  "text": "Awọn wakati idakẹjẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHoursBody": {
+  "text": "Awọn olurannileti iwọn lilo de laisi ohun. NAFDAC awọn itaniji nigbagbogbo dun.",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHoursTimes": {
+  "text": "Awọn wakati idakẹjẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietFrom": {
+  "text": "Dákẹ́ láti",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietTo": {
+  "text": "Dákẹ́ títí di",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenNames": {
+  "text": "Fi awọn orukọ oogun han lori iboju titiipa",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenNamesBody": {
+  "text": "Pa: awọn olurannileti nikan sọ \"Kabinet olurannileti\".",
+  "reviewed": false,
+  "safety": false
+ },
+ "about": {
+  "text": "Nipa",
+  "reviewed": false,
+  "safety": false
+ },
+ "sourceCode": {
+  "text": "Koodu orisun",
+  "reviewed": false,
+  "safety": false
+ },
+ "contactUs": {
+  "text": "Kàn sí wa",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountTitle": {
+  "text": "Ṣe akọọlẹ kan?",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_sync": {
+  "text": "Lati wo minisita kanna lori foonu miiran, o nilo lati wa ni fipamọ si akọọlẹ kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_backup": {
+  "text": "Àkáǹtì kan máa ń tọ́jú àgbẹ́jọ́ rẹ láìléwu tí o bá pàdánù tàbí yí ẹ̀rọ ìbánisọ̀rọ̀ yìí padà.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_familyCare": {
+  "text": "Lati lo Itọju Ẹbi, awọn eniyan ti o ṣe abojuto nilo lati wo minisita kanna. Iyẹn nilo akọọlẹ kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_healthProfile": {
+  "text": "Lati pin tabi gbe profaili ilera rẹ si okeere, o nilo lati fipamọ si akọọlẹ kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_payment": {
+  "text": "Ṣiṣe alabapin jẹ ti akọọlẹ kan, nitorinaa o ṣiṣẹ lori gbogbo foonu ti o lo.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_support": {
+  "text": "Akọọlẹ kan jẹ ki atilẹyin wo awọn ifiranṣẹ rẹ ti o ti kọja ati dahun si ọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountKeepsPhone": {
+  "text": "Ohun gbogbo ti o wa lori foonu yii n lọ sinu akọọlẹ naa. Ko si ohun ti o sọnu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueGoogle": {
+  "text": "Tẹ̀síwájú pẹ̀lú Google",
+  "reviewed": false,
+  "safety": false
+ },
+ "useEmail": {
+  "text": "Lo imeeli mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountReady": {
+  "text": "Bayi a ti fipamọ akoonu rẹ si akọọlẹ rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "translationNote": {
+  "text": "Ede yii jẹ akọọlẹ akọkọ ati pe awọn eniyan ti o sọ ọ n ṣayẹwo rẹ. Awọn ifiranṣẹ aabo fihan ni ede Gẹẹsi titi ti wọn o fi ṣayẹwo.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introTitle": {
+  "text": "Kí Kabinet ṣe",
+  "reviewed": false,
+  "safety": false
+ },
+ "introCheck": {
+  "text": "Gba oogun kan ki o rii boya NAFDAC ti forukọsilẹ, ti o ba wa ni ọjọ, ati ti o ba tọ fun eniyan ti o mu u.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introRemind": {
+  "text": "Gba awọn olurannileti fun gbogbo iwọn lilo, fun gbogbo eniyan ni ile rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introRecall": {
+  "text": "Gbọ́ lẹ́sẹ̀kẹsẹ̀ tí NAFDAC bá rántí oògùn tí o ní.",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyIntroTitle": {
+  "text": "Ilera rẹ jẹ tirẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyIntroBody": {
+  "text": "O le lo Kabinet laisi akọọlẹ: minisita rẹ duro lori foonu yii. Ti o ba ṣe akọọlẹ nigbamii, awọn alaye ilera rẹ ti wa ni paroko, ko ta, ko lo fun awọn ipolowo, ati pe o le okeere tabi paarẹ wọn nigbakugba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "start": {
+  "text": "Bẹrẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersTitle": {
+  "text": "Awọn olurannileti nilo awọn iwifunni",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersBody": {
+  "text": "Kabinet sọ fun ọ nigbati o to akoko fun iwọn lilo kan, ati kilọ fun ọ lẹsẹkẹsẹ ti NAFDAC ba ranti idii kan ninu minisita rẹ. Android beere lọwọ rẹ lati gba eyi laaye nigbamii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersPrivacy": {
+  "text": "Iboju titiipa nikan fihan \"olurannileti\"Kabinet ayafi ti o ba yan lati fi awọn orukọ oogun han ni Eto.",
+  "reviewed": false,
+  "safety": false
+ },
+ "turnOnReminders": {
+  "text": "Tan awọn olurannileti",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnapTitle": {
+  "text": "Tẹsiwaju imolara rẹ?",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnapBody": {
+  "text": "Kabinet ti wa ni pipade ṣaaju ki o to pari. Fọto iwaju rẹ ti wa ni fipamọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnap": {
+  "text": "Tẹ̀síwájú",
+  "reviewed": false,
+  "safety": false
+ },
+ "discardSnap": {
+  "text": "Sọ nù",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapNow": {
+  "text": "Gba oògùn kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapFront": {
+  "text": "Tẹ bọtini naa ki o tẹ bọtini itẹwe naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapFrontHint": {
+  "text": "Fi orukọ naa sinu fireemu naa. Imọlẹ ti o dara ṣe iranlọwọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapSide": {
+  "text": "Bayi awọn ẹgbẹ pẹlu awọn NAFDAC nọmba",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapSideHint": {
+  "text": "Ṣe afihan nọmba NAFDAC , ipele ati ọjọ ipari.",
+  "reviewed": false,
+  "safety": false
+ },
+ "takePhoto": {
+  "text": "Ya fọ́tò.",
+  "reviewed": false,
+  "safety": false
+ },
+ "fromGallery": {
+  "text": "Yan lati gallery",
+  "reviewed": false,
+  "safety": false
+ },
+ "skipSide": {
+  "text": "Skip, iwaju fihan ohun gbogbo",
+  "reviewed": false,
+  "safety": false
+ },
+ "typeNrn": {
+  "text": "Tẹ nọ́ńbà NAFDAC dípò",
+  "reviewed": false,
+  "safety": false
+ },
+ "confirmTitle": {
+  "text": "Wo ohun tí a kà",
+  "reviewed": false,
+  "safety": false
+ },
+ "confirmBody": {
+  "text": "Ṣatunṣe ohunkohun ti ko tọ. Ayẹwo naa nlo awọn alaye wọnyi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "name": {
+  "text": "Orukọ oògùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "ingredients": {
+  "text": "Awọn eroja ti nṣiṣe lọwọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "strength": {
+  "text": "Agbara",
+  "reviewed": false,
+  "safety": false
+ },
+ "nrn": {
+  "text": "NAFDAC nọmba",
+  "reviewed": false,
+  "safety": false
+ },
+ "batch": {
+  "text": "Nọmba ipele",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiry": {
+  "text": "Ọjọ́ ìparí",
+  "reviewed": false,
+  "safety": false
+ },
+ "mfg": {
+  "text": "Ọjọ iṣelọpọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "lowConfidence": {
+  "text": "Ko daju, jọwọ ṣayẹwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "looksRight": {
+  "text": "Ó dàbí ẹni pé ó tọ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "whoFor": {
+  "text": "Ta ni oògùn yìí fún?",
+  "reviewed": false,
+  "safety": false
+ },
+ "whoForBody": {
+  "text": "A ṣayẹwo rẹ lodi si ọjọ-ori wọn, awọn allergies ati awọn oogun miiran.",
+  "reviewed": false,
+  "safety": false
+ },
+ "justChecking": {
+  "text": "Ṣayẹwo oògùn naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "addSomeone": {
+  "text": "Fi ẹnikan kun",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingPack": {
+  "text": "Kika idii naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "checking": {
+  "text": "Ṣayẹwo oogun rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepGreenbook": {
+  "text": "Wo o soke ni NAFDACká Greenbook",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepAlerts": {
+  "text": "Ṣayẹwo awọn itaniji NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepExpiry": {
+  "text": "Kika ọjọ ipari",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepPerson": {
+  "text": "Ṣayẹwo rẹ lodi si eniyan yii",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepExplain": {
+  "text": "Bii o ṣe le ṣe imudojuiwọn rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyThis": {
+  "text": "Ìdí tí a fi sọ èyí",
+  "reviewed": false,
+  "safety": false
+ },
+ "howToTake": {
+  "text": "Bawo ni lati mu",
+  "reviewed": false,
+  "safety": false
+ },
+ "share": {
+  "text": "Pin lori WhatsApp",
+  "reviewed": false,
+  "safety": false
+ },
+ "addToCabinet": {
+  "text": "Ṣafikun si minisita",
+  "reviewed": false,
+  "safety": false
+ },
+ "done": {
+  "text": "Ti ṣe",
+  "reviewed": false,
+  "safety": false
+ },
+ "callPharmacist": {
+  "text": "Kan si dokita tabi oniwosan ara ẹni loni",
+  "reviewed": false,
+  "safety": true
+ },
+ "reportThis": {
+  "text": "Jábọ̀ èyí",
+  "reviewed": false,
+  "safety": false
+ },
+ "reportThanks": {
+  "text": "O ṣeun. A yoo ṣe atunyẹwo rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reportWhy": {
+  "text": "Kini aṣiṣe pẹlu ọrọ yii?",
+  "reviewed": false,
+  "safety": false
+ },
+ "send": {
+  "text": "Firanṣẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "cancel": {
+  "text": "Paá rẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNote": {
+  "text": "Akọsilẹ ohùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "transcript": {
+  "text": "Ohun ti akọsilẹ ohùn sọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "leafletQuotes": {
+  "text": "Iwọn lilo gangan bi iwe naa ṣe sọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "leafletQuotesNote": {
+  "text": "Daakọ ọrọ fun ọrọ lati inu iwe afọwọkọ naa. Nigbagbogbo tẹle akopọ tabi oṣiṣẹ ilera rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "aiNote": {
+  "text": "Akopọ ede ti o rọrun ti a kọ nipasẹ AI lati inu iwe afọwọkọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reminders": {
+  "text": "Awọn olurannileti",
+  "reviewed": false,
+  "safety": false
+ },
+ "reminderTimes": {
+  "text": "Awọn akoko olurannileti iwọn lilo",
+  "reviewed": false,
+  "safety": false
+ },
+ "fromLabel": {
+  "text": "Lati inu iwe pẹlẹbẹ naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "day3": {
+  "text": "Ọjọ-3 ṣayẹwo-ni",
+  "reviewed": false,
+  "safety": false
+ },
+ "day3Body": {
+  "text": "Ni ọjọ 3 a beere boya wọn n ni ilọsiwaju.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryReminder": {
+  "text": "Olurannileti ipari",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryReminderBody": {
+  "text": "A ranti fun ọ ni oṣu kan ṣaaju ki o to pari.",
+  "reviewed": false,
+  "safety": false
+ },
+ "save": {
+  "text": "Fipamọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInTitle": {
+  "text": "Fi minisita rẹ pamọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInBody": {
+  "text": "Wọle ki minisita rẹ, awọn olurannileti ati ẹbi duro lailewu. A firanṣẹ koodu nọmba 6 kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "email": {
+  "text": "Àdírẹ́sì ímeèlì",
+  "reviewed": false,
+  "safety": false
+ },
+ "phone": {
+  "text": "Nọ́ńbà tẹ̀síwájú",
+  "reviewed": false,
+  "safety": false
+ },
+ "sendCode": {
+  "text": "Fi kóòdù ránṣẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "smsSoon": {
+  "text": "Ìðïñåò íá êÜíåéò ðïõ ìðïñïýóå íá êÜíåéò ðï",
+  "reviewed": false,
+  "safety": false
+ },
+ "enterCode": {
+  "text": "Tẹ koodu naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "codeSentTo": {
+  "text": "À íà 6 ìåñÿöåâ íåò íèêàêèõ ÷åëîâåê.",
+  "reviewed": false,
+  "safety": false
+ },
+ "verify": {
+  "text": "Jẹrisi",
+  "reviewed": false,
+  "safety": false
+ },
+ "resend": {
+  "text": "Fi koodu tuntun ranṣẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentTitle": {
+  "text": "Awọn alaye ilera rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentBody": {
+  "text": "Lati ṣayẹwo awọn oogun lodi si awọn eniyan ni ile rẹ, Kabinet tọju ẹgbẹ ọjọ-ori wọn, awọn aiṣedeede, awọn ipo, ati boya wọn loyun tabi ọmu. Eyi jẹ data ti o ni imọran.",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentPoints": {
+  "text": "A fi ẹnọ kọ nkan pamọ pẹlu bọtini lọtọ. \nA ko ta tabi lo o fun awọn ipolowo. \nO lè rí i, gbé e jáde tàbí paarẹ́ nígbàkúùgbà.",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentCheck": {
+  "text": "Mo gba pe Kabinet le tọju awọn alaye ilera fun awọn eniyan ti Mo ṣafikun.",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyPolicy": {
+  "text": "Ìlànà ìpamọ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "terms": {
+  "text": "Awọn ofin",
+  "reviewed": false,
+  "safety": false
+ },
+ "iAgree": {
+  "text": "Mo gbà",
+  "reviewed": false,
+  "safety": false
+ },
+ "justMedicines": {
+  "text": "Kì í ṣe nísinsìnyí, kàn yẹ àwọn oògùn wò",
+  "reviewed": false,
+  "safety": false
+ },
+ "today": {
+  "text": "Lónìí",
+  "reviewed": false,
+  "safety": false
+ },
+ "cabinet": {
+  "text": "Igbimọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "snap": {
+  "text": "Àwòrán",
+  "reviewed": false,
+  "safety": false
+ },
+ "alerts": {
+  "text": "Awọn itaniji",
+  "reviewed": false,
+  "safety": false
+ },
+ "family": {
+  "text": "Idile",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodMorning": {
+  "text": "Kàárọ̀",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodAfternoon": {
+  "text": "Ẹ káàsán",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodEvening": {
+  "text": "Ẹ kú ìrọ̀lẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "dosesToday": {
+  "text": "Awọn abere loni",
+  "reviewed": false,
+  "safety": false
+ },
+ "noDoses": {
+  "text": "Ko si awọn abere ti a ṣeto loni.",
+  "reviewed": false,
+  "safety": false
+ },
+ "openCheckins": {
+  "text": "Awọn ayẹwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "taken": {
+  "text": "Ti ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "in30": {
+  "text": "Ni iṣẹju 30",
+  "reviewed": false,
+  "safety": false
+ },
+ "hearIt": {
+  "text": "Gbọ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "all": {
+  "text": "Gbogbo",
+  "reviewed": false,
+  "safety": false
+ },
+ "emptyCabinet": {
+  "text": "Minisita rẹ ti ṣofo. Gba oogun kan lati ṣafikun rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "inYourHouse": {
+  "text": "Nínú ilé rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "nationalAlerts": {
+  "text": "Awọn itaniji NAFDAC aipẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "noHouseAlerts": {
+  "text": "Ko si awọn itaniji ti o baamu awọn akopọ ninu minisita rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopUsing": {
+  "text": "Dẹkun lilo idii yii",
+  "reviewed": false,
+  "safety": true
+ },
+ "stopUsingBody": {
+  "text": "Fi i silẹ. Maṣe jabọ sibẹsibẹ, oniwosan oogun le fẹ lati rii.",
+  "reviewed": false,
+  "safety": true
+ },
+ "reportNafdac": {
+  "text": "Ijabọ si NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "tellFamily": {
+  "text": "Sọ fun ẹbi",
+  "reviewed": false,
+  "safety": false
+ },
+ "readAlert": {
+  "text": "Ka àkíyèsí NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "people": {
+  "text": "Awọn eniyan",
+  "reviewed": false,
+  "safety": false
+ },
+ "invite": {
+  "text": "Pe ẹbi",
+  "reviewed": false,
+  "safety": false
+ },
+ "settings": {
+  "text": "Awọn eto",
+  "reviewed": false,
+  "safety": false
+ },
+ "addPerson": {
+  "text": "Ṣafikun eniyan kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "displayName": {
+  "text": "Orukọ tabi oruko apeso",
+  "reviewed": false,
+  "safety": false
+ },
+ "ageBand": {
+  "text": "Ẹgbẹ ọjọ-ori",
+  "reviewed": false,
+  "safety": false
+ },
+ "sex": {
+  "text": "Ibalopo",
+  "reviewed": false,
+  "safety": false
+ },
+ "female": {
+  "text": "Obinrin",
+  "reviewed": false,
+  "safety": false
+ },
+ "male": {
+  "text": "Ọkùnrin",
+  "reviewed": false,
+  "safety": false
+ },
+ "weight": {
+  "text": "Àdánù ni kg (aṣayan)",
+  "reviewed": false,
+  "safety": false
+ },
+ "healthDetails": {
+  "text": "Awọn alaye ilera",
+  "reviewed": false,
+  "safety": false
+ },
+ "conditions": {
+  "text": "Awọn ipo",
+  "reviewed": false,
+  "safety": false
+ },
+ "allergies": {
+  "text": "Àìsàn",
+  "reviewed": false,
+  "safety": false
+ },
+ "addAllergy": {
+  "text": "Ṣafikun ohun allergy",
+  "reviewed": false,
+  "safety": false
+ },
+ "pregnant": {
+  "text": "Lóyún",
+  "reviewed": false,
+  "safety": false
+ },
+ "breastfeeding": {
+  "text": "Ọmu ọmu",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapPrescription": {
+  "text": "Gba iwe-aṣẹ kan tabi akọsilẹ ile-iwosan",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapPrescriptionBody": {
+  "text": "A ka awọn ipo, awọn allergies ati awọn oogun lori rẹ. O ṣe akiyesi ohun ti o tọ ṣaaju ki ohunkohun ti wa ni fipamọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reviewItems": {
+  "text": "Ṣe aami ohun ti o tọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveTicked": {
+  "text": "Fi awọn ohun kan pamọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "medicines": {
+  "text": "Awọn oogun",
+  "reviewed": false,
+  "safety": false
+ },
+ "history": {
+  "text": "Itan-akọọlẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseTime": {
+  "text": "Akoko fun iwọn lilo kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkinTitle": {
+  "text": "Njẹ {name} n dara julọ?",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkinBody": {
+  "text": "Ọjọ 3 ti {medicine}",
+  "reviewed": false,
+  "safety": false
+ },
+ "yes": {
+  "text": "Bẹ́ẹ̀ ni",
+  "reviewed": false,
+  "safety": false
+ },
+ "no": {
+  "text": "Rárá",
+  "reviewed": false,
+  "safety": false
+ },
+ "notSure": {
+  "text": "Kò dájú",
+  "reviewed": false,
+  "safety": false
+ },
+ "escalateTitle": {
+  "text": "Wo oṣiṣẹ ilera kan loni",
+  "reviewed": false,
+  "safety": true
+ },
+ "escalateBody": {
+  "text": "Ti oogun naa ko ba ṣiṣẹ ni ọjọ 3, nọọsi, oniwosan tabi dokita yẹ ki o ṣayẹwo wọn loni.",
+  "reviewed": false,
+  "safety": true
+ },
+ "dangerTitle": {
+  "text": "Lọ si ile-iwosan tabi ile-iwosan bayi ti o ba jẹ:",
+  "reviewed": false,
+  "safety": true
+ },
+ "callClinic": {
+  "text": "O yé mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacDraftTitle": {
+  "text": "Ijabọ si NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacDraftBody": {
+  "text": "A pese awọn alaye. Kabinet ko fi ohunkohun ranṣẹ si NAFDAC. Daakọ ọrọ naa, lẹhinna ṣii oju-iwe iroyin NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "copyAndOpen": {
+  "text": "Daakọ ọrọ ati ṣii NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "callNafdac": {
+  "text": "Pe NAFDAC",
+  "reviewed": false,
+  "safety": true
+ },
+ "emailNafdac": {
+  "text": "Imeeli NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiringTitle": {
+  "text": "Oògùn kan máa parí láìpẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiringBody": {
+  "text": "{medicine} pari ni {date}Gbero lati rọpo rẹ, ati pe maṣe gba lẹhin ọjọ yẹn.",
+  "reviewed": false,
+  "safety": true
+ },
+ "markFinished": {
+  "text": "Mark bi o ti pari",
+  "reviewed": false,
+  "safety": false
+ },
+ "weekly": {
+  "text": "Ní ọ̀sẹ̀ yìí",
+  "reviewed": false,
+  "safety": false
+ },
+ "language": {
+  "text": "Ede",
+  "reviewed": false,
+  "safety": false
+ },
+ "voice": {
+  "text": "Awọn akọsilẹ ohùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "autoplay": {
+  "text": "Mu awọn akọsilẹ ohun orin funrararẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "notifications": {
+  "text": "Awọn iwifunni",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentStore": {
+  "text": "Igbanilaaye ati ohun ti a fipamọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportData": {
+  "text": "Gbe data mi si okeere",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteAll": {
+  "text": "Paarẹ ohun gbogbo",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteConfirm": {
+  "text": "Eyi paarẹ akọọlẹ rẹ, awọn eniyan rẹ, minisita rẹ ati itan-akọọlẹ rẹ. A ko le yọ kuro.",
+  "reviewed": false,
+  "safety": false
+ },
+ "delete": {
+  "text": "Pa á",
+  "reviewed": false,
+  "safety": false
+ },
+ "signOut": {
+  "text": "Wọlé jáde",
+  "reviewed": false,
+  "safety": false
+ },
+ "signIn": {
+  "text": "Wọlé",
+  "reviewed": false,
+  "safety": false
+ },
+ "withdraw": {
+  "text": "Yọ igbanilaaye kuro",
+  "reviewed": false,
+  "safety": false
+ },
+ "offline": {
+  "text": "O wa ni offline. A yoo pari eyi nigbati o ba pada si ori ayelujara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paused": {
+  "text": "Awọn sọwedowo ti wa ni idaduro fun loni. O tun le tẹ nọmba NAFDAC naa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "error": {
+  "text": "Iyẹn ko ṣiṣẹ. Gbìyànjú  lẹẹkan sii. Ti o ba tẹsiwaju lati ṣẹlẹ, fi koodu naa ranṣẹ si wa ni isalẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errOffline": {
+  "text": "O wa ni offline. Sopọ si intanẹẹti ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errOfflineSaved": {
+  "text": "O wa ni offline. A yoo fi eyi pamọ nigbati o ba pada si ori ayelujara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTimeout": {
+  "text": "Eyi n gba igba pipẹ. Ṣayẹwo asopọ rẹ ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errSignIn": {
+  "text": "Jọwọ wọle lati fipamọ si minisita rẹ. A ti tọju ohun ti o wọle.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errConsent": {
+  "text": "Lati fi eyi pamọ fun ọmọ ẹgbẹ ẹbi kan, kọkọ gba lati tọju awọn alaye ilera wọn.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errForbidden": {
+  "text": "O ko le yi nkan yii pada.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNotFound": {
+  "text": "Nkan yii ko si tẹlẹ. O le ti yọ kuro lori foonu miiran.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errPersonGone": {
+  "text": "A yọ ọmọ ẹgbẹ ẹbi yẹn kuro. Yan ẹlomiran ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errConflict": {
+  "text": "Eyi ti yipada lori foonu miiran. A ti kojọpọ tuntun. Ṣayẹwo rẹ ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errInvalid": {
+  "text": "Diẹ ninu awọn alaye ko dabi ẹnipe o tọ. Ṣayẹwo wọn ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errExpiry": {
+  "text": "Ọjọ ipari yẹn ko dabi ẹni ti o tọ. Ṣayẹwo rẹ ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTime": {
+  "text": "Akoko olurannileti yẹn ko dabi ẹni ti o tọ. Lo akoko bi 08:00.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errPhone": {
+  "text": "Nọmba foonu yẹn ko dabi ẹni ti o tọ. Ṣayẹwo rẹ ki o gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTooBig": {
+  "text": "Fọto yẹn tobi ju. Mu u lẹẹkansi siwaju sii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errBusy": {
+  "text": "Ọpọlọpọ awọn igbiyanju ni ẹẹkan. Duro iṣẹju kan, lẹhinna gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errServer": {
+  "text": "Olupin wa ni iṣoro kan. Gbiyanju lẹẹkansi ni iṣẹju diẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errServerSaved": {
+  "text": "Olupin wa ni iṣoro kan. A ti fipamọ titẹsi rẹ ati pe a yoo gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errSnapLimit": {
+  "text": "O ti de opin loni fun awọn sọwedowo fọto. O tun le tẹ nọmba NAFDAC naa sii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errFeatureOff": {
+  "text": "Eyi ti wa ni pipa fun bayi. Gbiyanju lẹẹkansi nigbamii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errCamera": {
+  "text": "Kamẹra naa ko ṣii. Pa awọn ohun elo kamẹra miiran ki o gbiyanju lẹẹkansi, tabi yan lati gallery.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errCameraDenied": {
+  "text": "Kabinet ko le lo kamẹra. Gba laaye ninu awọn eto foonu rẹ, tabi yan lati gallery.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errReminders": {
+  "text": "Ti fipamọ. A ko le ṣeto awọn olurannileti lori foonu yii. Ṣii akopọ naa lati gbiyanju lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errUnexpected": {
+  "text": "Iyẹn ko ṣiṣẹ. Gbìyànjú  lẹẹkan sii. Ti o ba tẹsiwaju lati ṣẹlẹ, fi koodu naa ranṣẹ si wa ni isalẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errorCode": {
+  "text": "Koodu",
+  "reviewed": false,
+  "safety": false
+ },
+ "packSaved": {
+  "text": "Ti fipamọ si minisita rẹ. Awọn olurannileti ti ṣeto.",
+  "reviewed": false,
+  "safety": false
+ },
+ "remindersSaved": {
+  "text": "Awọn olurannileti ti o ti fipamọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryOn": {
+  "text": "Olurannileti ipari lori.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryOff": {
+  "text": "Olurannileti ipari ni pipa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packFinished": {
+  "text": "Gbe lọ si ipari. Awọn olurannileti rẹ ti duro.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packStopped": {
+  "text": "Ti samisi bi o ti duro. Awọn olurannileti rẹ ti duro.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packFinishedNote": {
+  "text": "O ti pari akopọ yii. Ko si awọn olurannileti ti a ṣeto fun rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packStoppedNote": {
+  "text": "O dẹkun lilo idii yii. Ko si awọn olurannileti ti a ṣeto fun rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "backToActive": {
+  "text": "Pada si ile-iṣẹ mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePack": {
+  "text": "Yọ kuro ninu minisita",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePackBody": {
+  "text": "Yọ {medicine} kuro ninu minisita rẹ? Awọn olurannileti rẹ duro.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packRemoved": {
+  "text": "Yọ kuro ninu minisita rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "remove": {
+  "text": "Yọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "addTime": {
+  "text": "Ṣafikun akoko kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "takenDone": {
+  "text": "Ti ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "snoozedDone": {
+  "text": "Snoozed",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseSaved": {
+  "text": "Ti samisi bi o ti mu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseSnoozed": {
+  "text": "A yoo ranti rẹ lẹẹkansi ni iṣẹju 30.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkPhoto": {
+  "text": "Ṣe fọto naa jẹ kedere?",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkPhotoHint": {
+  "text": "Ṣayẹwo pe o le ka awọn ọrọ naa. Ti kii ba ṣe bẹ, gba lẹẹkansi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "usePhoto": {
+  "text": "Lo fọto yii",
+  "reviewed": false,
+  "safety": false
+ },
+ "retake": {
+  "text": "Tun gba",
+  "reviewed": false,
+  "safety": false
+ },
+ "frontPhoto": {
+  "text": "Iwaju ti Pack",
+  "reviewed": false,
+  "safety": false
+ },
+ "sidePhoto": {
+  "text": "Ẹgbẹ ti idii naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "draftCopied": {
+  "text": "Ijabọ daakọ. Lẹẹmọ rẹ sinu fọọmu NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "editPerson": {
+  "text": "Ṣatunkọ orukọ ati ọjọ ori",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePerson": {
+  "text": "Yọ eniyan yii kuro",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePersonBody": {
+  "text": "Yọ {name}? Awọn alaye ilera wọn ti paarẹ. Awọn oogun wọn duro ninu minisita rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "personRemoved": {
+  "text": "Ti yọ kuro. Awọn alaye ilera wọn ti paarẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPeopleYet": {
+  "text": "Ṣafikun awọn eniyan ti o ṣayẹwo awọn oogun fun. Kabinet ṣayẹwo oogun kọọkan lodi si ọjọ-ori wọn ati awọn aiṣedeede.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reduceMotion": {
+  "text": "Din išipopada",
+  "reviewed": false,
+  "safety": false
+ },
+ "reduceMotionBody": {
+  "text": "Jeki awọn yiya dakẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoBrowser": {
+  "text": "Ko si ohun elo lori foonu yii ti o le ṣii ọna asopọ yii. Daakọ ọna asopọ naa sinu aṣawakiri kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoEmailApp": {
+  "text": "Ko si ohun elo imeeli ti a ṣeto lori foonu yii. Imeeli wa ni abdulrafiu@izusoft.tech.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoPhoneApp": {
+  "text": "Foonu yii ko le ṣe awọn ipe. Pe nọmba naa lati foonu miiran.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errStorage": {
+  "text": "A ko le ṣii data rẹ ti o fipamọ lori foonu yii. Ko si ohunkan ti a ti paarẹ. Gbìyànjú  lẹẹkan sii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "storageTitle": {
+  "text": "Dátà rẹ wà ní ààbò",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgainTitle": {
+  "text": "Jọwọ wọle lẹẹkansi",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgainBody": {
+  "text": "Fun aabo rẹ, buwolu wọle lẹẹkansi bi {email}. Minisita rẹ tun wa lori foonu yii ati lori olupin wa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgain": {
+  "text": "Wọlé lẹẹkansi",
+  "reviewed": false,
+  "safety": false
+ },
+ "packNotFound": {
+  "text": "Oògùn yii ko si ninu minisita rẹ lori foonu yii. Tẹ mọlẹ loni lati sọnu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errStorageStill": {
+  "text": "A ko tun le ṣii data ti o fipamọ rẹ. Wọle lẹẹkansi lati gba minisita rẹ pada lati olupin wa. Ko si ohunkan lori foonu yii ti paarẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "saving": {
+  "text": "Fifipamọ ...",
+  "reviewed": false,
+  "safety": false
+ },
+ "savedOffline": {
+  "text": "Fipamọ lori foonu yii. A yoo ṣafikun rẹ si minisita rẹ nigbati o ba pada si ori ayelujara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "retry": {
+  "text": "Gbìyànjú  lẹẹkan sii",
+  "reviewed": false,
+  "safety": false
+ },
+ "version": {
+  "text": "Ẹya",
+  "reviewed": false,
+  "safety": false
+ },
+ "maintenanceTitle": {
+  "text": "Kabinet ti wa ni imudojuiwọn",
+  "reviewed": false,
+  "safety": false
+ },
+ "maintenanceBody": {
+  "text": "Jọwọ ṣayẹwo pada laipẹ. Awọn olurannileti rẹ ṣi n ṣiṣẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "backBy": {
+  "text": "O ti ṣe yẹ ki o pada nipasẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateRequiredTitle": {
+  "text": "Jọwọ ṣe imudojuiwọn Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateRequiredBody": {
+  "text": "Ẹya yii ti dagba ju lati ṣayẹwo awọn oogun lailewu. Imudojuiwọn lati tẹsiwaju lilo Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateNow": {
+  "text": "Imudojuiwọn",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateSuggested": {
+  "text": "Ẹya tuntun ti Kabinet ti ṣetan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pausedTitle": {
+  "text": "Àkáǹtì rẹ ti dáwọ́ dúró",
+  "reviewed": false,
+  "safety": false
+ },
+ "pausedBody": {
+  "text": "Akọọlẹ rẹ ti wa ni idaduro. Kan si abdulrafiu@izusoft.tech",
+  "reviewed": false,
+  "safety": false
+ },
+ "emailUs": {
+  "text": "Ímeèlì fún wa",
+  "reviewed": false,
+  "safety": false
+ },
+ "more": {
+  "text": "Diẹ sii",
+  "reviewed": false,
+  "safety": false
+ },
+ "messages": {
+  "text": "Awọn ifiranṣẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "noMessages": {
+  "text": "Ko si awọn ifiranṣẹ sibẹsibẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelPush": {
+  "text": "Titari iwifunni",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelSms": {
+  "text": "SMS",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelEmail": {
+  "text": "Imeeli",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelsNote": {
+  "text": "Awọn itaniji NAFDAC kiakia nipa awọn oogun rẹ nigbagbogbo de ọdọ rẹ nipasẹ o kere ju ọkan ninu awọn wọnyi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "smsNotYet": {
+  "text": "Awọn itaniji SMS bẹrẹ nigbati wọn ba wa ni Nigeria.",
+  "reviewed": false,
+  "safety": false
+ },
+ "phoneForSms": {
+  "text": "Nọmba foonu fun SMS",
+  "reviewed": false,
+  "safety": false
+ },
+ "localReminders": {
+  "text": "Iwọn lilo, ṣayẹwo ati awọn olurannileti ipari",
+  "reviewed": false,
+  "safety": false
+ },
+ "appearance": {
+  "text": "Irisi",
+  "reviewed": false,
+  "safety": false
+ },
+ "theme": {
+  "text": "Akori",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeSystem": {
+  "text": "Kanna bi foonu mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeLight": {
+  "text": "Imọlẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeDark": {
+  "text": "Òkùnkùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeContrast": {
+  "text": "Iyatọ giga",
+  "reviewed": false,
+  "safety": false
+ },
+ "appIcon": {
+  "text": "Aami App",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconClassic": {
+  "text": "Ayebaye",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconDoodle": {
+  "text": "Doodle",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconNight": {
+  "text": "Alẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconNote": {
+  "text": "Àwòrán ilé rẹ lè gba ìṣẹ́jú àáyá díẹ̀ láti fi àmì tuntun hàn.",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconChanged": {
+  "text": "App aami yi pada",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenText": {
+  "text": "Fi awọn orukọ oogun han lori iboju titiipa",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenTextBody": {
+  "text": "Pa: awọn olurannileti sọ \"Kabinet olurannileti\" titi iwọ o fi ṣii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "features": {
+  "text": "Awọn ẹya ara ẹrọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "featuresNote": {
+  "text": "Awọn sọwedowo, awọn idajọ, awọn olurannileti, awọn itaniji iranti ati awọn akọsilẹ ohun nigbagbogbo wa lori.",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_refill": {
+  "text": "Àtúnjúwe ojúnnilétí",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_side_effect_diary": {
+  "text": "\"Bawo ni o ṣe rilara rẹ?\" - Diary",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_monthly_sweep": {
+  "text": "Oṣooṣu minisita ayẹwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_home_widget": {
+  "text": "Home iboju ẹrọ ailorukọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_weekly_voice_digest": {
+  "text": "Akopọ ohùn osẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_antibiotic_course": {
+  "text": "Awọn ọjọ ti o wa ni isalẹ ti awọn oògùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_malaria_nudge": {
+  "text": "Ibeere idanwo iba",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_bp_sugar_log": {
+  "text": "BP ati Sugar Log",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_fasting_mode": {
+  "text": "Ipo ãwẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_pgx_checks": {
+  "text": "Awọn sọwedowo G6PD",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceFirst": {
+  "text": "Ohùn-akọkọ mode",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceFirstBody": {
+  "text": "Ka awọn iboju, awọn idajọ ati awọn olurannileti soke, pẹlu awọn bọtini nla ati bọtini mic kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyCare": {
+  "text": "Itọju ẹbi",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyIntro": {
+  "text": "Ṣe abojuto awọn eniyan ti o bikita. Gbogbo eniyan yan ohun ti o pin.",
+  "reviewed": false,
+  "safety": false
+ },
+ "createFamily": {
+  "text": "Bẹrẹ idile kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyName": {
+  "text": "Orukọ idile",
+  "reviewed": false,
+  "safety": false
+ },
+ "yourName": {
+  "text": "Orukọ rẹ ninu idile",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinFamily": {
+  "text": "Darapọ mọ ọna asopọ kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinTitle": {
+  "text": "Darapọ mọ idile kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinAs": {
+  "text": "A ní kó o {family} gẹ́gẹ́ bí {role}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "join": {
+  "text": "Darapọ mọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "pasteLink": {
+  "text": "Lẹẹ̀ líǹkì ìpè náà",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteLinkExpired": {
+  "text": "Ipe yii ti pari tabi ti lo tẹlẹ. Beere fun titun kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_owner": {
+  "text": "Eni",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_caregiver": {
+  "text": "Olutọju",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_member": {
+  "text": "Ọmọ ẹgbẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_dependant": {
+  "text": "Ti o gbẹkẹle",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteCaregiver": {
+  "text": "Pe ẹni tó ń tọ́jú rẹ̀",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteMember": {
+  "text": "Pe ọmọ ẹgbẹ kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteShareText": {
+  "text": "Dara pọ̀ mọ́ ìdílé mi ní Kabinet: {link}",
+  "reviewed": false,
+  "safety": false
+ },
+ "addDependant": {
+  "text": "Fi ẹnikan ti ko ni foonu",
+  "reviewed": false,
+  "safety": false
+ },
+ "dependantName": {
+  "text": "Orúkọ wọn",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyFull": {
+  "text": "Idile kan le ni to awọn eniyan 6.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverFree": {
+  "text": "Itọju ẹbi jẹ ọfẹ fun ẹbi rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverPaid": {
+  "text": "O ti sanwo nipasẹ {name} titi di {date}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverSponsor": {
+  "text": "A ṣe atilẹyin titi di {date}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverEnding": {
+  "text": "Itọju idile pari ni {date}Ẹnikẹni le gba agbara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverNone": {
+  "text": "Itọju idile ko ṣiṣẹ fun idile yii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatIShare": {
+  "text": "Ohun ti Mo pin pẹlu ẹbi yii",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_cabinet": {
+  "text": "Minisita mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_doses": {
+  "text": "Awọn abere ti a mu",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_alerts": {
+  "text": "Ranti awọn itaniji",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_diary": {
+  "text": "How I Am Feeling (Audio) - Ọmọ Oòduà",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_health": {
+  "text": "Awọn alaye ilera",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_readings": {
+  "text": "BP ati suga",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_act": {
+  "text": "Jẹ ki awọn alabojuto fọ, ṣafikun ati samisi awọn abere fun mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedChain": {
+  "text": "Awọn itaniji iwọn lilo ti o padanu",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedChainBody": {
+  "text": "Ti a ko ba samisi iwọn lilo kan, sọ fun olutọju lẹhinna:",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedSecond": {
+  "text": "Lẹhinna olutọju ti o tẹle lẹhinna:",
+  "reviewed": false,
+  "safety": false
+ },
+ "off": {
+  "text": "Pa",
+  "reviewed": false,
+  "safety": false
+ },
+ "minutes": {
+  "text": "{n} iṣẹju",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedConsent": {
+  "text": "Mo gba lati sọ fun awọn alabojuto nigbati a ko ba samisi iwọn lilo mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "leaveFamily": {
+  "text": "Fi ìdílé yìí sílẹ̀",
+  "reviewed": false,
+  "safety": false
+ },
+ "leaveConfirm": {
+  "text": "Fi {family}? Wọn yoo dawọ ri ohunkohun ti o pin, lẹsẹkẹsẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "makeCaregiver": {
+  "text": "Ṣe olùtọ́jú",
+  "reviewed": false,
+  "safety": false
+ },
+ "makeMember": {
+  "text": "Ṣe ọmọ ẹgbẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "letThemTakeOver": {
+  "text": "Ñëàâà Áîãó Ìîñêâà",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyCard": {
+  "text": "Káàdì pàjáwìrì",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContact": {
+  "text": "Olubasọrọ pajawiri",
+  "reviewed": false,
+  "safety": false
+ },
+ "callContact": {
+  "text": "Pe {name}",
+  "reviewed": false,
+  "safety": true
+ },
+ "medicinesNow": {
+  "text": "Awọn oogun bayi",
+  "reviewed": false,
+  "safety": false
+ },
+ "notShared": {
+  "text": "Ko pin pẹlu rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "doneBy": {
+  "text": "Ṣe nipasẹ {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "actingFor": {
+  "text": "O n ṣiṣẹ fun {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirToday": {
+  "text": "Lónìí",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirCabinet": {
+  "text": "Igbimọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirAlerts": {
+  "text": "Awọn itaniji",
+  "reviewed": false,
+  "safety": false
+ },
+ "noAlerts": {
+  "text": "Ko si awọn itaniji.",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteFamily": {
+  "text": "Pa ẹbí yìí jẹ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "subscribe": {
+  "text": "Ṣe alabapin",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallTitle": {
+  "text": "Itọju ẹbi",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallWhat": {
+  "text": "Awọn alabojuto, awọn ohun ọṣọ ti a pin, awọn itaniji iwọn lilo ti o padanu, kaadi pajawiri ati akopọ ohùn ẹbi. Awọn sọwedowo, awọn olurannileti ati awọn itaniji iranti duro ni ọfẹ fun gbogbo eniyan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallTrial": {
+  "text": "Oṣu akọkọ ọfẹ fun awọn idile tuntun. Fagilee nigbakugba ni Google Play.",
+  "reviewed": false,
+  "safety": false
+ },
+ "monthly": {
+  "text": "Oṣooṣu",
+  "reviewed": false,
+  "safety": false
+ },
+ "yearly": {
+  "text": "Ọdọọdún",
+  "reviewed": false,
+  "safety": false
+ },
+ "restorePurchases": {
+  "text": "Mu pada rira",
+  "reviewed": false,
+  "safety": false
+ },
+ "manageInPlay": {
+  "text": "Ṣakoso ni Google Play",
+  "reviewed": false,
+  "safety": false
+ },
+ "havaCode": {
+  "text": "Mo ni koodu onigbọwọ kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "sponsorCode": {
+  "text": "Koodu onigbọwọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "redeem": {
+  "text": "Lo koodu",
+  "reviewed": false,
+  "safety": false
+ },
+ "sponsored": {
+  "text": "Ṣe atilẹyin nipasẹ {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "storeUnavailable": {
+  "text": "Google Play ìdíyelé kò sí lórí ẹ̀rọ ìbánisọ̀rọ̀ yìí.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paid": {
+  "text": "O ṣeun. Itọju ẹbi jẹ fun ẹbi rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "diary": {
+  "text": "Báwo lára  rẹ?",
+  "reviewed": false,
+  "safety": false
+ },
+ "diaryHint": {
+  "text": "Kọ bi o ṣe rilara, tabi tẹ mic naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "diarySaved": {
+  "text": "Ti o ti fipamọ ninu diary",
+  "reviewed": false,
+  "safety": false
+ },
+ "diaryEmpty": {
+  "text": "Ko si ohun ti a kọ sibẹsibẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "recording": {
+  "text": "Tẹtisi ... tẹ ni kia kia lati da duro",
+  "reviewed": false,
+  "safety": false
+ },
+ "micPermission": {
+  "text": "Jẹ́ kí gbohungbohun náà sọ àkọsílẹ̀ kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "redFlagTitle": {
+  "text": "Eyi nilo iranlọwọ bayi",
+  "reviewed": false,
+  "safety": true
+ },
+ "readings": {
+  "text": "BP ati suga",
+  "reviewed": false,
+  "safety": false
+ },
+ "addBp": {
+  "text": "Fi titẹ ẹjẹ kun",
+  "reviewed": false,
+  "safety": false
+ },
+ "addSugar": {
+  "text": "Fi ṣúgà kún",
+  "reviewed": false,
+  "safety": false
+ },
+ "systolic": {
+  "text": "Nọmba ti o ga julọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "diastolic": {
+  "text": "Nọ́ńbà ìsàlẹ̀",
+  "reviewed": false,
+  "safety": false
+ },
+ "sugarValue": {
+  "text": "Ṣuga kika",
+  "reviewed": false,
+  "safety": false
+ },
+ "unitMmol": {
+  "text": "mmol / L",
+  "reviewed": false,
+  "safety": false
+ },
+ "unitMgdl": {
+  "text": "mg / dL",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingSaved": {
+  "text": "Kika ti o ti fipamọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingsEmpty": {
+  "text": "Ko si awọn kika sibẹsibẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingInvalid": {
+  "text": "Ṣayẹwo awọn nọmba: nọmba ti o ga julọ yẹ ki o tobi ju isalẹ lọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "trend": {
+  "text": "Aṣa",
+  "reviewed": false,
+  "safety": false
+ },
+ "doctorCard": {
+  "text": "Kaadi ibewo dokita",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportPdf": {
+  "text": "Fipamọ bi PDF",
+  "reviewed": false,
+  "safety": false
+ },
+ "clinicQr": {
+  "text": "Fi koodu QR kan han ile-iwosan naa",
+  "reviewed": false,
+  "safety": false
+ },
+ "clinicQrBody": {
+  "text": "Ile-iwosan ṣe ọlọjẹ rẹ lati wo kaadi yii fun awọn wakati 24, ka nikan. O le da a duro nigbakugba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopSharing": {
+  "text": "Dẹkun pinpin",
+  "reviewed": false,
+  "safety": false
+ },
+ "sharingStopped": {
+  "text": "Ile-iwosan ko le rii kaadi naa mọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiresAt": {
+  "text": "Pari {time}",
+  "reviewed": false,
+  "safety": false
+ },
+ "last30": {
+  "text": "Awọn ọjọ 30 ti o kẹhin: {taken} ya, {missed} padanu",
+  "reviewed": false,
+  "safety": false
+ },
+ "since": {
+  "text": "Niwon {date}",
+  "reviewed": false,
+  "safety": false
+ },
+ "allergiesLabel": {
+  "text": "Àìsàn",
+  "reviewed": false,
+  "safety": false
+ },
+ "conditionsLabel": {
+  "text": "Awọn ipo",
+  "reviewed": false,
+  "safety": false
+ },
+ "noneSaved": {
+  "text": "Kò sí ẹni tí ó fipamọ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "fasting": {
+  "text": "Ipo ãwẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastingIntro": {
+  "text": "Gbe awọn olurannileti sinu awọn wakati jijẹ rẹ nikan fun awọn oogun ti iwe pẹlẹbẹ sọ pe akoko ko ṣe pataki. Ohun gbogbo miiran jẹ kanna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastStart": {
+  "text": "Ọjọ́ àkọ́kọ́",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastEnd": {
+  "text": "Ọjọ́ tó kẹyìn",
+  "reviewed": false,
+  "safety": false
+ },
+ "eatFrom": {
+  "text": "Oúnjẹ bẹ̀rẹ̀",
+  "reviewed": false,
+  "safety": false
+ },
+ "eatUntil": {
+  "text": "Njẹ pari",
+  "reviewed": false,
+  "safety": false
+ },
+ "preview": {
+  "text": "Wo awọn ayipada",
+  "reviewed": false,
+  "safety": false
+ },
+ "before": {
+  "text": "Ṣaaju ki o to",
+  "reviewed": false,
+  "safety": false
+ },
+ "after": {
+  "text": "Lakoko ãwẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "applyFasting": {
+  "text": "Tan awọn akoko ãwẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastingOn": {
+  "text": "Awọn akoko ãwẹ wa titi di {date}. Wọn pada funrararẹ lẹhinna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopFasting": {
+  "text": "Dẹkun awọn akoko ãwẹ bayi",
+  "reviewed": false,
+  "safety": false
+ },
+ "refillDue": {
+  "text": "{name} pari ni bii ọjọ {days}",
+  "reviewed": false,
+  "safety": false
+ },
+ "refillDueToday": {
+  "text": "{name} ti wa ni ti o dara ju ti o ti wa ni ti o dara ju ti o ti wa ni ti o dara ju ti",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareRefill": {
+  "text": "Pin akojọ àtúnkún",
+  "reviewed": false,
+  "safety": false
+ },
+ "trackByDateAsk": {
+  "text": "Awọn abere ko ni samisi. Ka idii yii nipasẹ ọjọ dipo?",
+  "reviewed": false,
+  "safety": false
+ },
+ "trackByDate": {
+  "text": "Ka nipa ọjọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "packSize": {
+  "text": "Bawo ni ọpọlọpọ ninu awọn tabulẹti (awọn tabulẹti tabi awọn tabulẹti)",
+  "reviewed": false,
+  "safety": false
+ },
+ "perDose": {
+  "text": "Mélòó ni ìgbà kọ̀ọ̀kan",
+  "reviewed": false,
+  "safety": false
+ },
+ "askPharmacist": {
+  "text": "Beere lọwọ oniwosan oogun rẹ",
+  "reviewed": false,
+  "safety": true
+ },
+ "clashTitle": {
+  "text": "Ṣayẹwo pẹlu oniwosan oogun rẹ",
+  "reviewed": false,
+  "safety": true
+ },
+ "malariaTested": {
+  "text": "Bẹẹni, Mo ṣe idanwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "malariaNotYet": {
+  "text": "Kò tíì ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepTitle": {
+  "text": "Oṣooṣu minisita ayẹwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepBody": {
+  "text": "Diẹ ninu awọn akopọ le nilo lati lọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepExpired": {
+  "text": "Ti pari",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepFinished": {
+  "text": "Ti pari",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepRecalled": {
+  "text": "Ti a npe ni itaniji NAFDAC",
+  "reviewed": false,
+  "safety": true
+ },
+ "sweepClear": {
+  "text": "Ko si nkankan lati yanju ni oṣu yii.",
+  "reviewed": false,
+  "safety": false
+ },
+ "digestTitle": {
+  "text": "Akopọ ọsẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "listen": {
+  "text": "Fetí sílẹ̀",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd": {
+  "text": "G6PD ipo",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pdHelp": {
+  "text": "Aipe G6PD jẹ ipo ti o wọpọ. Diẹ ninu awọn oogun le jẹ iṣoro pẹlu rẹ. Nikan fọwọsi eyi ti idanwo kan ba sọ fun ọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_normal": {
+  "text": "Deede",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_deficient": {
+  "text": "Ailera",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_unknown": {
+  "text": "Kò dájú",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pdUnknownNudge": {
+  "text": "Kò dájú? Oniwosan oogun tabi laabu le ṣe idanwo G6PD.",
+  "reviewed": false,
+  "safety": false
+ },
+ "genotype": {
+  "text": "Genotype",
+  "reviewed": false,
+  "safety": false
+ },
+ "genotype_unknown": {
+  "text": "Kò dájú",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContactName": {
+  "text": "Orukọ olubasọrọ pajawiri",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContactPhone": {
+  "text": "Ìbánisọ̀rọ̀ pàjáwìrì",
+  "reviewed": false,
+  "safety": false
+ },
+ "discharge": {
+  "text": "Ile-iwosan ti o wa ni ile-iwosan",
+  "reviewed": false,
+  "safety": false
+ },
+ "dischargeBody": {
+  "text": "Fọ iwe naa. Ṣayẹwo gbogbo oogun ti a ka ṣaaju ki o to lọ sinu minisita.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceTapToSpeak": {
+  "text": "Tẹ ni kia kia ki o sọ pe: Snap, kini o yẹ ki n mu bayi, Mark ya, tabi ka minisita mi",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNotUnderstood": {
+  "text": "Ma binu, Emi ko gba iyẹn. Gbiyanju ọkan ninu awọn aṣẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNothingDue": {
+  "text": "Ko si ohun ti o yẹ ni bayi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceDueNow": {
+  "text": "拼音:yǒu yī gè {list}",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceMarked": {
+  "text": "Ti a samisi ya: {list}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceCabinet": {
+  "text": "Ninu minisita rẹ: {list}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "mic": {
+  "text": "Aṣẹ ohùn",
+  "reviewed": false,
+  "safety": false
+ },
+ "widgetPerson": {
+  "text": "Eniyan lori ẹrọ ailorukọ iboju ile",
+  "reviewed": false,
+  "safety": false
+ },
+ "everyone": {
+  "text": "Gbogbo eniyan",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedback": {
+  "text": "Fi esi ranṣẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackBody": {
+  "text": "Sọ fun wa ohun ti ko tọ tabi ohun ti yoo ṣe iranlọwọ. Jọwọ maṣe ṣafikun awọn alaye ilera.",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackSubject": {
+  "text": "Kini o jẹ nipa?",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackDetail": {
+  "text": "Alaye diẹ sii (aṣayan)",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackSent": {
+  "text": "O ṣeun. A ka gbogbo awọn ifiranṣẹ.",
+  "reviewed": false,
+  "safety": false
+ }
+}

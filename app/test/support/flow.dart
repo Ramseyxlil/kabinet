@@ -53,10 +53,14 @@ Future<FakeApi> runSnapFlow(WidgetTester tester, {String verdict = 'green'}) asy
 
   expect(find.text('Check every medicine before your family takes it'), findsOneWidget);
   await _tapText(tester, 'Continue');
-  expect(find.text('Camera and voice'), findsOneWidget);
-  await _tapText(tester, 'Not now');
-  expect(find.text('Check your first medicine'), findsOneWidget);
-  await _tapText(tester, 'Snap a medicine');
+  expect(find.text('What Kabinet does'), findsOneWidget);
+  await _tapText(tester, 'Continue');
+  expect(find.text('Your health stays yours'), findsOneWidget);
+  await _tapText(tester, 'Start');
+  // Today, no permission prompt and no sign-up on the way; the Snap button opens the camera.
+  expect(find.text('Today'), findsWidgets);
+  await tester.tap(find.bySemanticsLabel('Snap a medicine').last);
+  await _pumpFor(tester);
 
   expect(find.text('Snap the front of the pack'), findsOneWidget);
   await tester.tap(find.bySemanticsLabel('Take photo'));
@@ -70,7 +74,14 @@ Future<FakeApi> runSnapFlow(WidgetTester tester, {String verdict = 'green'}) asy
 
   expect(find.text('Check what we read'), findsOneWidget);
   expect(find.widgetWithText(TextField, 'A4-0000'), findsOneWidget);
+  // The batch was read with low confidence: no verdict until it is corrected or ticked as checked.
+  final page = find.byType(Scrollable).first;
+  await tester.scrollUntilVisible(find.text('Looks right'), 200, scrollable: page);
+  expect(tester.widget<FilledButton>(find.ancestor(of: find.text('Looks right'), matching: find.byType(FilledButton))).onPressed, isNull);
+  await tester.scrollUntilVisible(find.widgetWithText(TextField, 'PK25118'), -200, scrollable: page);
   await tester.enterText(find.widgetWithText(TextField, 'PK25118'), 'PK25119');
+  await tester.pump();
+  await tester.scrollUntilVisible(find.text('Looks right'), 200, scrollable: page);
   await _tapText(tester, 'Looks right');
 
   expect(find.text('Who is this medicine for?'), findsOneWidget);

@@ -9,14 +9,17 @@ import { normalizeIdentity, otpProvider, type Channel } from "../lib/otp.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { hasConsent } from "../services/persons.js";
 import { getControls } from "../lib/appControls.js";
+import { verifyGoogleIdToken } from "../lib/google.js";
 
 const Start = z.object({
   channel: z.enum(["email", "sms"]),
   identity: z.string().min(3).max(200),
-  lang: z.enum(["en", "pcm"]).default("en"),
+  lang: z.enum(["en", "pcm", "yo", "ha", "ig"]).default("en"),
   purpose: z.enum(["signin", "delete"]).default("signin"),
 });
-const Verify = z.object({ channel: z.enum(["email", "sms"]), identity: z.string().min(3).max(200), code: z.string().regex(/^\d{6}$/), lang: z.enum(["en", "pcm"]).default("en") });
+export const AppLang = z.enum(["en", "pcm", "yo", "ha", "ig"]);
+const Verify = z.object({ channel: z.enum(["email", "sms"]), identity: z.string().min(3).max(200), code: z.string().regex(/^\d{6}$/), lang: AppLang.default("en") });
+const GoogleSignIn = z.object({ idToken: z.string().min(20).max(4096), lang: AppLang.default("en") });
 
 export const identityHash = (channel: Channel, identity: string) => hmac("otp-pepper", `${channel}:${identity}`);
 const codeHash = (challengeId: string, code: string) => hmac("otp-pepper", `code:${challengeId}:${code}`);
@@ -52,7 +55,8 @@ export async function startOtp(input: z.infer<typeof Start>, ip: string): Promis
     await d.auditLog.create({ data: { actor: "reviewer", action: "reviewer_otp_start", target: input.channel } });
     return;
   }
-  await otpProvider(input.channel).send(identity, code, input.lang);
+  // Code emails exist in English and Pidgin; Yoruba, Hausa and Igbo get English until reviewed.
+  await otpProvider(input.channel).send(identity, code, input.lang === "pcm" ? "pcm" : "en");
 }
 
 /** Checks a code. Returns the identity hash on success. Each challenge allows 5 tries. */
@@ -100,25 +104,16 @@ export async function authRoutes(app: FastifyInstance) {
   app.post("/api/auth/otp/verify", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
     const body = Verify.parse(req.body);
     const { identity, idHash } = await checkOtp(body.channel, body.identity, body.code, "signin");
-    const d = db();
-    let m = await d.member.findUnique({ where: { identityHash: idHash } });
-    if (m?.deletedAt) {
-      // A deleted account that signs in again starts fresh.
-      await d.member.update({ where: { id: m.id }, data: { identityHash: `deleted:${m.id}` } });
-      m = null;
-    }
-    if (!m) {
-      const controls = await getControls(d);
-      if (!controls.features.signups.on) throw new HttpError(503, "feature_off", controls.features.signups.message.en);
-      const hh = await d.household.create({ data: {} });
-      m = await d.member.create({
-        data: { householdId: hh.id, identityHash: idHash, identityEnc: await encryptField(identity), channel: body.channel, role: "owner", lang: body.lang, isReviewer: await isReviewer(body.channel, identity) },
-      });
-    } else {
-      await d.member.update({ where: { id: m.id }, data: { lastSeenAt: new Date() } });
-    }
-    const tokens = await issueTokens(m);
-    return { ...tokens, member: { id: m.id, householdId: m.householdId, role: m.role, lang: m.lang, channel: m.channel }, hasConsent: await hasConsent(d, m.householdId) };
+    return signInIdentity(body.channel, identity, idHash, body.lang);
+  });
+
+  /** "Continue with Google": a verified Google email signs in to the same account as email codes. */
+  app.post("/api/auth/google", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+    const body = GoogleSignIn.parse(req.body);
+    const { email } = await verifyGoogleIdToken(body.idToken);
+    const identity = normalizeIdentity("email", email);
+    if (!identity) throw new HttpError(401, "google_email_unverified", "Your Google account has no usable email. Use your email instead.");
+    return signInIdentity("email", identity, await identityHash("email", identity), body.lang);
   });
 
   app.post("/api/auth/refresh", async (req) => {
@@ -154,4 +149,27 @@ export async function authRoutes(app: FastifyInstance) {
     await db().member.update({ where: { id: member(req).sub }, data: { lang } });
     return { ok: true };
   });
+}
+
+/** Finds or creates the member for a verified identity and issues tokens. */
+async function signInIdentity(channel: Channel, identity: string, idHash: string, lang: string) {
+  const d = db();
+  let m = await d.member.findUnique({ where: { identityHash: idHash } });
+  if (m?.deletedAt) {
+    // A deleted account that signs in again starts fresh.
+    await d.member.update({ where: { id: m.id }, data: { identityHash: `deleted:${m.id}` } });
+    m = null;
+  }
+  if (!m) {
+    const controls = await getControls(d);
+    if (!controls.features.signups.on) throw new HttpError(503, "feature_off", controls.features.signups.message.en);
+    const hh = await d.household.create({ data: {} });
+    m = await d.member.create({
+      data: { householdId: hh.id, identityHash: idHash, identityEnc: await encryptField(identity), channel, role: "owner", lang, isReviewer: await isReviewer(channel, identity) },
+    });
+  } else {
+    await d.member.update({ where: { id: m.id }, data: { lastSeenAt: new Date() } });
+  }
+  const tokens = await issueTokens(m);
+  return { ...tokens, member: { id: m.id, householdId: m.householdId, role: m.role, lang: m.lang, channel: m.channel }, hasConsent: await hasConsent(d, m.householdId) };
 }

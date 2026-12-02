@@ -114,9 +114,9 @@ void main() {
     expect(find.text('Snap the front of the pack'), findsNothing);
   });
 
-  testWidgets('the inbox shows under Alerts', (tester) async {
+  testWidgets('the inbox shows under Alerts (the bell on Today)', (tester) async {
     final s = await sampleState();
-    await pumpScreen(tester, s, const HomeShell(initialTab: 3));
+    await pumpScreen(tester, s, const AlertsPage());
     expect(find.text('Messages'), findsOneWidget);
     expect(find.text('NAFDAC alert: stop using a medicine'), findsOneWidget);
   });

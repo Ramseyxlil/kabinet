@@ -18,6 +18,7 @@ import 'health.dart';
 import 'results.dart';
 import 'settings.dart';
 import 'snap.dart';
+import '../state/app_state.dart' show AppState;
 
 class HomeShell extends StatefulWidget {
   final int initialTab;
@@ -72,7 +73,7 @@ class HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final s = appOf(context);
     final unseen = s.myAlerts.where((m) => !m.seen).length;
-    const pages = [TodayScreen(), CabinetScreen(), SizedBox(), AlertsScreen(), FamilyScreen()];
+    const pages = [TodayScreen(), CabinetScreen(), SizedBox(), FamilyScreen(), SettingsScreen(asTab: true)];
     return Scaffold(
       floatingActionButton: s.voiceFirst && s.flag('voice_first') ? const VoiceMicButton() : null,
       body: SafeArea(
@@ -92,10 +93,10 @@ class HomeShellState extends State<HomeShell> {
         onSelect: (i) => i == 2 ? startSnap(context) : go(i),
         items: [
           NavItem(Icons.today_outlined, Icons.today, s.t('today')),
-          NavItem(Icons.inventory_2_outlined, Icons.inventory_2, s.t('cabinet')),
+          NavItem(Icons.inventory_2_outlined, Icons.inventory_2, s.t('cabinet'), badge: unseen),
           NavItem(Icons.photo_camera, Icons.photo_camera, s.t('snap'), action: true, tooltip: s.t('snapNow')),
-          NavItem(Icons.notifications_none, Icons.notifications, s.t('alerts'), badge: unseen),
           NavItem(Icons.people_outline, Icons.people, s.t('family')),
+          NavItem(Icons.person_outline, Icons.person, s.t('me')),
         ],
       ),
     );
@@ -225,7 +226,7 @@ class TodayScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: s.refreshAll,
       child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-        _Header(s.t('today'), subtitle: greet, action: IconButton(tooltip: s.t('settings'), icon: const Icon(Icons.settings_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())))),
+        _Header(s.t('today'), subtitle: greet, action: IconButton(tooltip: s.t('alerts'), icon: Badge(isLabelVisible: redAlerts.isNotEmpty, label: Text('${redAlerts.length}'), child: const Icon(Icons.notifications_none)), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlertsPage())))),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -291,12 +292,47 @@ class CabinetScreen extends StatefulWidget {
   State<CabinetScreen> createState() => _CabinetScreenState();
 }
 
+enum CabinetFilter { active, finished, expired, recalled }
+
 class _CabinetScreenState extends State<CabinetScreen> {
   String? _person;
+  CabinetFilter _filter = CabinetFilter.active;
+  String _query = '';
+
+  bool _matches(AppState s, Pack p) {
+    final now = s.clock();
+    final expired = p.expiryDate != null && p.expiryDate!.isBefore(DateTime(now.year, now.month, now.day));
+    final recalled = s.myAlerts.any((m) => m.packId == p.id) || p.reasons.any((r) => r.code == 'R3_NAFDAC_ALERT');
+    final keep = switch (_filter) {
+      CabinetFilter.active => p.status == 'active' || p.status == 'saving',
+      CabinetFilter.finished => p.status == 'finished' || p.status == 'stopped',
+      CabinetFilter.expired => expired,
+      CabinetFilter.recalled => recalled,
+    };
+    if (!keep) return false;
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return p.name.toLowerCase().contains(q) || p.ingredients.any((i) => i.toLowerCase().contains(q)) || (p.nrn ?? '').toLowerCase().contains(q);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
-    final list = s.packs.where((p) => _person == null || p.personId == _person).toList();
+    final list = s.packs.where((p) => (_person == null || p.personId == _person) && _matches(s, p)).toList();
+    final filters = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TextField(
+          decoration: InputDecoration(labelText: s.t('searchCabinet'), prefixIcon: const Icon(Icons.search)),
+          onChanged: (v) => setState(() => _query = v),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final f in CabinetFilter.values)
+            ChoiceChip(label: Text(s.t('filter_${f.name}')), selected: _filter == f, materialTapTargetSize: MaterialTapTargetSize.padded, onSelected: (_) => setState(() => _filter = f)),
+        ]),
+      ]),
+    );
     // A lazy list: only the rows on screen are built and described to TalkBack. With 50 packs in
     // a Column, opening the tab rebuilt the accessibility tree for every pack (up to 64 ms).
     final head = <Widget>[
@@ -308,10 +344,11 @@ class _CabinetScreenState extends State<CabinetScreen> {
           for (final p in s.persons) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(p.displayName), selected: _person == p.id, onSelected: (_) => setState(() => _person = p.id))),
         ]),
       ),
+      if (s.packs.isNotEmpty) filters,
       if (list.isEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t('emptyCabinet'), style: TextStyle(color: K.muted)))])),
+          child: KCard(child: Row(children: [const Doodle(DoodleKind.packHappy, size: 64), const SizedBox(width: 12), Expanded(child: Text(s.t(s.packs.isEmpty ? 'emptyCabinet' : 'noPacksMatch'), style: TextStyle(color: K.muted)))])),
         ),
     ];
     return RefreshIndicator(
@@ -776,4 +813,19 @@ class DoseRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Alerts opened from the bell on Today (no longer a tab): For you and recent NAFDAC alerts.
+class AlertsPage extends StatelessWidget {
+  const AlertsPage({super.key});
+  @override
+  Widget build(BuildContext context) => const Scaffold(appBar: _ThinBar(), body: SafeArea(top: false, child: AlertsScreen()));
+}
+
+class _ThinBar extends StatelessWidget implements PreferredSizeWidget {
+  const _ThinBar();
+  @override
+  Size get preferredSize => const Size.fromHeight(48);
+  @override
+  Widget build(BuildContext context) => AppBar(toolbarHeight: 48);
 }

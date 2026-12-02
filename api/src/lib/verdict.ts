@@ -8,6 +8,8 @@ export type VerdictInput = {
   product: { nrn: string; name: string; status: string | null; expiryDate: Date | null } | null;
   packExpiry: Date | null;
   hits: RuleHit[];
+  /** The person checked against (null when just checking the medicine). */
+  personName?: string | null;
   now?: Date;
 };
 
@@ -103,6 +105,29 @@ export function decideVerdict(input: VerdictInput): { verdict: Verdict; reasons:
       severity: "green",
       text: { en: "Not on any NAFDAC alert we have checked.", pcm: "E no dey any NAFDAC alert wey we don check." },
     });
+  }
+
+  // The fourth check for green: nothing in the rules fired. Say what was checked, and for whom.
+  if (input.hits.length === 0) {
+    reasons.push(
+      input.personName
+        ? {
+            code: "NO_RULE_HIT",
+            severity: "green",
+            text: {
+              en: `Checked for ${input.personName}: age, pregnancy, allergies and their other medicines. Nothing was flagged.`,
+              pcm: `We check am for ${input.personName}: age, belle, allergy and their other medicine. Nothing show.`,
+            },
+          }
+        : {
+            code: "NO_PERSON_CHECKED",
+            severity: "green",
+            text: {
+              en: "Checked the medicine only. Choose who it is for to also check age, allergies and other medicines.",
+              pcm: "We check only the medicine. Choose who e be for, make we also check age, allergy and other medicine.",
+            },
+          },
+    );
   }
 
   const verdict: Verdict = reasons.some((r) => r.severity === "red")

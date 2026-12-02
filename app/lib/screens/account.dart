@@ -35,7 +35,15 @@ class _AccountGateState extends State<AccountGate> {
   void initState() {
     super.initState();
     final s = appOf(context, listen: false);
-    _stage = !s.signedIn ? _Stage.signIn : (_needsConsent && !s.hasConsent) ? _Stage.consent : _Stage.person;
+    // A guest adds people on this phone: consent (kept on the phone) then the form, no sign-in.
+    final guestPerson = !s.signedIn && widget.next == AccountNext.addPerson;
+    _stage = guestPerson
+        ? (s.hasConsent ? _Stage.person : _Stage.consent)
+        : !s.signedIn
+            ? _Stage.signIn
+            : (_needsConsent && !s.hasConsent)
+                ? _Stage.consent
+                : _Stage.person;
     if (_stage == _Stage.person && widget.next != AccountNext.addPerson) {
       WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.of(context).pop(true));
     }

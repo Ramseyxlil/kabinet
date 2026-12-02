@@ -34,6 +34,7 @@ Kabinet reads non-secret settings from environment variables (App Service and Fu
 | `STATIC_ROOT` | no | Folder with `site/` and `admin/` to serve. Set by the deploy package. |
 | `BRAND_CREDIT` | no | The public credit on the site, the app's About screen and the README. Default `Built by Stonfa Labs`. |
 | `SOURCE_URL` | no | Link to the source code, shown on the site and in the app when set. |
+| `GOOGLE_OAUTH_CLIENT_IDS` | no | Web OAuth client ids (comma separated) whose Google ID tokens the API accepts for "Continue with Google". Empty hides the button in the app. |
 
 ### Local dev stack only
 

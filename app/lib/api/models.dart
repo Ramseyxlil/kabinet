@@ -4,11 +4,25 @@ typedef Json = Map<String, dynamic>;
 
 Map<String, String> _langMap(dynamic v) => v is Map ? v.map((k, x) => MapEntry(k.toString(), x.toString())) : const {};
 
+/// Where a value was read: photo 0 (front) or 1 (side), and a box as fractions of that photo.
+class FieldBox {
+  final int photo;
+  final double x, y, w, h;
+  const FieldBox(this.photo, this.x, this.y, this.w, this.h);
+  static FieldBox? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    double n(String k) => ((j[k] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0);
+    final b = FieldBox((j['photo'] as num?)?.toInt() ?? 0, n('x'), n('y'), n('w'), n('h'));
+    return b.w <= 0 || b.h <= 0 ? null : b;
+  }
+}
+
 class Field {
   final String? value;
   final List<String> list;
   final double confidence;
-  const Field({this.value, this.list = const [], this.confidence = 0});
+  final FieldBox? box;
+  const Field({this.value, this.list = const [], this.confidence = 0, this.box});
   factory Field.fromJson(dynamic j) {
     if (j is! Map) return const Field();
     final v = j['value'];
@@ -16,6 +30,7 @@ class Field {
       value: v is String ? v : null,
       list: v is List ? v.map((e) => e.toString()).toList() : const [],
       confidence: (j['confidence'] as num?)?.toDouble() ?? 0,
+      box: FieldBox.fromJson(j['box']),
     );
   }
 }
@@ -31,7 +46,10 @@ class PackFields {
   String? expiryDate;
   Map<String, double> confidence;
 
-  PackFields({this.name, this.activeIngredients = const [], this.strength, this.form, this.nrn, this.batch, this.manufactureDate, this.expiryDate, this.confidence = const {}});
+  /// Where each field was read on the photos, for the crop shown beside it.
+  Map<String, FieldBox> boxes;
+
+  PackFields({this.name, this.activeIngredients = const [], this.strength, this.form, this.nrn, this.batch, this.manufactureDate, this.expiryDate, this.confidence = const {}, this.boxes = const {}});
 
   factory PackFields.fromExtraction(Json j) {
     Field f(String k) => Field.fromJson(j[k]);
@@ -45,6 +63,7 @@ class PackFields {
       manufactureDate: f('manufactureDate').value,
       expiryDate: f('expiryDate').value,
       confidence: {for (final k in ['name', 'activeIngredients', 'strength', 'form', 'nrn', 'batch', 'manufactureDate', 'expiryDate']) k: f(k).confidence},
+      boxes: {for (final k in ['name', 'activeIngredients', 'strength', 'nrn', 'batch', 'manufactureDate', 'expiryDate']) if (f(k).box != null) k: f(k).box!},
     );
   }
 

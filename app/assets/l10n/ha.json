@@ -1,0 +1,2552 @@
+{
+ "appName": {
+  "text": "Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "disclaimer": {
+  "text": "Kabinet duba rajista, NAFDAC faɗakarwa da lakabin fakitin. Ba ya ganewa kuma baya maye gurbin likitan ku ko likitan ku.",
+  "reviewed": false,
+  "safety": true
+ },
+ "welcomeTitle": {
+  "text": "Bincika kowane magani kafin danginku su sha shi",
+  "reviewed": false,
+  "safety": false
+ },
+ "welcomeBody": {
+  "text": "Snap fakitin Muna bincika rajista, NAFDAC faɗakarwa, karewa da kuma wanda yake. Sa'an nan kuma mu bayyana yadda za a ɗauka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "chooseLanguage": {
+  "text": "Zaɓi yaren ka",
+  "reviewed": false,
+  "safety": false
+ },
+ "soon": {
+  "text": "Nan ba da daɗewa ba",
+  "reviewed": false,
+  "safety": false
+ },
+ "continue": {
+  "text": "Ci gaba",
+  "reviewed": false,
+  "safety": false
+ },
+ "permTitle": {
+  "text": "Kamara da murya",
+  "reviewed": false,
+  "safety": false
+ },
+ "permCamera": {
+  "text": "Kamara, don ɗaukar fakitin magani. Ana ɗaukar hotuna ne kawai lokacin da kuka danna maɓallin.",
+  "reviewed": false,
+  "safety": false
+ },
+ "permNotif": {
+  "text": "Sanarwa, don tunatarwa na allurai, rajista da faɗakarwa NAFDAC game da fakitin ku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "permVoice": {
+  "text": "Bayanin murya yana bayyana kowane magani. Ba su taɓa yin wasa da kansu ba. Tap play lokacin da kuka shirya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "allow": {
+  "text": "Bari kuma ci gaba",
+  "reviewed": false,
+  "safety": false
+ },
+ "notNow": {
+  "text": "Ba yanzu ba",
+  "reviewed": false,
+  "safety": false
+ },
+ "firstSnapTitle": {
+  "text": "Duba maganin ku na farko",
+  "reviewed": false,
+  "safety": false
+ },
+ "firstSnapBody": {
+  "text": "Babu rajista da ake buƙata. Samu fakitin daga kabad ɗinku kuma ku ɗauki gaba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "searchCabinet": {
+  "text": "Bincika ta suna, sinadarin ko lambar NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_active": {
+  "text": "Mai aiki",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_finished": {
+  "text": "An gama",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_expired": {
+  "text": "Ya ƙare",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_recalled": {
+  "text": "An tuna",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPacksMatch": {
+  "text": "Babu fakitin da suka dace. Gwada wani tacewa ko bincike.",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeMedicine": {
+  "text": "Magunguna",
+  "reviewed": false,
+  "safety": false
+ },
+ "modePrescription": {
+  "text": "Takardar sayans",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeLab": {
+  "text": "Sakamakon Lab",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeDischarge": {
+  "text": "Takardar fitarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatToDoNow": {
+  "text": "Abin da za a yi yanzu",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep1": {
+  "text": "Kada ku karɓi shi ko ku ba da shi ga kowa.",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep2": {
+  "text": "Ajiye fakitin. Masanin magani na iya son ganin shi.",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep3": {
+  "text": "Yi magana da likitan magani ko likita a yau, kuma ku ɗauki fakitin tare da ku.",
+  "reviewed": false,
+  "safety": true
+ },
+ "couldNotConfirm": {
+  "text": "Abin da ba za mu iya tabbatarwa ba",
+  "reviewed": false,
+  "safety": false
+ },
+ "amberWhatToDo": {
+  "text": "Wannan ba yana nufin cewa magani ba shi da kyau. Duba cikakkun bayanai a kan fakitin kuma sake yin snap, ko tambayi likitan ku kafin ku sha shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatCheckedOut": {
+  "text": "Me ya duba",
+  "reviewed": false,
+  "safety": false
+ },
+ "checksPassed": {
+  "text": "Binciken da ya wuce",
+  "reviewed": false,
+  "safety": false
+ },
+ "draftNafdacReport": {
+  "text": "Rubuta rahoto ga NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "passed": {
+  "text": "Ya wuce",
+  "reviewed": false,
+  "safety": false
+ },
+ "cropOf": {
+  "text": "Inda muka karanta {field} a kan hotonku",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkedAgainstPack": {
+  "text": "Na duba wannan a kan fakitin",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkFieldsFirst": {
+  "text": "Ba mu da tabbas game da wasu cikakkun bayanai. Gyara su, ko alama cewa kun duba su a kan fakitin.",
+  "reviewed": false,
+  "safety": false
+ },
+ "me": {
+  "text": "Ni",
+  "reviewed": false,
+  "safety": false
+ },
+ "account": {
+  "text": "Asusun",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveToAccount": {
+  "text": "Ajiye asusunka a cikin asusun ajiya",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveToAccountBody": {
+  "text": "Zaɓi. Yana kiyaye shi lafiya idan kun canza wayoyi, kuma bari iyali su raba shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountSynced": {
+  "text": "An ajiye asusunka a cikin asusunka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHours": {
+  "text": "Sa'o'i na shiru",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHoursBody": {
+  "text": "Tunatarwa ta kashi tana zuwa ba tare da sauti ba. NAFDAC faɗakarwar koyaushe tana sauti.",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHoursTimes": {
+  "text": "Sa'o'i masu shiru",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietFrom": {
+  "text": "Shiru daga",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietTo": {
+  "text": "Shiru har sai",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenNames": {
+  "text": "Nuna sunayen magani a kan allon kullewa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenNamesBody": {
+  "text": "Kashewa: tunatarwa kawai ta ce \"Kabinet tunatarwa\".",
+  "reviewed": false,
+  "safety": false
+ },
+ "about": {
+  "text": "Game da",
+  "reviewed": false,
+  "safety": false
+ },
+ "sourceCode": {
+  "text": "Lambar tushe",
+  "reviewed": false,
+  "safety": false
+ },
+ "contactUs": {
+  "text": "Tuntube mu",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountTitle": {
+  "text": "Ƙirƙirar asusu?",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_sync": {
+  "text": "Don ganin wannan majalisar a kan wani waya, yana buƙatar adana shi zuwa asusu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_backup": {
+  "text": "Asusu yana kiyaye kabad ɗinka lafiya idan ka rasa ko canza wannan wayar.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_familyCare": {
+  "text": "Don amfani da Kula da Iyali, mutanen da kuke kula da su suna buƙatar ganin majalisar dattijai ɗaya. Wannan yana buƙatar asusu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_healthProfile": {
+  "text": "Don raba ko fitar da bayanan lafiyarka, dole ne a adana shi zuwa asusu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_payment": {
+  "text": "Biyan kuɗi yana cikin asusun, don haka yana aiki akan kowane wayar da kuke amfani da shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_support": {
+  "text": "Asusu yana ba da damar tallafi ya ga saƙonnin da ka yi a baya kuma ya amsa maka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountKeepsPhone": {
+  "text": "Duk abin da ke cikin wannan wayar yana motsawa cikin asusun. Babu abin da ya ɓace.",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueGoogle": {
+  "text": "Ci gaba da Google",
+  "reviewed": false,
+  "safety": false
+ },
+ "useEmail": {
+  "text": "Yi amfani da imel ɗina",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountReady": {
+  "text": "Yanzu an ajiye asusunka a cikin asusunka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "translationNote": {
+  "text": "Wannan harshe shine rubutun farko kuma mutanen da suke magana da shi suna bincika. Saƙonnin tsaro suna nuna a cikin Turanci har sai an bincika su.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introTitle": {
+  "text": "Me Kabinet ke yi",
+  "reviewed": false,
+  "safety": false
+ },
+ "introCheck": {
+  "text": "Ɗauki magani kuma duba idan NAFDAC yi rijista da shi, idan yana cikin kwanan wata, kuma idan ya dace da mutumin da yake shan shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introRemind": {
+  "text": "Samun tunatarwa ga kowane kashi, ga kowa da kowa a gidanka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introRecall": {
+  "text": "Ji nan da nan idan NAFDAC tuna da maganin da kake da shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyIntroTitle": {
+  "text": "Lafiyarka ta kasance naku",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyIntroBody": {
+  "text": "Kuna iya amfani da Kabinet ba tare da asusu ba: majalisar ɗinku tana kan wannan wayar. Idan ka yi asusu daga baya, an ɓoye bayanan lafiyarka, ba a sayar da su ba, ba a taɓa amfani da su don tallace-tallace ba, kuma zaku iya fitarwa ko share su a kowane lokaci.",
+  "reviewed": false,
+  "safety": false
+ },
+ "start": {
+  "text": "Farawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersTitle": {
+  "text": "Tunatarwa suna buƙatar sanarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersBody": {
+  "text": "Kabinet gaya muku lokacin da lokaci ya yi da za a yi kashi, kuma ya gargaɗe ku nan da nan idan NAFDAC tuna da fakitin a cikin kabad ɗin ku. Android yana tambayarku ku ba da izinin wannan na gaba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersPrivacy": {
+  "text": "Allon kulle kawai yana nuna \"Kabinet tunatarwa\" sai dai idan ka zaɓi nuna sunayen magani a cikin Saituna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "turnOnReminders": {
+  "text": "Kunna tunatarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnapTitle": {
+  "text": "Ci gaba da hotunan ku?",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnapBody": {
+  "text": "Kabinet rufe kafin ka gama. An ajiye hoton ka na gaba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnap": {
+  "text": "Ci gaba",
+  "reviewed": false,
+  "safety": false
+ },
+ "discardSnap": {
+  "text": "Zubar da shi",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapNow": {
+  "text": "Ɗauki magani",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapFront": {
+  "text": "Yi la'akari da gaban fakitin",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapFrontHint": {
+  "text": "Sanya sunan a cikin firam. Haske mai kyau yana taimakawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapSide": {
+  "text": "Yanzu gefen gefen tare da lambar NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapSideHint": {
+  "text": "Nuna lambar NAFDAC , rukuni da kwanan wata na karewa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "takePhoto": {
+  "text": "Ɗauki hoto",
+  "reviewed": false,
+  "safety": false
+ },
+ "fromGallery": {
+  "text": "Zaɓi daga gallery",
+  "reviewed": false,
+  "safety": false
+ },
+ "skipSide": {
+  "text": "Tsalle-tsalle, gaban yana nuna komai",
+  "reviewed": false,
+  "safety": false
+ },
+ "typeNrn": {
+  "text": "Rubuta lambar NAFDAC a maimakon haka",
+  "reviewed": false,
+  "safety": false
+ },
+ "confirmTitle": {
+  "text": "Duba abin da muka karanta",
+  "reviewed": false,
+  "safety": false
+ },
+ "confirmBody": {
+  "text": "Gyara duk wani abu da ba daidai ba. Binciken yana amfani da waɗannan bayanai.",
+  "reviewed": false,
+  "safety": false
+ },
+ "name": {
+  "text": "Sunan magani",
+  "reviewed": false,
+  "safety": false
+ },
+ "ingredients": {
+  "text": "Abubuwan da ke aiki",
+  "reviewed": false,
+  "safety": false
+ },
+ "strength": {
+  "text": "Ƙarfi",
+  "reviewed": false,
+  "safety": false
+ },
+ "nrn": {
+  "text": "NAFDAC lamba",
+  "reviewed": false,
+  "safety": false
+ },
+ "batch": {
+  "text": "Lambar batch",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiry": {
+  "text": "Ranar karewa",
+  "reviewed": false,
+  "safety": false
+ },
+ "mfg": {
+  "text": "Kwanan wata na masana'antu",
+  "reviewed": false,
+  "safety": false
+ },
+ "lowConfidence": {
+  "text": "Ba tabbas ba, don Allah duba",
+  "reviewed": false,
+  "safety": false
+ },
+ "looksRight": {
+  "text": "Ya yi daidai",
+  "reviewed": false,
+  "safety": false
+ },
+ "whoFor": {
+  "text": "Wanene wannan magani?",
+  "reviewed": false,
+  "safety": false
+ },
+ "whoForBody": {
+  "text": "Muna bincika shi a kan shekarunsu, allergies da sauran magunguna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "justChecking": {
+  "text": "Kawai duba maganin",
+  "reviewed": false,
+  "safety": false
+ },
+ "addSomeone": {
+  "text": "Ƙara wani",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingPack": {
+  "text": "Karanta fakitin",
+  "reviewed": false,
+  "safety": false
+ },
+ "checking": {
+  "text": "Bincika maganin ka",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepGreenbook": {
+  "text": "Duba shi a cikin NAFDAC Greenbook",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepAlerts": {
+  "text": "Bincika faɗakarwar NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepExpiry": {
+  "text": "Karanta Ranar Ƙarewa",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepPerson": {
+  "text": "Bincika shi a kan wannan mutumin",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepExplain": {
+  "text": "Yadda za a shirya yadda za a ɗauka",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyThis": {
+  "text": "Dalilin da ya sa muke faɗin haka",
+  "reviewed": false,
+  "safety": false
+ },
+ "howToTake": {
+  "text": "Yadda za a ɗauke shi",
+  "reviewed": false,
+  "safety": false
+ },
+ "share": {
+  "text": "Raba a kan WhatsApp",
+  "reviewed": false,
+  "safety": false
+ },
+ "addToCabinet": {
+  "text": "Add to cabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "done": {
+  "text": "An yi",
+  "reviewed": false,
+  "safety": false
+ },
+ "callPharmacist": {
+  "text": "Yi magana da likitan likita ko likita a yau",
+  "reviewed": false,
+  "safety": true
+ },
+ "reportThis": {
+  "text": "Bayar da rahoton wannan",
+  "reviewed": false,
+  "safety": false
+ },
+ "reportThanks": {
+  "text": "Na gode maka. Za mu sake duba shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reportWhy": {
+  "text": "Menene ba daidai ba tare da wannan rubutun?",
+  "reviewed": false,
+  "safety": false
+ },
+ "send": {
+  "text": "Aika",
+  "reviewed": false,
+  "safety": false
+ },
+ "cancel": {
+  "text": "Sokewa",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNote": {
+  "text": "Bayanin murya",
+  "reviewed": false,
+  "safety": false
+ },
+ "transcript": {
+  "text": "Abin da rubutun murya ya ce",
+  "reviewed": false,
+  "safety": false
+ },
+ "leafletQuotes": {
+  "text": "Kamar yadda takardar shaidar ta ce",
+  "reviewed": false,
+  "safety": false
+ },
+ "leafletQuotesNote": {
+  "text": "Rubuta kalma zuwa kalma daga takardar. Koyaushe bi fakitin ko ma'aikacin kiwon lafiya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "aiNote": {
+  "text": "Bayanin da aka rubuta ta AI daga takardar shaida.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reminders": {
+  "text": "Tunatarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "reminderTimes": {
+  "text": "Lokutan tunatarwa na dose",
+  "reviewed": false,
+  "safety": false
+ },
+ "fromLabel": {
+  "text": "Daga leaflet",
+  "reviewed": false,
+  "safety": false
+ },
+ "day3": {
+  "text": "Ranar 3 Rajista",
+  "reviewed": false,
+  "safety": false
+ },
+ "day3Body": {
+  "text": "A rana ta 3 muna tambayar ko suna samun mafi kyau.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryReminder": {
+  "text": "Tunatarwa ta ƙarewa",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryReminderBody": {
+  "text": "Muna tunatar da ku wata guda kafin ya ƙare.",
+  "reviewed": false,
+  "safety": false
+ },
+ "save": {
+  "text": "Ajiye",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInTitle": {
+  "text": "Ajiye majalisar ka",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInBody": {
+  "text": "Shiga don kabad ɗinku, tunatarwa da dangi su kasance lafiya. Muna aika lambar lambobi 6.",
+  "reviewed": false,
+  "safety": false
+ },
+ "email": {
+  "text": "Adireshin imel",
+  "reviewed": false,
+  "safety": false
+ },
+ "phone": {
+  "text": "Lambar waya",
+  "reviewed": false,
+  "safety": false
+ },
+ "sendCode": {
+  "text": "Aika lambar",
+  "reviewed": false,
+  "safety": false
+ },
+ "smsSoon": {
+  "text": "Shiga ta hanyar SMS yana zuwa nan ba da daɗewa ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "enterCode": {
+  "text": "Shigar da lambar",
+  "reviewed": false,
+  "safety": false
+ },
+ "codeSentTo": {
+  "text": "Mun sanya takardar shaidar 6 zuwa gare shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "verify": {
+  "text": "Tabbatar",
+  "reviewed": false,
+  "safety": false
+ },
+ "resend": {
+  "text": "Aika sabon lambar",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentTitle": {
+  "text": "Bayanan lafiyarka",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentBody": {
+  "text": "Don bincika magunguna a kan mutanen da ke cikin gidanka, Kabinet adana rukunin shekarunsu, allergies, yanayi, da kuma ko suna da ciki ko suna shayarwa. Wannan bayanai ne masu mahimmanci.",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentPoints": {
+  "text": "Muna ɓoye shi tare da maɓallin keɓaɓɓen maɓalli. \nBa za mu taɓa sayar da shi ba ko amfani da shi don tallace-tallace. \nZa ka iya ganin shi, fitar da shi ko share shi a kowane lokaci.",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentCheck": {
+  "text": "Na yarda cewa Kabinet iya adana bayanan kiwon lafiya ga mutanen da na ƙara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyPolicy": {
+  "text": "Manufofin Tsare Sirri",
+  "reviewed": false,
+  "safety": false
+ },
+ "terms": {
+  "text": "Sharuɗɗa",
+  "reviewed": false,
+  "safety": false
+ },
+ "iAgree": {
+  "text": "Na yarda",
+  "reviewed": false,
+  "safety": false
+ },
+ "justMedicines": {
+  "text": "Ba yanzu ba, kawai duba magunguna",
+  "reviewed": false,
+  "safety": false
+ },
+ "today": {
+  "text": "A yau",
+  "reviewed": false,
+  "safety": false
+ },
+ "cabinet": {
+  "text": "Majalisar Ministocin",
+  "reviewed": false,
+  "safety": false
+ },
+ "snap": {
+  "text": "Snap",
+  "reviewed": false,
+  "safety": false
+ },
+ "alerts": {
+  "text": "Faɗakarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "family": {
+  "text": "Iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodMorning": {
+  "text": "Barka da asuba",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodAfternoon": {
+  "text": "Barka da hantsi",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodEvening": {
+  "text": "Barka da maraice",
+  "reviewed": false,
+  "safety": false
+ },
+ "dosesToday": {
+  "text": "Doses a yau",
+  "reviewed": false,
+  "safety": false
+ },
+ "noDoses": {
+  "text": "Babu allurai da aka shirya a yau.",
+  "reviewed": false,
+  "safety": false
+ },
+ "openCheckins": {
+  "text": "Rajista",
+  "reviewed": false,
+  "safety": false
+ },
+ "taken": {
+  "text": "An ɗauka",
+  "reviewed": false,
+  "safety": false
+ },
+ "in30": {
+  "text": "A cikin minti 30",
+  "reviewed": false,
+  "safety": false
+ },
+ "hearIt": {
+  "text": "Saurare shi",
+  "reviewed": false,
+  "safety": false
+ },
+ "all": {
+  "text": "Duk",
+  "reviewed": false,
+  "safety": false
+ },
+ "emptyCabinet": {
+  "text": "Kabad ɗinku fanko ne. Ɗauki magani don ƙara shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "inYourHouse": {
+  "text": "A gidanka",
+  "reviewed": false,
+  "safety": false
+ },
+ "nationalAlerts": {
+  "text": "Faɗakarwar NAFDAC kwanan nan",
+  "reviewed": false,
+  "safety": false
+ },
+ "noHouseAlerts": {
+  "text": "Babu faɗakarwar da ta dace da fakitin da ke cikin kabad ɗinku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopUsing": {
+  "text": "Dakatar da amfani da wannan fakitin",
+  "reviewed": false,
+  "safety": true
+ },
+ "stopUsingBody": {
+  "text": "Ajiye shi a gefe. Kada ku jefar da shi tukuna, likitan magani na iya son ganin shi.",
+  "reviewed": false,
+  "safety": true
+ },
+ "reportNafdac": {
+  "text": "Rahoto ga NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "tellFamily": {
+  "text": "Faɗa wa iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "readAlert": {
+  "text": "Karanta sanarwar NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "people": {
+  "text": "Mutane",
+  "reviewed": false,
+  "safety": false
+ },
+ "invite": {
+  "text": "Gayyaci iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "settings": {
+  "text": "Saitunan",
+  "reviewed": false,
+  "safety": false
+ },
+ "addPerson": {
+  "text": "Ƙara mutum",
+  "reviewed": false,
+  "safety": false
+ },
+ "displayName": {
+  "text": "Sunan ko sunan laƙabi",
+  "reviewed": false,
+  "safety": false
+ },
+ "ageBand": {
+  "text": "Rukunin shekaru",
+  "reviewed": false,
+  "safety": false
+ },
+ "sex": {
+  "text": "Jima'i",
+  "reviewed": false,
+  "safety": false
+ },
+ "female": {
+  "text": "Mace",
+  "reviewed": false,
+  "safety": false
+ },
+ "male": {
+  "text": "Namiji",
+  "reviewed": false,
+  "safety": false
+ },
+ "weight": {
+  "text": "Nauyin nauyi a cikin kilogiram (zaɓi)",
+  "reviewed": false,
+  "safety": false
+ },
+ "healthDetails": {
+  "text": "Bayanan kiwon lafiya",
+  "reviewed": false,
+  "safety": false
+ },
+ "conditions": {
+  "text": "Yanayi",
+  "reviewed": false,
+  "safety": false
+ },
+ "allergies": {
+  "text": "Allergies",
+  "reviewed": false,
+  "safety": false
+ },
+ "addAllergy": {
+  "text": "Ƙara allergy",
+  "reviewed": false,
+  "safety": false
+ },
+ "pregnant": {
+  "text": "Ciki",
+  "reviewed": false,
+  "safety": false
+ },
+ "breastfeeding": {
+  "text": "Shayar da nono",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapPrescription": {
+  "text": "Yi amfani da takardar sayan magani ko takardar asibiti",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapPrescriptionBody": {
+  "text": "Mun karanta yanayi, allergies da magunguna a kan shi. Kuna nuna abin da ke daidai kafin a ceto komai.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reviewItems": {
+  "text": "Nuna abin da ya dace",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveTicked": {
+  "text": "Ajiye abubuwan da aka yi ticked",
+  "reviewed": false,
+  "safety": false
+ },
+ "medicines": {
+  "text": "Magunguna",
+  "reviewed": false,
+  "safety": false
+ },
+ "history": {
+  "text": "Tarihi",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseTime": {
+  "text": "Lokacin da za a yi amfani da maganin",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkinTitle": {
+  "text": "Shin {name} yana samun mafi kyau?",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkinBody": {
+  "text": "Rana ta 3 {medicine}",
+  "reviewed": false,
+  "safety": false
+ },
+ "yes": {
+  "text": "Eh",
+  "reviewed": false,
+  "safety": false
+ },
+ "no": {
+  "text": "A'a",
+  "reviewed": false,
+  "safety": false
+ },
+ "notSure": {
+  "text": "Ba tabbas",
+  "reviewed": false,
+  "safety": false
+ },
+ "escalateTitle": {
+  "text": "Duba ma'aikacin kiwon lafiya a yau",
+  "reviewed": false,
+  "safety": true
+ },
+ "escalateBody": {
+  "text": "Idan maganin ba ya aiki a rana ta 3, ma'aikacin jinya, masanin magunguna ko likita ya kamata ya duba su a yau.",
+  "reviewed": false,
+  "safety": true
+ },
+ "dangerTitle": {
+  "text": "Ziyarci asibiti ko asibiti yanzu idan:",
+  "reviewed": false,
+  "safety": true
+ },
+ "callClinic": {
+  "text": "Nakan fahimta",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacDraftTitle": {
+  "text": "Rahoto ga NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacDraftBody": {
+  "text": "Mun shirya cikakkun bayanai. Kabinet ba ya aika da wani abu zuwa NAFDAC. Kwafa rubutun, sa'an nan kuma buɗe shafin rahoto na NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "copyAndOpen": {
+  "text": "Rubuta rubutun kuma buɗe NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "callNafdac": {
+  "text": "Kira NAFDAC",
+  "reviewed": false,
+  "safety": true
+ },
+ "emailNafdac": {
+  "text": "Imel NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiringTitle": {
+  "text": "Ba da daɗewa ba magani zai ƙare",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiringBody": {
+  "text": "{medicine} ya ƙare a ranar {date}. Shirya maye gurbin shi, kuma kada ku ɗauki shi bayan wannan ranar.",
+  "reviewed": false,
+  "safety": true
+ },
+ "markFinished": {
+  "text": "Mark kamar yadda ya gama",
+  "reviewed": false,
+  "safety": false
+ },
+ "weekly": {
+  "text": "Wannan makon",
+  "reviewed": false,
+  "safety": false
+ },
+ "language": {
+  "text": "Harshe",
+  "reviewed": false,
+  "safety": false
+ },
+ "voice": {
+  "text": "Bayanin murya",
+  "reviewed": false,
+  "safety": false
+ },
+ "autoplay": {
+  "text": "Kunna bayanan murya da kanka",
+  "reviewed": false,
+  "safety": false
+ },
+ "notifications": {
+  "text": "Sanarwar",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentStore": {
+  "text": "Yarda da abin da muke adanarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportData": {
+  "text": "Fitarwa bayanai na",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteAll": {
+  "text": "Goge komai",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteConfirm": {
+  "text": "Wannan yana goge asusunku, mutanenku, majalisar ministocin ku da tarihin ku. Ba za a iya cire shi ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "delete": {
+  "text": "Goge",
+  "reviewed": false,
+  "safety": false
+ },
+ "signOut": {
+  "text": "Fita",
+  "reviewed": false,
+  "safety": false
+ },
+ "signIn": {
+  "text": "Shiga ciki",
+  "reviewed": false,
+  "safety": false
+ },
+ "withdraw": {
+  "text": "Janye yarda",
+  "reviewed": false,
+  "safety": false
+ },
+ "offline": {
+  "text": "Kuna kan layi. Za mu gama wannan lokacin da kuka dawo kan layi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paused": {
+  "text": "An dakatar da dubawa a yau. Har yanzu zaka iya rubuta lambar NAFDAC .",
+  "reviewed": false,
+  "safety": false
+ },
+ "error": {
+  "text": "Wannan bai yi aiki ba. Sake gwadawa. Idan ya ci gaba da faruwa, aiko mana da lambar da ke ƙasa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errOffline": {
+  "text": "Kai ba tare da layi ba. Haɗa zuwa intanet kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errOfflineSaved": {
+  "text": "Kuna kan layi. Za mu adana wannan lokacin da kuka dawo kan layi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTimeout": {
+  "text": "Wannan yana ɗaukar lokaci mai tsawo. Duba haɗin ku kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errSignIn": {
+  "text": "Da fatan za a yi rajista don adana kabad ɗin ku. Mun kiyaye abin da kuka shiga.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errConsent": {
+  "text": "Don adana wannan ga memba na iyali, da farko yarda da adana bayanan lafiyarsu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errForbidden": {
+  "text": "Ba za ku iya canza wannan batun ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNotFound": {
+  "text": "Wannan abu ba ya wanzu. Wataƙila an cire shi a wata waya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errPersonGone": {
+  "text": "An cire wannan dangin. Zaɓi wani kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errConflict": {
+  "text": "An canza wannan a wata waya. Mun ɗora na baya-bayan nan. Duba shi kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errInvalid": {
+  "text": "Wasu cikakkun bayanai ba su yi daidai ba. Duba su kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errExpiry": {
+  "text": "Wannan ranar karewa ba ta yi daidai ba. Duba shi kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTime": {
+  "text": "Wannan lokacin tunatarwa bai yi daidai ba. Yi amfani da lokaci kamar 08:00.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errPhone": {
+  "text": "Wannan lambar wayar ba ta yi daidai ba. Duba shi kuma sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTooBig": {
+  "text": "Wannan hoton ya yi girma sosai. Ka sake ɗauke shi kaɗan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errBusy": {
+  "text": "Gwaje-gwaje da yawa a lokaci guda. Jira minti daya, sannan sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errServer": {
+  "text": "Sabar mu tana da matsala. Sake gwadawa a cikin ɗan lokaci.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errServerSaved": {
+  "text": "Sabar mu tana da matsala. Mun adana shigarwar ku kuma za mu sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errSnapLimit": {
+  "text": "Kun isa iyakar yau don binciken hoto. Har yanzu kuna iya rubuta lambar NAFDAC .",
+  "reviewed": false,
+  "safety": false
+ },
+ "errFeatureOff": {
+  "text": "Wannan an kashe shi a yanzu. Sake gwadawa daga baya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errCamera": {
+  "text": "Kamara ba ta buɗe ba. Rufe sauran manhajojin kyamara sannan ka sake gwadawa, ko zaɓi daga gallery.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errCameraDenied": {
+  "text": "Kabinet ba za ku iya amfani da kyamara ba. Ba da izinin shi a cikin saitunan wayarka, ko zaɓi daga gallery.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errReminders": {
+  "text": "An ajiye. Ba za mu iya saita tunatarwa a kan wannan wayar ba. Buɗe fakitin don sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errUnexpected": {
+  "text": "Wannan bai yi aiki ba. Sake gwadawa. Idan ya ci gaba da faruwa, aiko mana da lambar da ke ƙasa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errorCode": {
+  "text": "Lambar",
+  "reviewed": false,
+  "safety": false
+ },
+ "packSaved": {
+  "text": "An adana shi a cikin akwatin ku. An saita tunatarwa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "remindersSaved": {
+  "text": "Tunatarwa da aka adana.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryOn": {
+  "text": "Tunatarwa ta ƙarewa a kan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryOff": {
+  "text": "Tunatarwa ta karewa a kashe.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packFinished": {
+  "text": "An matsa zuwa gama. Tunatarwa ta tsaya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packStopped": {
+  "text": "An yi alama kamar yadda aka tsaya. Tunatarwa ta tsaya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packFinishedNote": {
+  "text": "Kun gama wannan fakitin. Babu abin tunatarwa da aka saita don shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packStoppedNote": {
+  "text": "Ka daina amfani da wannan fakitin. Ba a saita tunatarwa a kan shi ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "backToActive": {
+  "text": "Komawa zuwa gidan minista na",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePack": {
+  "text": "Cire daga majalisar ministocin",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePackBody": {
+  "text": "Cire {medicine} daga kabad ɗinku? Tunatarwa ta tsaya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packRemoved": {
+  "text": "An cire shi daga kabad ɗin ku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "remove": {
+  "text": "Cire",
+  "reviewed": false,
+  "safety": false
+ },
+ "addTime": {
+  "text": "Ƙara lokaci",
+  "reviewed": false,
+  "safety": false
+ },
+ "takenDone": {
+  "text": "An ɗauka",
+  "reviewed": false,
+  "safety": false
+ },
+ "snoozedDone": {
+  "text": "Snoozed",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseSaved": {
+  "text": "An yi alama kamar yadda aka ɗauka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseSnoozed": {
+  "text": "Za mu sake tunatar da ku a cikin minti 30.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkPhoto": {
+  "text": "Shin hoton a bayyane yake?",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkPhotoHint": {
+  "text": "Duba za ku iya karanta kalmomin. Idan ba haka ba, sake ɗaukar shi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "usePhoto": {
+  "text": "Yi amfani da wannan hoton",
+  "reviewed": false,
+  "safety": false
+ },
+ "retake": {
+  "text": "Sake karɓa",
+  "reviewed": false,
+  "safety": false
+ },
+ "frontPhoto": {
+  "text": "Gaban fakitin",
+  "reviewed": false,
+  "safety": false
+ },
+ "sidePhoto": {
+  "text": "Gefen fakitin",
+  "reviewed": false,
+  "safety": false
+ },
+ "draftCopied": {
+  "text": "Rahoton da aka kwafe. Manna shi a cikin NAFDACta fom",
+  "reviewed": false,
+  "safety": false
+ },
+ "editPerson": {
+  "text": "Gyara sunan da shekaru",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePerson": {
+  "text": "Cire wannan mutumin",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePersonBody": {
+  "text": "Cire {name}? An goge bayanan lafiyarsu. Magungunan su suna zaune a cikin kabad ɗin ku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "personRemoved": {
+  "text": "An cire. An cire bayanan lafiyarsu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPeopleYet": {
+  "text": "Ƙara mutanen da kuke duba magunguna. Kabinet duba kowane magani akan shekarunsu da allergies.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reduceMotion": {
+  "text": "Rage motsi",
+  "reviewed": false,
+  "safety": false
+ },
+ "reduceMotionBody": {
+  "text": "Ci gaba da zane-zane har yanzu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoBrowser": {
+  "text": "Babu wani app a kan wannan wayar da zai iya buɗe wannan mahada. Kwafa hanyar haɗi a cikin mai bincike.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoEmailApp": {
+  "text": "Babu aikace-aikacen imel da aka saita akan wannan wayar. Aika mana imel a abdulrafiu@izusoft.tech",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoPhoneApp": {
+  "text": "Wannan wayar ba za ta iya yin kira ba. Kira lambar daga wata waya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errStorage": {
+  "text": "Ba za mu iya buɗe bayanan da aka adana a kan wannan wayar ba. Babu wani abu da aka goge. Sake gwadawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "storageTitle": {
+  "text": "Bayananka suna da aminci",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgainTitle": {
+  "text": "Don Allah a sake shiga",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgainBody": {
+  "text": "Don tsaron ku, sake shiga kamar yadda {email}. Majalisar ɗinku har yanzu tana kan wannan wayar da kuma sabar mu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgain": {
+  "text": "Sake shiga",
+  "reviewed": false,
+  "safety": false
+ },
+ "packNotFound": {
+  "text": "Wannan magani ba ya cikin kabad ɗinku a kan wannan wayar. Ja ƙasa a yau don wartsakewa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errStorageStill": {
+  "text": "Har yanzu ba za mu iya buɗe bayanan da aka adana ba. Sake shiga don dawo da kabad ɗinku daga uwar garken mu. Babu wani abu a kan wannan wayar da aka goge.",
+  "reviewed": false,
+  "safety": false
+ },
+ "saving": {
+  "text": "Ajiye ...",
+  "reviewed": false,
+  "safety": false
+ },
+ "savedOffline": {
+  "text": "Ajiye a kan wannan wayar. Za mu ƙara shi zuwa akwatin ku lokacin da kuka dawo kan layi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "retry": {
+  "text": "Sake gwadawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "version": {
+  "text": "Version",
+  "reviewed": false,
+  "safety": false
+ },
+ "maintenanceTitle": {
+  "text": "Kabinet ana sabunta shi",
+  "reviewed": false,
+  "safety": false
+ },
+ "maintenanceBody": {
+  "text": "Da fatan za a sake dubawa da wuri-wuri. Har yanzu tunatarwanku suna aiki.",
+  "reviewed": false,
+  "safety": false
+ },
+ "backBy": {
+  "text": "Ana sa ran dawowa ta hanyar",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateRequiredTitle": {
+  "text": "Don Allah a sabunta Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateRequiredBody": {
+  "text": "Wannan sigar ta tsufa sosai don duba magunguna lafiya. Sabuntawa don ci gaba da amfani da Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateNow": {
+  "text": "Sabuntawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateSuggested": {
+  "text": "Sabuwar sigar Kabinet ta shirya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pausedTitle": {
+  "text": "An dakatar da asusunka",
+  "reviewed": false,
+  "safety": false
+ },
+ "pausedBody": {
+  "text": "An dakatar da asusunku. Tuntuɓi abdulrafiu@izusoft.tech",
+  "reviewed": false,
+  "safety": false
+ },
+ "emailUs": {
+  "text": "Imel da mu",
+  "reviewed": false,
+  "safety": false
+ },
+ "more": {
+  "text": "Ƙari",
+  "reviewed": false,
+  "safety": false
+ },
+ "messages": {
+  "text": "Saƙonni",
+  "reviewed": false,
+  "safety": false
+ },
+ "noMessages": {
+  "text": "Har yanzu babu saƙonni.",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelPush": {
+  "text": "Sanarwar turawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelSms": {
+  "text": "SMS",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelEmail": {
+  "text": "Imel",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelsNote": {
+  "text": "Faɗakarwar NAFDAC gaggawa game da magungunan ku koyaushe suna isa gare ku ta aƙalla ɗaya daga cikin waɗannan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "smsNotYet": {
+  "text": "Faɗakarwar SMS tana farawa ne lokacin da ake samun su a Najeriya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "phoneForSms": {
+  "text": "Lambar waya don SMS",
+  "reviewed": false,
+  "safety": false
+ },
+ "localReminders": {
+  "text": "Sashi, dubawa da tunatarwa na ƙarewa",
+  "reviewed": false,
+  "safety": false
+ },
+ "appearance": {
+  "text": "Bayyanar",
+  "reviewed": false,
+  "safety": false
+ },
+ "theme": {
+  "text": "Jigo",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeSystem": {
+  "text": "Daidai da waya ta",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeLight": {
+  "text": "Haske",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeDark": {
+  "text": "Duhu",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeContrast": {
+  "text": "Babban bambanci",
+  "reviewed": false,
+  "safety": false
+ },
+ "appIcon": {
+  "text": "Alamar App",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconClassic": {
+  "text": "Classic",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconDoodle": {
+  "text": "Doodle",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconNight": {
+  "text": "Dare",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconNote": {
+  "text": "Allon gida na iya ɗaukar 'yan daƙiƙa kaɗan don nuna sabon gunkin.",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconChanged": {
+  "text": "App icon canza",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenText": {
+  "text": "Nuna sunayen magani a kan allon kullewa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenTextBody": {
+  "text": "Kashewa: tunatarwa ta ce \"Kabinet tunatarwa\" har sai kun buɗe.",
+  "reviewed": false,
+  "safety": false
+ },
+ "features": {
+  "text": "Siffofin",
+  "reviewed": false,
+  "safety": false
+ },
+ "featuresNote": {
+  "text": "Dubawa, hukunce-hukunce, tunatarwa, faɗakarwar tunawa da bayanan murya koyaushe suna kunne.",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_refill": {
+  "text": "Tunatarwa ta sake cika",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_side_effect_diary": {
+  "text": "\"Yaya kake ji?\"",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_monthly_sweep": {
+  "text": "Binciken majalisar ministocin wata-wata",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_home_widget": {
+  "text": "Widget din allon gida",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_weekly_voice_digest": {
+  "text": "Taƙaitaccen murya na mako-mako",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_antibiotic_course": {
+  "text": "Kwanakin maganin rigakafi",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_malaria_nudge": {
+  "text": "Tambayar gwajin zazzabin cizon sauro",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_bp_sugar_log": {
+  "text": "BP da Sugar log",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_fasting_mode": {
+  "text": "Yanayin azumi",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_pgx_checks": {
+  "text": "G6PD dubawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceFirst": {
+  "text": "Yanayin murya-farko",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceFirstBody": {
+  "text": "Karanta allon, hukunce-hukuncen da tunatarwa da ƙarfi, tare da manyan maɓallan da maɓallin mic.",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyCare": {
+  "text": "Kula da Iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyIntro": {
+  "text": "Kula da mutanen da kuke kulawa. Kowane mutum ya zaɓi abin da yake rabawa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "createFamily": {
+  "text": "Fara iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyName": {
+  "text": "Sunan iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "yourName": {
+  "text": "Sunanka a cikin iyali.",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinFamily": {
+  "text": "Haɗa tare da hanyar haɗi",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinTitle": {
+  "text": "Shiga cikin iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinAs": {
+  "text": "Ana gayyatarku don {family} a matsayin {role}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "join": {
+  "text": "Shiga",
+  "reviewed": false,
+  "safety": false
+ },
+ "pasteLink": {
+  "text": "Manna mahaɗin gayyata",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteLinkExpired": {
+  "text": "Wannan gayyatar ta ƙare ko an riga an yi amfani da ita. Nemi sabo.",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_owner": {
+  "text": "Mai shi",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_caregiver": {
+  "text": "Mai kulawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_member": {
+  "text": "Memba",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_dependant": {
+  "text": "Dogaro",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteCaregiver": {
+  "text": "Gayyaci mai kulawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteMember": {
+  "text": "Gayyaci memba",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteShareText": {
+  "text": "Kasance tare da iyalina a Kabinet: {link}",
+  "reviewed": false,
+  "safety": false
+ },
+ "addDependant": {
+  "text": "Ƙara wani ba tare da waya ba",
+  "reviewed": false,
+  "safety": false
+ },
+ "dependantName": {
+  "text": "Sunansa",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyFull": {
+  "text": "Iyali na iya samun har zuwa mutane 6.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverFree": {
+  "text": "Kula da iyali kyauta ne ga iyalinku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverPaid": {
+  "text": "An biya shi ta hanyar {name} har zuwa {date}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverSponsor": {
+  "text": "Tallafawa har zuwa {date}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverEnding": {
+  "text": "Kula da iyali ya ƙare a {date}Kowa na iya ɗaukar nauyin",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverNone": {
+  "text": "Kula da iyali ba shi da mahimmanci ga wannan iyali.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatIShare": {
+  "text": "Abin da nake rabawa tare da wannan dangin",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_cabinet": {
+  "text": "Majalisar ministoca",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_doses": {
+  "text": "Doses da aka ɗauka",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_alerts": {
+  "text": "Faɗakarwar tunawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_diary": {
+  "text": "Yadda Nake Ji (Diary)",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_health": {
+  "text": "Bayanan kiwon lafiya",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_readings": {
+  "text": "BP da sukari",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_act": {
+  "text": "Bari masu kulawa su fashe, ƙara da alama a gare ni",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedChain": {
+  "text": "Faɗakarwar kashi da aka rasa",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedChainBody": {
+  "text": "Idan ba a yi masa alama ba, gaya wa mai kulawa bayan:",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedSecond": {
+  "text": "Sannan mai kulawa na gaba bayan:",
+  "reviewed": false,
+  "safety": false
+ },
+ "off": {
+  "text": "Kashe",
+  "reviewed": false,
+  "safety": false
+ },
+ "minutes": {
+  "text": "{n} minti",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedConsent": {
+  "text": "Na yarda a gaya wa masu kulawa lokacin da ba a yi alama da maganin ba",
+  "reviewed": false,
+  "safety": false
+ },
+ "leaveFamily": {
+  "text": "Ka bar wannan iyalin",
+  "reviewed": false,
+  "safety": false
+ },
+ "leaveConfirm": {
+  "text": "Bar {family}? Za su daina ganin duk abin da kuka raba, nan da nan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "makeCaregiver": {
+  "text": "Sanya mai kulawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "makeMember": {
+  "text": "Ka zama memba",
+  "reviewed": false,
+  "safety": false
+ },
+ "letThemTakeOver": {
+  "text": "Bari su yi amfani da bayanan su na baya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyCard": {
+  "text": "Katin gaggawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContact": {
+  "text": "Tuntuɓar gaggawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "callContact": {
+  "text": "Kira {name}",
+  "reviewed": false,
+  "safety": true
+ },
+ "medicinesNow": {
+  "text": "Magunguna yanzu",
+  "reviewed": false,
+  "safety": false
+ },
+ "notShared": {
+  "text": "Ba a raba tare da ku ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "doneBy": {
+  "text": "An yi ta hanyar {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "actingFor": {
+  "text": "Kuna aiki ne don {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirToday": {
+  "text": "A yau",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirCabinet": {
+  "text": "Majalisar Ministocin",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirAlerts": {
+  "text": "Faɗakarwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "noAlerts": {
+  "text": "Babu faɗakarwa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteFamily": {
+  "text": "Goge wannan dangin",
+  "reviewed": false,
+  "safety": false
+ },
+ "subscribe": {
+  "text": "Biyan kuɗi",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallTitle": {
+  "text": "Kula da Iyali",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallWhat": {
+  "text": "Masu kulawa, kabad ɗin da aka raba, faɗakarwar allurar, katin gaggawa da taƙaitaccen muryar iyali. Dubawa, tunatarwa da faɗakarwar tunawa sun kasance kyauta ga kowa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallTrial": {
+  "text": "Wata na farko kyauta ga sababbin iyalai. Soke kowane lokaci a cikin Google Play.",
+  "reviewed": false,
+  "safety": false
+ },
+ "monthly": {
+  "text": "Kowane wata",
+  "reviewed": false,
+  "safety": false
+ },
+ "yearly": {
+  "text": "Shekara-shekara",
+  "reviewed": false,
+  "safety": false
+ },
+ "restorePurchases": {
+  "text": "Dawo da sayayya",
+  "reviewed": false,
+  "safety": false
+ },
+ "manageInPlay": {
+  "text": "Gudanar da Google Play",
+  "reviewed": false,
+  "safety": false
+ },
+ "havaCode": {
+  "text": "Ina da lambar tallafi",
+  "reviewed": false,
+  "safety": false
+ },
+ "sponsorCode": {
+  "text": "Lambar tallafawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "redeem": {
+  "text": "Amfani da lambar",
+  "reviewed": false,
+  "safety": false
+ },
+ "sponsored": {
+  "text": "Tallafawa ta {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "storeUnavailable": {
+  "text": "Google Play lissaji ba a samuwa a kan wannan wayar.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paid": {
+  "text": "Na gode maka. Kulawa da iyali yana kan iyalinku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "diary": {
+  "text": "Ya ya kake ji?",
+  "reviewed": false,
+  "safety": false
+ },
+ "diaryHint": {
+  "text": "Rubuta yadda kuke ji, ko taɓa mic ɗin",
+  "reviewed": false,
+  "safety": false
+ },
+ "diarySaved": {
+  "text": "Ceto A cikin Diary",
+  "reviewed": false,
+  "safety": false
+ },
+ "diaryEmpty": {
+  "text": "Babu wani abu da aka rubuta tukuna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "recording": {
+  "text": "Saurara ... danna don dakatar da",
+  "reviewed": false,
+  "safety": false
+ },
+ "micPermission": {
+  "text": "Bari makirufo ya yi magana da rubutu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "redFlagTitle": {
+  "text": "Wannan yana buƙatar taimako yanzu",
+  "reviewed": false,
+  "safety": true
+ },
+ "readings": {
+  "text": "BP da sukari",
+  "reviewed": false,
+  "safety": false
+ },
+ "addBp": {
+  "text": "Ƙara hawan jini",
+  "reviewed": false,
+  "safety": false
+ },
+ "addSugar": {
+  "text": "Ƙara sukari",
+  "reviewed": false,
+  "safety": false
+ },
+ "systolic": {
+  "text": "Lambar saman",
+  "reviewed": false,
+  "safety": false
+ },
+ "diastolic": {
+  "text": "Lambar ƙasa",
+  "reviewed": false,
+  "safety": false
+ },
+ "sugarValue": {
+  "text": "Karatun sukari",
+  "reviewed": false,
+  "safety": false
+ },
+ "unitMmol": {
+  "text": "Mmol / L",
+  "reviewed": false,
+  "safety": false
+ },
+ "unitMgdl": {
+  "text": "mg / dL",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingSaved": {
+  "text": "Karatun da aka ajiye",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingsEmpty": {
+  "text": "Babu karatu tukuna.",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingInvalid": {
+  "text": "Bincika lambobi: lambar sama ya kamata ta zama mafi girma fiye da na ƙasa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "trend": {
+  "text": "Yanayin",
+  "reviewed": false,
+  "safety": false
+ },
+ "doctorCard": {
+  "text": "Katin ziyartar likita",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportPdf": {
+  "text": "Ajiye a matsayin PDF",
+  "reviewed": false,
+  "safety": false
+ },
+ "clinicQr": {
+  "text": "Nuna asibitin lambar QR",
+  "reviewed": false,
+  "safety": false
+ },
+ "clinicQrBody": {
+  "text": "Asibitin yana bincika shi don ganin wannan katin na tsawon awanni 24, karantawa kawai. Kuna iya dakatar da shi a kowane lokaci.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopSharing": {
+  "text": "Dakatar da rabawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "sharingStopped": {
+  "text": "Asibitin ba zai iya ganin katin ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiresAt": {
+  "text": "Ya ƙare {time}",
+  "reviewed": false,
+  "safety": false
+ },
+ "last30": {
+  "text": "Kwanaki 30 da suka gabata: {taken} ɗauka, {missed} rasa",
+  "reviewed": false,
+  "safety": false
+ },
+ "since": {
+  "text": "Tun daga {date}",
+  "reviewed": false,
+  "safety": false
+ },
+ "allergiesLabel": {
+  "text": "Allergies",
+  "reviewed": false,
+  "safety": false
+ },
+ "conditionsLabel": {
+  "text": "Yanayi",
+  "reviewed": false,
+  "safety": false
+ },
+ "noneSaved": {
+  "text": "Babu wanda ya ceto",
+  "reviewed": false,
+  "safety": false
+ },
+ "fasting": {
+  "text": "Yanayin azumi",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastingIntro": {
+  "text": "Matsar da tunatarwa a cikin sa'o'in cin abincinku kawai don magungunan da takardar ta ce lokaci ba shi da mahimmanci. Duk sauran abubuwa sun kasance iri ɗaya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastStart": {
+  "text": "Ranar farko",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastEnd": {
+  "text": "Rana ta ƙarshe",
+  "reviewed": false,
+  "safety": false
+ },
+ "eatFrom": {
+  "text": "Cin abinci yana farawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "eatUntil": {
+  "text": "Cin abinci ya ƙare",
+  "reviewed": false,
+  "safety": false
+ },
+ "preview": {
+  "text": "Duba canje-canje",
+  "reviewed": false,
+  "safety": false
+ },
+ "before": {
+  "text": "Kafin",
+  "reviewed": false,
+  "safety": false
+ },
+ "after": {
+  "text": "A lokacin azumi",
+  "reviewed": false,
+  "safety": false
+ },
+ "applyFasting": {
+  "text": "Kunna lokutan azumi",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastingOn": {
+  "text": "Lokacin azumi yana ci gaba har zuwa {date}. Suna komawa da kansu bayan haka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopFasting": {
+  "text": "Dakatar da azumi yanzu",
+  "reviewed": false,
+  "safety": false
+ },
+ "refillDue": {
+  "text": "{name} zai ƙare a cikin kwanaki {days} .",
+  "reviewed": false,
+  "safety": false
+ },
+ "refillDueToday": {
+  "text": "{name} gab da gudu",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareRefill": {
+  "text": "Raba jerin sake cika",
+  "reviewed": false,
+  "safety": false
+ },
+ "trackByDateAsk": {
+  "text": "Ba a yiwa allurai alama ba. Ƙidaya wannan fakitin ta kwanan wata maimakon?",
+  "reviewed": false,
+  "safety": false
+ },
+ "trackByDate": {
+  "text": "Ƙidaya ta kwanan wata",
+  "reviewed": false,
+  "safety": false
+ },
+ "packSize": {
+  "text": "Nawa ne a cikin fakitin (allunan ko ml)",
+  "reviewed": false,
+  "safety": false
+ },
+ "perDose": {
+  "text": "Nawa ne a kowane lokaci",
+  "reviewed": false,
+  "safety": false
+ },
+ "askPharmacist": {
+  "text": "Tambayi likitan ka",
+  "reviewed": false,
+  "safety": true
+ },
+ "clashTitle": {
+  "text": "Tuntuɓi likitan ku",
+  "reviewed": false,
+  "safety": true
+ },
+ "malariaTested": {
+  "text": "Ee, na gwada",
+  "reviewed": false,
+  "safety": false
+ },
+ "malariaNotYet": {
+  "text": "Har yanzu dai",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepTitle": {
+  "text": "Binciken majalisar ministocin wata-wata",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepBody": {
+  "text": "Wasu fakitin na iya buƙatar tafi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepExpired": {
+  "text": "Ya ƙare",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepFinished": {
+  "text": "An gama",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepRecalled": {
+  "text": "An ambaci shi a cikin faɗakarwar NAFDAC",
+  "reviewed": false,
+  "safety": true
+ },
+ "sweepClear": {
+  "text": "Babu wani abu da za a warware a wannan watan.",
+  "reviewed": false,
+  "safety": false
+ },
+ "digestTitle": {
+  "text": "Taƙaitaccen mako-mako",
+  "reviewed": false,
+  "safety": false
+ },
+ "listen": {
+  "text": "Saurara",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd": {
+  "text": "Matsayin G6PD",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pdHelp": {
+  "text": "Rashin G6PD yanayi ne na yau da kullun. Wasu magunguna na iya zama matsala tare da shi. Cika wannan kawai idan gwaji ya gaya muku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_normal": {
+  "text": "Na al'ada",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_deficient": {
+  "text": "Rashi",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_unknown": {
+  "text": "Ba tabbas",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pdUnknownNudge": {
+  "text": "Ba tabbas? Masanin magunguna ko dakin gwaje-gwaje na iya gwada G6PD.",
+  "reviewed": false,
+  "safety": false
+ },
+ "genotype": {
+  "text": "Genotype",
+  "reviewed": false,
+  "safety": false
+ },
+ "genotype_unknown": {
+  "text": "Ba tabbas",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContactName": {
+  "text": "Sunan tuntuɓar gaggawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContactPhone": {
+  "text": "Wayar tuntuɓar gaggawa",
+  "reviewed": false,
+  "safety": false
+ },
+ "discharge": {
+  "text": "Takardar fitowar asibiti",
+  "reviewed": false,
+  "safety": false
+ },
+ "dischargeBody": {
+  "text": "Snap takardar. Duba kowane magani da muka karanta kafin ya shiga cikin kabad.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceTapToSpeak": {
+  "text": "Tap ka ce: Snap, Me zan ɗauka yanzu, Mark ya ɗauka, ko Karanta kabad ɗina",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNotUnderstood": {
+  "text": "Yi haƙuri, ban kama hakan ba. Gwada ɗaya daga cikin umarnin.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNothingDue": {
+  "text": "Babu wani abu da ya kamata a yanzu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceDueNow": {
+  "text": "Yanzu: {list}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceMarked": {
+  "text": "An yi alama: {list}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceCabinet": {
+  "text": "A cikin akwatin ku: {list}",
+  "reviewed": false,
+  "safety": false
+ },
+ "mic": {
+  "text": "Umurnin murya",
+  "reviewed": false,
+  "safety": false
+ },
+ "widgetPerson": {
+  "text": "Mutum a kan widget din allon gida",
+  "reviewed": false,
+  "safety": false
+ },
+ "everyone": {
+  "text": "Kowa",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedback": {
+  "text": "Aika ra'ayoyi",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackBody": {
+  "text": "Faɗa mana abin da ya faru ba daidai ba ko abin da zai taimaka. Don Allah kar a haɗa da cikakkun bayanai.",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackSubject": {
+  "text": "Menene game da shi?",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackDetail": {
+  "text": "Ƙarin bayani (zaɓi)",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackSent": {
+  "text": "Na gode maka. Muna karanta kowane saƙo.",
+  "reviewed": false,
+  "safety": false
+ }
+}

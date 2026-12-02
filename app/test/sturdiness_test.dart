@@ -74,7 +74,7 @@ void main() {
     }
   });
 
-  for (final (tab, text) in [(1, 'cabinet is empty'), (3, 'No messages yet.'), (4, 'Add the people')]) {
+  for (final (tab, text) in [(1, 'cabinet is empty'), (3, 'Add the people')]) {
     testWidgets('a new account with nothing saved shows a calm empty state on tab $tab', (t) async {
       final api = FakeApi()
         ..serverPacks = []

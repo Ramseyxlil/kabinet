@@ -6,6 +6,7 @@ import '../../errors.dart';
 import '../../state/care.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../account_sheet.dart';
 import '../../widgets/doodle.dart';
 import 'billing.dart';
 import 'readings.dart';
@@ -79,9 +80,15 @@ class _FamilyCareSectionState extends State<FamilyCareSection> {
           ),
         ),
       if (s.families.length < 2) ...[
-        SecondaryButton(s.t('createFamily'), icon: Icons.group_add_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateFamilyScreen()))),
+        SecondaryButton(s.t('createFamily'), icon: Icons.group_add_outlined, onPressed: () async {
+          if (!await askForAccount(context, AccountReason.familyCare) || !context.mounted) return;
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateFamilyScreen()));
+        }),
         const SizedBox(height: 10),
-        SecondaryButton(s.t('joinFamily'), icon: Icons.link, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JoinFamilyScreen()))),
+        SecondaryButton(s.t('joinFamily'), icon: Icons.link, onPressed: () async {
+          if (!await askForAccount(context, AccountReason.familyCare) || !context.mounted) return;
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JoinFamilyScreen()));
+        }),
       ],
     ]);
   }

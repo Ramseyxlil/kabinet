@@ -1,8 +1,26 @@
 import 'l10n_care.dart';
 
-/// UI strings in English and Nigerian Pidgin. Yoruba, Hausa and Igbo are shown as "Soon".
-/// Medicine content (verdict reasons, explanations) comes from the API in the chosen language.
+/// One translated string: the text, whether a reviewer approved it, and whether it is safety text.
+class Translated {
+  final String text;
+  final bool reviewed;
+  final bool safety;
+  const Translated(this.text, {this.reviewed = false, this.safety = false});
+}
+
+/// The five app languages, each named in its own language.
+const kLanguages = [('en', 'English'), ('pcm', 'Pidgin'), ('yo', 'Yorùbá'), ('ha', 'Hausa'), ('ig', 'Igbo')];
+
+/// UI strings. English and Nigerian Pidgin are written here. Yoruba, Hausa and Igbo start as machine
+/// drafts bundled in assets/l10n and are replaced by reviewed text fetched from the API. Safety text
+/// (red and emergency cards) in those languages shows in English until a reviewer approves it.
+/// Medicine content (verdict reasons, explanations) comes from the API.
 class Strings {
+  /// Loaded tables for yo, ha and ig (bundled drafts, then reviewed text on top).
+  static final Map<String, Map<String, Translated>> extra = {};
+
+  static void load(String lang, Map<String, Translated> table) => extra[lang] = {...?extra[lang], ...table};
+
   static const Map<String, Map<String, String>> _t = {
     'appName': {'en': 'Kabinet', 'pcm': 'Kabinet'},
     'disclaimer': {
@@ -22,6 +40,63 @@ class Strings {
     'notNow': {'en': 'Not now', 'pcm': 'No be now'},
     'firstSnapTitle': {'en': 'Check your first medicine', 'pcm': 'Check your first medicine'},
     'firstSnapBody': {'en': 'No sign-up needed. Get a pack from your cabinet and snap the front.', 'pcm': 'You no need sign up. Bring one pack from your cabinet and snap the front.'},
+    'searchCabinet': {'en': 'Search by name, ingredient or NAFDAC number', 'pcm': 'Search by name, wetin dey inside, or NAFDAC number'},
+    'filter_active': {'en': 'Active', 'pcm': 'Dey use'},
+    'filter_finished': {'en': 'Finished', 'pcm': 'Don finish'},
+    'filter_expired': {'en': 'Expired', 'pcm': 'Don expire'},
+    'filter_recalled': {'en': 'Recalled', 'pcm': 'NAFDAC recall'},
+    'noPacksMatch': {'en': 'No packs match. Try another filter or search.', 'pcm': 'No pack match. Try another filter or search.'},
+    'modeMedicine': {'en': 'Medicine', 'pcm': 'Medicine'},
+    'modePrescription': {'en': 'Prescription', 'pcm': 'Prescription'},
+    'modeLab': {'en': 'Lab result', 'pcm': 'Lab result'},
+    'modeDischarge': {'en': 'Discharge sheet', 'pcm': 'Discharge paper'},
+    'whatToDoNow': {'en': 'What to do now', 'pcm': 'Wetin to do now'},
+    'redStep1': {'en': 'Do not take it or give it to anyone.', 'pcm': 'No take am and no give anybody.'},
+    'redStep2': {'en': 'Keep the pack. A pharmacist may want to see it.', 'pcm': 'Keep the pack. Pharmacist fit want see am.'},
+    'redStep3': {'en': 'Talk to a pharmacist or doctor today, and take the pack with you.', 'pcm': 'Talk to pharmacist or doctor today, and carry the pack go.'},
+    'couldNotConfirm': {'en': 'What we could not confirm', 'pcm': 'Wetin we no fit confirm'},
+    'amberWhatToDo': {'en': 'This does not mean the medicine is bad. Check the details on the pack and snap again, or ask your pharmacist before you take it.', 'pcm': 'E no mean say the medicine bad. Check the details for the pack and snap again, or ask your pharmacist before you take am.'},
+    'whatCheckedOut': {'en': 'What did check out', 'pcm': 'Wetin correct'},
+    'checksPassed': {'en': 'Checks that passed', 'pcm': 'Checks wey pass'},
+    'draftNafdacReport': {'en': 'Draft a report to NAFDAC', 'pcm': 'Write report give NAFDAC'},
+    'passed': {'en': 'Passed', 'pcm': 'E pass'},
+    'cropOf': {'en': 'Where we read the {field} on your photo', 'pcm': 'Where we read the {field} for your photo'},
+    'checkedAgainstPack': {'en': 'I checked this against the pack', 'pcm': 'I don check am with the pack'},
+    'checkFieldsFirst': {'en': 'We were not sure about some details. Correct them, or tick that you checked them against the pack.', 'pcm': 'We no too sure for some details. Correct dem, or tick say you don check dem with the pack.'},
+    'me': {'en': 'Me', 'pcm': 'Me'},
+    'account': {'en': 'Account', 'pcm': 'Account'},
+    'saveToAccount': {'en': 'Save your cabinet to an account', 'pcm': 'Keep your cabinet for account'},
+    'saveToAccountBody': {'en': 'Optional. Keeps it safe if you change phones, and lets family share it.', 'pcm': 'E no by force. E go keep am safe if you change phone, and your family fit share am.'},
+    'accountSynced': {'en': 'Your cabinet is saved to your account.', 'pcm': 'Your cabinet dey safe for your account.'},
+    'quietHours': {'en': 'Quiet hours', 'pcm': 'Quiet time'},
+    'quietHoursBody': {'en': 'Dose reminders arrive without sound. NAFDAC alerts always sound.', 'pcm': 'Dose reminder go come without sound. NAFDAC alert go always sound.'},
+    'quietHoursTimes': {'en': 'Quiet hours times', 'pcm': 'Quiet time hours'},
+    'quietFrom': {'en': 'Quiet from', 'pcm': 'Quiet from'},
+    'quietTo': {'en': 'Quiet until', 'pcm': 'Quiet reach'},
+    'lockScreenNames': {'en': 'Show medicine names on the lock screen', 'pcm': 'Show medicine name for lock screen'},
+    'lockScreenNamesBody': {'en': 'Off: reminders only say "Kabinet reminder".', 'pcm': 'If e off, reminder go only talk "Kabinet reminder".'},
+    'about': {'en': 'About', 'pcm': 'About'},
+    'sourceCode': {'en': 'Source code', 'pcm': 'Source code'},
+    'contactUs': {'en': 'Contact us', 'pcm': 'Contact us'},
+    'accountTitle': {'en': 'Make an account?', 'pcm': 'You wan make account?'},
+    'whyAccount_sync': {'en': 'To see the same cabinet on another phone, it needs to be saved to an account.', 'pcm': 'To see the same cabinet for another phone, we need keep am for account.'},
+    'whyAccount_backup': {'en': 'An account keeps your cabinet safe if you lose or change this phone.', 'pcm': 'Account go keep your cabinet safe if you lose or change this phone.'},
+    'whyAccount_familyCare': {'en': 'To use Family Care, the people you care for need to see the same cabinet. That needs an account.', 'pcm': 'To use Family Care, the people wey you dey care for need see the same cabinet. That one need account.'},
+    'whyAccount_healthProfile': {'en': 'To share or export your health profile, it needs to be saved to an account.', 'pcm': 'To share or collect your health profile, we need keep am for account.'},
+    'whyAccount_payment': {'en': 'A subscription belongs to an account, so it works on every phone you use.', 'pcm': 'Subscription na for account, so e go work for every phone wey you use.'},
+    'whyAccount_support': {'en': 'An account lets support see your past messages and reply to you.', 'pcm': 'Account go make support see your old messages and reply you.'},
+    'accountKeepsPhone': {'en': 'Everything on this phone moves into the account. Nothing is lost.', 'pcm': 'Everything for this phone go enter the account. Nothing go loss.'},
+    'continueGoogle': {'en': 'Continue with Google', 'pcm': 'Continue with Google'},
+    'useEmail': {'en': 'Use my email', 'pcm': 'Use my email'},
+    'accountReady': {'en': 'Your cabinet is now saved to your account.', 'pcm': 'Your cabinet don dey your account now.'},
+    'translationNote': {'en': 'This language is a first draft and is being checked by people who speak it. Safety messages show in English until they are checked.', 'pcm': 'This language na first draft and people wey sabi am dey check am. Safety message go show for English until dem check am.'},
+    'introTitle': {'en': 'What Kabinet does', 'pcm': 'Wetin Kabinet dey do'},
+    'introCheck': {'en': 'Snap a medicine and see if NAFDAC has registered it, if it is in date, and if it is right for the person taking it.', 'pcm': 'Snap medicine make you see if NAFDAC register am, if e never expire, and if e good for the person wey go take am.'},
+    'introRemind': {'en': 'Get reminders for every dose, for everyone in your home.', 'pcm': 'Get reminder for every dose, for everybody for your house.'},
+    'introRecall': {'en': 'Hear at once if NAFDAC recalls a medicine you have.', 'pcm': 'Hear sharp sharp if NAFDAC recall medicine wey you get.'},
+    'privacyIntroTitle': {'en': 'Your health stays yours', 'pcm': 'Your health na your own'},
+    'privacyIntroBody': {'en': 'You can use Kabinet without an account: your cabinet stays on this phone. If you make an account later, your health details are encrypted, never sold, never used for adverts, and you can export or delete them at any time.', 'pcm': 'You fit use Kabinet without account: your cabinet go stay for this phone. If you make account later, we go lock your health details, we no go sell am, we no go use am for advert, and you fit collect am or delete am any time.'},
+    'start': {'en': 'Start', 'pcm': 'Start'},
     'whyRemindersTitle': {'en': 'Reminders need notifications', 'pcm': 'Reminder need notification'},
     'whyRemindersBody': {'en': 'Kabinet tells you when it is time for a dose, and warns you at once if NAFDAC recalls a pack in your cabinet. Android asks you to allow this next.', 'pcm': 'Kabinet go tell you when time reach for dose, and warn you sharp sharp if NAFDAC recall pack wey dey your cabinet. Android go ask you to allow am next.'},
     'whyRemindersPrivacy': {'en': 'The lock screen only shows "Kabinet reminder" unless you choose to show medicine names in Settings.', 'pcm': 'Lock screen go only show "Kabinet reminder" unless you choose to show medicine name for Settings.'},
@@ -286,7 +361,10 @@ class Strings {
 
   String t(String key, [Map<String, String> vars = const {}]) {
     final row = _t[key] ?? kCareStrings[key];
-    var s = row?[lang] ?? row?['en'] ?? key;
+    final x = extra[lang]?[key];
+    // Unreviewed safety text never shows in a machine translation: English instead.
+    final translated = x == null || (x.safety && !x.reviewed) ? null : x.text;
+    var s = translated ?? row?[lang] ?? row?['en'] ?? key;
     vars.forEach((k, v) => s = s.replaceAll('{$k}', v));
     return s;
   }

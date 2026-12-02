@@ -8,7 +8,7 @@ import { AGE_BANDS, encryptHealth, requireConsent, toPersonOut } from "../servic
 import type { HealthProfile } from "../rules/engine.js";
 import { recheckPerson } from "../services/clash.js";
 
-const Health = z.object({
+export const Health = z.object({
   ageBand: z.enum(AGE_BANDS).nullable().optional(),
   sex: z.enum(["female", "male", "other"]).nullable().optional(),
   weightKg: z.number().min(1).max(300).nullable().optional(),

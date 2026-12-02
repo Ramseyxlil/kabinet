@@ -135,6 +135,8 @@ param googlePlayServiceAccount string = ''
 @description('Google service account that signs the Pub/Sub push to /api/play-rtdn.')
 param rtdnPushServiceAccount string = ''
 param playPackage string = 'com.stonfagames.kabinet'
+@description('Web OAuth client ids for "Continue with Google", comma separated. Empty hides the button.')
+param googleOauthClientIds string = ''
 
 var playSettings = {
   GOOGLE_WIF_PROVIDER: googleWifProvider
@@ -153,6 +155,7 @@ module web 'modules/web.bicep' = {
     workspaceName: monitoring.outputs.workspaceName
     appSettings: union({
       APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
+      GOOGLE_OAUTH_CLIENT_IDS: googleOauthClientIds
       KEY_VAULT_URL: keyVault.outputs.uri
       SQL_SERVER: sql.outputs.serverFqdn
       SQL_DATABASE: sql.outputs.databaseName

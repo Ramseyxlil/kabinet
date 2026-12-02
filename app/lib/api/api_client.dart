@@ -16,8 +16,16 @@ const kApiBase = String.fromEnvironment('API_BASE', defaultValue: 'http://10.0.2
 abstract class Api {
   Future<Json> config();
   Future<({String snapId, PackFields fields})> snap(Uint8List front, Uint8List? side, {String? personId});
-  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang});
-  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang});
+  /// [guest]: for a guest (no account), the person and their active cabinet from the phone, so the
+  /// checks still run against them. Ignored by the server for a signed-in household.
+  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang, Json? guest});
+  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang, Json? guest});
+  /// Approved Yoruba, Hausa or Igbo strings.
+  Future<Json> translations(String lang);
+  /// "Continue with Google": a Google ID token from Credential Manager.
+  Future<Json> googleSignIn(String idToken, String lang);
+  /// Moves a guest's people, packs and doses into the signed-in account (safe to repeat).
+  Future<Json> importGuest(Json body);
   Future<Explanation> explain(int productId, String lang);
   Future<void> otpStart(String channel, String identity, String lang);
   Future<Json> otpVerify(String channel, String identity, String code, String lang);
@@ -157,12 +165,25 @@ class HttpApi implements Api {
   }
 
   @override
-  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang}) async =>
-      CheckResult.fromJson(await _post('/api/snaps/$snapId/confirm', {'fields': fields.toJson(), 'personId': personId, 'lang': lang}));
+  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang, Json? guest}) async =>
+      CheckResult.fromJson(await _post('/api/snaps/$snapId/confirm', {'fields': fields.toJson(), 'personId': personId, 'lang': lang, if (guest != null) 'guest': guest}));
 
   @override
-  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang}) async =>
-      CheckResult.fromJson(await _post('/api/snaps/manual', {'fields': fields.toJson(), 'personId': personId, 'lang': lang}));
+  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang, Json? guest}) async =>
+      CheckResult.fromJson(await _post('/api/snaps/manual', {'fields': fields.toJson(), 'personId': personId, 'lang': lang, if (guest != null) 'guest': guest}));
+
+  @override
+  Future<Json> translations(String lang) => _get('/api/translations/$lang');
+
+  @override
+  Future<Json> googleSignIn(String idToken, String lang) async {
+    final j = await _post('/api/auth/google', {'idToken': idToken, 'lang': lang});
+    await store.saveTokens(j['accessToken'] as String, j['refreshToken'] as String);
+    return j;
+  }
+
+  @override
+  Future<Json> importGuest(Json body) => _post('/api/account/import-guest', body);
 
   @override
   Future<Explanation> explain(int productId, String lang) async => Explanation.fromJson(await _post('/api/explain/$productId?lang=$lang'));

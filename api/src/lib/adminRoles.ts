@@ -4,7 +4,8 @@
 export type AdminRole = "owner" | "pharmacist" | "support";
 
 const ROLE_PATHS: Record<Exclude<AdminRole, "owner">, Array<{ method?: string; path: RegExp }>> = {
-  pharmacist: [{ path: /^\/api\/admin\/me$/ }, { path: /^\/api\/admin\/v2\/me$/ }, { path: /^\/api\/admin\/v2\/rules(\/|$)/ }],
+  // Pharmacists also review translations: safety text in Yoruba, Hausa and Igbo needs a clinical eye.
+  pharmacist: [{ path: /^\/api\/admin\/me$/ }, { path: /^\/api\/admin\/v2\/me$/ }, { path: /^\/api\/admin\/v2\/rules(\/|$)/ }, { path: /^\/api\/admin\/v2\/translations(\/|$)/ }],
   support: [
     { path: /^\/api\/admin\/me$/ },
     { path: /^\/api\/admin\/v2\/me$/ },

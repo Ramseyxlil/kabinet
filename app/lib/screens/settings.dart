@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'ask_notifications.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,13 +8,22 @@ import '../api/api_client.dart' show kApiBase;
 import '../api/models.dart';
 import '../errors.dart';
 import '../theme.dart';
+import '../l10n.dart';
+import '../services/notifications.dart' show LocalNotifier, QuietHours;
+import '../services/translations.dart';
 import '../widgets/common.dart';
+import '../widgets/doodle.dart';
 import 'account.dart';
+import 'account_sheet.dart';
+import 'ask_notifications.dart';
 import 'care/appearance.dart';
 import 'care/feedback.dart';
 
+/// The Me tab (and the same screen pushed from older entry points): account, language, voice,
+/// appearance, notifications, privacy, help and about.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final bool asTab;
+  const SettingsScreen({super.key, this.asTab = false});
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -41,20 +49,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
     Widget group(List<Widget> children) => Padding(padding: const EdgeInsets.only(bottom: 14), child: KCard(padding: EdgeInsets.zero, child: Column(children: children)));
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('settings'))),
-      body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+    final q = LocalNotifier.quiet;
+    String hm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+    final list = ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          if (widget.asTab)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
+              child: Row(children: [Expanded(child: Semantics(header: true, child: Text(s.t('me'), style: Theme.of(context).textTheme.headlineMedium))), const Doodle(DoodleKind.heart, size: 44)]),
+            ),
+          // Account: a guest sees why an account helps; nothing here is required.
+          KCard(
+            color: s.signedIn ? null : K.greenSoft,
+            onTap: s.signedIn ? null : () => askForAccount(context, AccountReason.backup),
+            child: Row(children: [
+              Icon(s.signedIn ? Icons.verified_user_outlined : Icons.cloud_upload_outlined, color: K.green),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.signedIn ? (s.memberIdentity ?? s.t('account')) : s.t('saveToAccount'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(s.signedIn ? s.t('accountSynced') : s.t('saveToAccountBody'), style: TextStyle(color: K.muted)),
+                ]),
+              ),
+              if (!s.signedIn) const Icon(Icons.chevron_right),
+            ]),
+          ),
+          const SizedBox(height: 6),
           SectionTitle(s.t('language')),
           group([
-            for (final (code, name, active) in [('en', 'English', true), ('pcm', 'Pidgin', true), ('yo', 'Yorùbá', false), ('ha', 'Hausa', false), ('ig', 'Igbo', false)])
+            for (final (code, name) in kLanguages)
               ListTile(
                 minTileHeight: 52,
-                title: Text(name, style: TextStyle(color: active ? K.ink : K.muted, fontWeight: FontWeight.w600)),
-                trailing: active ? Icon(s.lang == code ? Icons.radio_button_checked : Icons.radio_button_off, color: K.green) : Text(s.t('soon'), style: TextStyle(color: K.muted)),
-                enabled: active,
-                onTap: active ? () => s.setLang(code) : null,
+                title: Text(name, style: TextStyle(color: K.ink, fontWeight: FontWeight.w600)),
+                trailing: Icon(s.lang == code ? Icons.radio_button_checked : Icons.radio_button_off, color: K.green),
+                selected: s.lang == code,
+                onTap: () => s.setLang(code),
               ),
+            if (Translations.reviewLangs.contains(s.lang)) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(s.t('translationNote'), style: TextStyle(color: K.muted, fontSize: 13.5))),
           ]),
           SectionTitle(s.t('voice')),
           group([
@@ -73,6 +104,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (v) await ensureReminderPermission(context);
               await s.setNotifications(v);
             }),
+            SwitchListTile(
+              title: Text(s.t('quietHours')),
+              subtitle: Text(q.on ? '${hm(q.startMinute)} to ${hm(q.endMinute)}. ${s.t('quietHoursBody')}' : s.t('quietHoursBody')),
+              value: q.on,
+              onChanged: (v) => s.setQuietHours(QuietHours(on: v, startMinute: q.startMinute, endMinute: q.endMinute)),
+            ),
+            if (q.on)
+              tile(Icons.bedtime_outlined, s.t('quietHoursTimes'), subtitle: '${hm(q.startMinute)} to ${hm(q.endMinute)}', onTap: () async {
+                final a = await showTimePicker(context: context, initialTime: TimeOfDay(hour: q.startMinute ~/ 60, minute: q.startMinute % 60), helpText: s.t('quietFrom'));
+                if (a == null || !context.mounted) return;
+                final b = await showTimePicker(context: context, initialTime: TimeOfDay(hour: q.endMinute ~/ 60, minute: q.endMinute % 60), helpText: s.t('quietTo'));
+                if (b == null) return;
+                await s.setQuietHours(QuietHours(on: true, startMinute: a.hour * 60 + a.minute, endMinute: b.hour * 60 + b.minute));
+              }),
+            SwitchListTile(title: Text(s.t('lockScreenNames')), subtitle: Text(s.t('lockScreenNamesBody')), value: s.fullLockScreenText, onChanged: s.setFullLockScreenText),
             if (s.signedIn) ...[
               SwitchListTile(title: Text(s.t('channelPush')), value: s.notifyPrefs.push, onChanged: (v) => _setChannel(context, push: v)),
               SwitchListTile(title: Text(s.t('channelSms')), subtitle: Text(s.featureOn('notify_sms') ? s.t('smsNotYet') : s.featureMessage('notify_sms')), value: s.notifyPrefs.sms, onChanged: (v) => _toggleSms(context, v)),
@@ -91,16 +137,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             tile(Icons.description_outlined, s.t('terms'), onTap: () => openLink(context, Uri.parse('$base/terms'))),
           ]),
           group([
-            if (s.signedIn) tile(Icons.logout, s.t('signOut'), subtitle: s.memberIdentity, onTap: () => s.signOut()) else tile(Icons.login, s.t('signIn'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)))),
+            if (s.signedIn) tile(Icons.logout, s.t('signOut'), subtitle: s.memberIdentity, onTap: () => s.signOut()) else tile(Icons.login, s.t('signIn'), onTap: () => askForAccount(context, AccountReason.sync)),
           ]),
           const Disclaimer(compact: true),
           const SizedBox(height: 12),
-          Center(child: Text('${s.t('version')} ${s.appVersion}', style: TextStyle(color: K.muted))),
-          Center(child: Text(s.brandCredit, style: TextStyle(color: K.muted))),
-          if (s.sourceUrl != null) Center(child: TextButton(onPressed: () => openLink(context, Uri.parse(s.sourceUrl!)), child: const Text('Source code (AGPL-3.0)'))),
-        ]),
-      ),
-    );
+          SectionTitle(s.t('about')),
+          group([
+            tile(Icons.info_outline, 'Kabinet ${s.appVersion}', subtitle: s.brandCredit),
+            if (s.sourceUrl != null) tile(Icons.code, s.t('sourceCode'), subtitle: 'AGPL-3.0', onTap: () => openLink(context, Uri.parse(s.sourceUrl!))),
+            tile(Icons.mail_outline, s.t('contactUs'), subtitle: 'abdulrafiu@izusoft.tech', onTap: () => openLink(context, Uri.parse('mailto:abdulrafiu@izusoft.tech'))),
+          ]),
+        ]);
+    if (widget.asTab) return SafeArea(child: list);
+    return Scaffold(appBar: AppBar(title: Text(s.t('me'))), body: SafeArea(child: list));
   }
 
   Future<void> _toggleSms(BuildContext context, bool on) async {

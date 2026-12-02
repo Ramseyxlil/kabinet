@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
 import 'account.dart';
+import 'followups.dart' show NafdacReportScreen;
 import 'ask_notifications.dart';
 
 String _shareText(String lang, String verdict, String name, String link) {
@@ -81,26 +82,41 @@ class VerdictScreen extends StatelessWidget {
             ),
           ),
           if (v == 'red') ...[
+            // Red: the warning first, then what to do now, then why.
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: K.card, borderRadius: BorderRadius.circular(K.cardRadius), border: Border.all(color: K.red, width: 2)),
-              child: Row(children: [Icon(Icons.local_pharmacy_outlined, color: K.red), const SizedBox(width: 12), Expanded(child: Text(s.t('callPharmacist'), style: TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)))]),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [Icon(Icons.local_pharmacy_outlined, color: K.red), const SizedBox(width: 12), Expanded(child: Text(s.t('callPharmacist'), style: TextStyle(color: K.red, fontWeight: FontWeight.w800, fontSize: 17)))]),
+                const SizedBox(height: 10),
+                Text(s.t('whatToDoNow'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 6),
+                for (final k in ['redStep1', 'redStep2', 'redStep3']) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• ${s.t(k)}', style: const TextStyle(fontSize: 15.5, height: 1.4))),
+              ]),
             ),
           ],
-          SectionTitle(s.t('whyThis')),
-          for (final reason in r.reasons)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: KCard(
-                padding: const EdgeInsets.all(14),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(padding: const EdgeInsets.only(top: 5), child: VerdictDot(reason.severity)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(reason.text[s.lang] ?? reason.text['en'] ?? '', style: const TextStyle(fontSize: 15.5, height: 1.4))),
-                ]),
-              ),
+          if (v == 'amber') ...[
+            SectionTitle(s.t('couldNotConfirm')),
+            for (final reason in r.reasons.where((x) => x.severity != 'green')) _ReasonCard(reason),
+            KCard(
+              color: K.amberSoft,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.lightbulb_outline, color: K.verdictFg('amber')),
+                const SizedBox(width: 10),
+                Expanded(child: Text(s.t('amberWhatToDo'), style: const TextStyle(fontSize: 15.5, height: 1.4))),
+              ]),
             ),
+            if (r.reasons.any((x) => x.severity == 'green')) ...[SectionTitle(s.t('whatCheckedOut')), for (final reason in r.reasons.where((x) => x.severity == 'green')) _ReasonCard(reason)],
+          ] else ...[
+            SectionTitle(v == 'green' ? s.t('checksPassed') : s.t('whyThis')),
+            for (final reason in r.reasons) _ReasonCard(reason),
+          ],
+          if (v == 'red') ...[
+            const SizedBox(height: 4),
+            SecondaryButton(s.t('draftNafdacReport'), icon: Icons.outgoing_mail, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NafdacReportScreen(alertId: r.alertIds.firstOrNull)))),
+            const SizedBox(height: 6),
+          ],
           const SizedBox(height: 12),
           if (r.explanation != null && s.featureOn('explanations')) ...[
             PrimaryButton(s.t('howToTake'), icon: Icons.record_voice_over_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HowToTakeScreen()))),
@@ -116,6 +132,30 @@ class VerdictScreen extends StatelessWidget {
         ]),
       ),
     ),
+    );
+  }
+}
+
+/// One reason on a verdict: a tick for a check that passed, a dot in the verdict colour otherwise.
+class _ReasonCard extends StatelessWidget {
+  final Reason reason;
+  const _ReasonCard(this.reason);
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    final passed = reason.severity == 'green';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: KCard(
+        padding: const EdgeInsets.all(14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          passed
+              ? Icon(Icons.check_circle, color: K.verdictFg('green'), size: 22, semanticLabel: s.t('passed'))
+              : Padding(padding: const EdgeInsets.only(top: 5), child: VerdictDot(reason.severity)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(reason.text[s.lang] ?? reason.text['en'] ?? '', style: const TextStyle(fontSize: 15.5, height: 1.4))),
+        ]),
+      ),
     );
   }
 }
@@ -198,7 +238,8 @@ class _AddToCabinetScreenState extends State<AddToCabinetScreen> {
     // The first time reminders are set, say why notifications are needed, then ask Android.
     if (_times.isNotEmpty && s.notificationsOn) await ensureReminderPermission(context);
     if (!mounted) return;
-    if (!s.signedIn || (s.draft.personId != null && !s.hasConsent)) {
+    // A guest saves to this phone. With an account, a pack for a person needs health consent first.
+    if (s.draft.personId != null && !s.hasConsent) {
       final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.saveCabinet)));
       if (ok != true) return;
     }

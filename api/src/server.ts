@@ -4,6 +4,8 @@ import { buildApp } from "./app.js";
 import { env } from "./lib/config.js";
 import { runMigrations } from "./lib/migrate.js";
 import { telemetry } from "./lib/telemetry.js";
+import { db } from "./lib/db.js";
+import { seedTranslations } from "./routes/translations.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -12,6 +14,8 @@ async function main() {
     try {
       const applied = await runMigrations();
       console.log(JSON.stringify({ msg: "migrations", applied }));
+      // Yoruba, Hausa and Igbo drafts for the review queue (new keys only; approved text is kept).
+      seedTranslations(db()).then((r) => console.log(JSON.stringify({ msg: "translations seeded", ...r }))).catch((e) => console.error("translation seed failed", e));
     } catch (e) {
       // Keep serving the site and health check; database routes will report errors.
       console.error("migration failed", e);

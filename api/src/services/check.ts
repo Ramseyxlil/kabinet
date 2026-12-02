@@ -72,7 +72,7 @@ export async function activeCabinet(d: Db, householdId: string | null, personId:
 export async function runCheck(
   d: Db,
   fields: ConfirmedFields,
-  ctx: { householdId: string | null; person: RulePerson | null; lang: Lang; withExplanation?: boolean; withAudio?: boolean; excludePackId?: string },
+  ctx: { householdId: string | null; person: RulePerson | null; lang: Lang; withExplanation?: boolean; withAudio?: boolean; excludePackId?: string; guestCabinet?: RulePack[] },
 ): Promise<CheckResult> {
   const timings: Record<string, number> = {};
   const t = (k: string, start: number) => (timings[k] = Date.now() - start);
@@ -96,7 +96,8 @@ export async function runCheck(
   // Leaflet text is only trusted for a product matched by its NAFDAC number.
   const leaflet = product && matchedBy === "nrn" ? await d.leafletText.findUnique({ where: { productId: product.id } }) : null;
   const leafletText = leaflet?.status === "ok" ? leaflet.text : null;
-  const cabinet = await activeCabinet(d, ctx.householdId, ctx.person?.id ?? null, ctx.excludePackId);
+  // A guest's cabinet lives on the phone and is sent with the check; an account's comes from the server.
+  const cabinet = ctx.householdId ? await activeCabinet(d, ctx.householdId, ctx.person?.id ?? null, ctx.excludePackId) : (ctx.guestCabinet ?? []);
   const hits = evaluateRules({
     person: ctx.person,
     pack: { name: fields.name ?? product?.name ?? "This medicine", ingredients, nrn, batch: fields.batch, expiryDate: expiry },
@@ -111,6 +112,7 @@ export async function runCheck(
     product: product && matchedBy === "nrn" ? { nrn: product.nrn, name: product.name, status: product.status, expiryDate: product.expiryDate } : null,
     packExpiry: expiry,
     hits,
+    personName: ctx.person?.displayName ?? null,
   });
 
   let explanation: ExplainOut | null = null;

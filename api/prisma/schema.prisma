@@ -77,9 +77,12 @@ model Person {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
+  /// The phone's local id when a guest's people moved into this account (import is safe to repeat).
+  importKey   String?   @db.NVarChar(100)
   packs       Pack[]
 
   @@index([householdId])
+  @@index([householdId, importKey])
 }
 
 model Product {
@@ -793,4 +796,23 @@ model AdminRole {
   email     String    @id @db.NVarChar(200)
   role      String    @db.NVarChar(20)
   createdAt DateTime  @default(now())
+}
+
+/// Yoruba, Hausa and Igbo app strings: a machine draft, then a reviewer approves the text. Safety
+/// strings (red and emergency cards) are shown only once approved; until then English is shown beside.
+model TranslationString {
+  id         String    @id @default(uuid()) @db.UniqueIdentifier
+  lang       String    @db.NVarChar(5)
+  key        String    @db.NVarChar(100)
+  source     String    @db.NVarChar(2000)
+  draft      String    @db.NVarChar(2000)
+  text       String?   @db.NVarChar(2000)
+  safety     Boolean   @default(false)
+  status     String    @default("draft") @db.NVarChar(20)
+  reviewedBy String?   @db.NVarChar(200)
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([lang, key])
 }

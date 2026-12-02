@@ -103,14 +103,18 @@ class FakeApi implements Api {
     return (snapId: 's-1', fields: greenFields);
   }
 
+  Json? lastGuest;
+
   @override
-  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang}) async {
+  Future<CheckResult> confirm(String snapId, PackFields fields, {String? personId, required String lang, Json? guest}) async {
+    lastGuest = guest;
     calls.add('confirm:${fields.nrn}:$personId');
     return result(nextVerdict, personId: personId);
   }
 
   @override
-  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang}) async {
+  Future<CheckResult> manual(PackFields fields, {String? personId, required String lang, Json? guest}) async {
+    lastGuest = guest;
     calls.add('manual:${fields.nrn}');
     return result(nextVerdict);
   }
@@ -119,6 +123,36 @@ class FakeApi implements Api {
   Future<Explanation> explain(int productId, String lang) async => result('green').explanation!;
   @override
   Future<void> otpStart(String channel, String identity, String lang) async => calls.add('otpStart:$identity');
+  Map<String, Json> translationTables = {};
+  @override
+  Future<Json> translations(String lang) async => {'lang': lang, 'strings': translationTables[lang] ?? {}};
+
+  @override
+  Future<Json> googleSignIn(String idToken, String lang) async {
+    calls.add('google');
+    signedIn = true;
+    return {'accessToken': 'a', 'refreshToken': 'r', 'hasConsent': consentGiven};
+  }
+
+  final List<Json> imports = [];
+  @override
+  Future<Json> importGuest(Json body) async {
+    await _maybeFail('importGuest');
+    imports.add(body);
+    calls.add('importGuest');
+    final persons = <String, String>{};
+    for (final p in (body['persons'] as List? ?? [])) {
+      final m = p as Map;
+      persons[m['localId'] as String] = 'srv-${m['localId']}';
+    }
+    final packs = <String, String>{};
+    for (final k in (body['packs'] as List? ?? [])) {
+      final m = k as Map;
+      packs[m['localId'] as String] = 'srv-${m['localId']}';
+    }
+    return {'personIds': persons, 'packIds': packs, 'doses': (body['doses'] as List? ?? []).length, 'failed': []};
+  }
+
   @override
   Future<Json> otpVerify(String channel, String identity, String code, String lang) async {
     calls.add('otpVerify:$code');

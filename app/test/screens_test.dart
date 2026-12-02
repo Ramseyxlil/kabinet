@@ -51,12 +51,16 @@ void main() {
     await tester.pump();
     expect(s.lang, 'pcm');
     expect(find.text('Check every medicine before your family take am'), findsOneWidget);
-    expect(find.text('E dey come'), findsNWidgets(3));
+    // All five languages can be chosen; none says "coming soon".
+    expect(find.text('E dey come'), findsNothing);
+    await tester.tap(find.text('Yorùbá'));
+    await tester.pump();
+    expect(s.lang, 'yo');
   });
 
   testWidgets('disclaimer shows on the first screen and the verdict screen', (tester) async {
     final s = await sampleState();
-    await pumpScreen(tester, s, const WelcomeScreen());
+    await pumpScreen(tester, s, const PrivacyIntroScreen());
     expect(find.textContaining("doesn't replace your pharmacist or doctor"), findsOneWidget);
     s.draft = SnapDraft()..result = FakeApi.result('green');
     await pumpScreen(tester, s, const VerdictScreen());

@@ -40,6 +40,17 @@ resource speech 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
   }
 }
 
+// Yoruba, Hausa and Igbo drafts of the app strings (api/scripts/translate-strings.ts). S1 has no
+// monthly fee; the key lives in Key Vault as translator-key.
+resource translator 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
+  name: 'trl-kabinet-${suffix}'
+  location: location
+  tags: tags
+  kind: 'TextTranslation'
+  sku: { name: 'S1' }
+  properties: { publicNetworkAccess: 'Enabled' }
+}
+
 output openAiEndpoint string = openAi.properties.endpoint
 output openAiName string = openAi.name
 output speechEndpoint string = speech.properties.endpoint

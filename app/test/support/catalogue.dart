@@ -48,8 +48,8 @@ void _draft(AppState s, String verdict, {String? personId}) {
 
 final screens = <ScreenCase>[
   ScreenCase('01_welcome', () => const WelcomeScreen(), 'Check every medicine before your family takes it', signedIn: false),
-  ScreenCase('02_permissions', () => const PermissionsScreen(), 'Camera and voice', signedIn: false),
-  ScreenCase('03_first_snap', () => const FirstSnapScreen(), 'Check your first medicine', signedIn: false),
+  ScreenCase('02_intro', () => const IntroScreen(), 'What Kabinet does', signedIn: false),
+  ScreenCase('03_privacy_intro', () => const PrivacyIntroScreen(), 'Your health stays yours', signedIn: false),
   ScreenCase('04_snap_front', () => const SnapCameraScreen(step: SnapStep.front), 'Snap the front of the pack', signedIn: false),
   ScreenCase('05_snap_side', () => const SnapCameraScreen(step: SnapStep.side), 'Now the side with the NAFDAC number', signedIn: false, setup: (s) => s.draft.front = FakeApi.tinyPng),
   ScreenCase('06_confirm', () => const ConfirmFieldsScreen(), 'Check what we read', setup: (s) => s.draft.fields = FakeApi.greenFields),
@@ -67,9 +67,10 @@ final screens = <ScreenCase>[
   ScreenCase('18_today', () => const HomeShell(initialTab: 0), 'Doses today'),
   ScreenCase('19_cabinet', () => const HomeShell(initialTab: 1), 'Cabinet'),
   ScreenCase('20_pack_detail', () => const PackDetailScreen(packId: 'k-para'), 'Paracetamol Paediatric Syrup'),
-  ScreenCase('21_alerts', () => const HomeShell(initialTab: 3), 'Recent NAFDAC alerts'),
+  ScreenCase('21_alerts', () => const AlertsPage(), 'Recent NAFDAC alerts'),
   ScreenCase('22_alert_detail', () => AlertDetailScreen(alertId: 'a-042', match: FakeApi.matches.first), 'Stop using this pack'),
-  ScreenCase('23_family', () => const HomeShell(initialTab: 4), 'People'),
+  ScreenCase('23_family', () => const HomeShell(initialTab: 3), 'People'),
+  ScreenCase('24_me', () => const HomeShell(initialTab: 4), 'Language'),
   ScreenCase('24_add_person', () => AddPersonScreen(onSaved: (_) {}), 'Age group'),
   ScreenCase('25_health_details', () => const HealthDetailsScreen(personId: 'p-mama'), 'Allergies'),
   ScreenCase('26_snap_document', () => const SnapDocumentScreen(personId: 'p-tobi'), 'Snap a prescription or hospital note'),

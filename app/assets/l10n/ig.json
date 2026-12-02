@@ -1,0 +1,2552 @@
+{
+ "appName": {
+  "text": "Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "disclaimer": {
+  "text": "Kabinet na-enyocha ndebanye aha NAFDAC , ịdọ aka ná ntị na akara mkpọ ahụ. Ọ naghị achọpụta ma ọ bụ dochie dọkịta gị ma ọ bụ dọkịta gị.",
+  "reviewed": false,
+  "safety": true
+ },
+ "welcomeTitle": {
+  "text": "Lelee ọgwụ ọ bụla tupu ezinụlọ gị aṅụ ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "welcomeBody": {
+  "text": "Snap ngwugwu ahụ. Anyị na-enyocha ndebanye aha NAFDAC , ịdọ aka ná ntị, mmebi na onye ọ bụ. Mgbe ahụ, anyị na-akọwa otu esi ewere ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "chooseLanguage": {
+  "text": "Họrọ asụsụ gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "soon": {
+  "text": "N'oge na-adịghị anya",
+  "reviewed": false,
+  "safety": false
+ },
+ "continue": {
+  "text": "Gaa n'ihu",
+  "reviewed": false,
+  "safety": false
+ },
+ "permTitle": {
+  "text": "Igwefoto na olu",
+  "reviewed": false,
+  "safety": false
+ },
+ "permCamera": {
+  "text": "Igwefoto, iji wepụ ngwugwu ọgwụ. A na-ewere foto naanị mgbe ị pịa bọtịnụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "permNotif": {
+  "text": "Ịma ọkwa, maka ihe ncheta dose, nlele na ịdọ aka ná ntị NAFDAC banyere ngwugwu gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "permVoice": {
+  "text": "Ndetu olu na-akọwa ọgwụ ọ bụla. Ha anaghị egwuri egwu n'onwe ha. Kpatụ egwu mgbe ị dị njikere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "allow": {
+  "text": "Kwe ma gaa n'ihu",
+  "reviewed": false,
+  "safety": false
+ },
+ "notNow": {
+  "text": "Ọbụghị ugbu a",
+  "reviewed": false,
+  "safety": false
+ },
+ "firstSnapTitle": {
+  "text": "Lelee ọgwụ mbụ gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "firstSnapBody": {
+  "text": "Enweghị ndebanye aha achọrọ. Nweta ngwugwu site na kabinet gị ma gbanye n'ihu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "searchCabinet": {
+  "text": "Chọọ site na aha, mgwakota ma ọ bụ nọmba NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_active": {
+  "text": "Na-arụsi ọrụ ike",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_finished": {
+  "text": "Emechara",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_expired": {
+  "text": "Agwụla agwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "filter_recalled": {
+  "text": "Cheta",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPacksMatch": {
+  "text": "Enweghị ngwugwu kwekọrọ. Gbalịa nzacha ọzọ ma ọ bụ chọọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeMedicine": {
+  "text": "Ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "modePrescription": {
+  "text": "Ndenye ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeLab": {
+  "text": "Nsonaazụ ụlọ nyocha",
+  "reviewed": false,
+  "safety": false
+ },
+ "modeDischarge": {
+  "text": "Mpempe akwụkwọ nkwụsị",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatToDoNow": {
+  "text": "Ihe ị ga-eme ugbu a",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep1": {
+  "text": "Enyela ya ma ọ bụ nye ya onye ọ bụla.",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep2": {
+  "text": "Debe ngwugwu ahụ. Onye na-ere ọgwụ nwere ike ịchọ ịhụ ya.",
+  "reviewed": false,
+  "safety": true
+ },
+ "redStep3": {
+  "text": "Kpọtụrụ onye na-ere ọgwụ ma ọ bụ dọkịta taa, ma were ngwugwu ahụ na gị.",
+  "reviewed": false,
+  "safety": true
+ },
+ "couldNotConfirm": {
+  "text": "Ihe anyị na-enweghị ike ikwenye",
+  "reviewed": false,
+  "safety": false
+ },
+ "amberWhatToDo": {
+  "text": "Nke a apụtaghị na ọgwụ ahụ dị njọ. Lelee nkọwa dị na mkpọ ahụ ma gbaa ọzọ, ma ọ bụ jụọ onye na-ere ọgwụ gị tupu ị ṅụọ ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatCheckedOut": {
+  "text": "Kedu ihe na-enyocha",
+  "reviewed": false,
+  "safety": false
+ },
+ "checksPassed": {
+  "text": "Nlele ndị gafere",
+  "reviewed": false,
+  "safety": false
+ },
+ "draftNafdacReport": {
+  "text": "Dee akụkọ maka NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "passed": {
+  "text": "Gafere",
+  "reviewed": false,
+  "safety": false
+ },
+ "cropOf": {
+  "text": "Ebee ka anyị na-agụ {field} na foto gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkedAgainstPack": {
+  "text": "M na-enyocha nke a na mkpọ ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkFieldsFirst": {
+  "text": "Anyị ejighị n'aka banyere ụfọdụ nkọwa. Mezie ha, ma ọ bụ akara na ị nyochara ha megide mkpọ ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "me": {
+  "text": "Mụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "account": {
+  "text": "Akaụntụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveToAccount": {
+  "text": "Zọpụta akaụntụ gị na akaụntụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveToAccountBody": {
+  "text": "Nhọrọ. Na-echekwa ya ma ọ bụrụ na ị gbanwee ekwentị, ma hapụ ezinụlọ ka ha kesaa ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountSynced": {
+  "text": "A na-echekwa ụlọ ọrụ gị na akaụntụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHours": {
+  "text": "Oge dị jụụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHoursBody": {
+  "text": "Ihe ncheta dose na-abịa n'enweghị ụda. NAFDAC ịdọ aka ná ntị na-ada ụda mgbe niile.",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietHoursTimes": {
+  "text": "Oge dị jụụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietFrom": {
+  "text": "Jụụ site na",
+  "reviewed": false,
+  "safety": false
+ },
+ "quietTo": {
+  "text": "Jụụ ruo mgbe",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenNames": {
+  "text": "Gosi aha ọgwụ na ihuenyo mkpọchi",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenNamesBody": {
+  "text": "Gbanyụọ: ihe ncheta na-ekwu naanị \"Kabinet ncheta\".",
+  "reviewed": false,
+  "safety": false
+ },
+ "about": {
+  "text": "Banyere",
+  "reviewed": false,
+  "safety": false
+ },
+ "sourceCode": {
+  "text": "Koodu isi iyi",
+  "reviewed": false,
+  "safety": false
+ },
+ "contactUs": {
+  "text": "Kpọtụrụ anyị",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountTitle": {
+  "text": "Kedu ihe ndekọ?",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_sync": {
+  "text": "Iji hụ otu kabinet ahụ na ekwentị ọzọ, ọ dị mkpa ka a chekwaa ya na akaụntụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_backup": {
+  "text": "Akaụntụ na-echekwa kabinet gị ma ọ bụrụ na ị tufuo ma ọ bụ gbanwee ekwentị a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_familyCare": {
+  "text": "Iji jiri Nlekọta Ezinụlọ, ndị ị na-elekọta kwesịrị ịhụ otu kabinet ahụ. Nke ahụ chọrọ akaụntụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_healthProfile": {
+  "text": "Iji kesaa ma ọ bụ mbupụ profaịlụ ahụike gị, ọ dị mkpa ka echekwa ya na akaụntụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_payment": {
+  "text": "Ndenye aha bụ nke akaụntụ, n'ihi ya, ọ na-arụ ọrụ na ekwentị ọ bụla ị na-eji.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyAccount_support": {
+  "text": "Otu akaụntụ na-enye gị ohere ịhụ ozi gị gara aga ma zaghachi gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountKeepsPhone": {
+  "text": "Ihe niile dị na ekwentị a na-abanye n'ime akaụntụ ahụ. Ọ dịghị ihe furu efu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueGoogle": {
+  "text": "Gaa n'ihu na Google",
+  "reviewed": false,
+  "safety": false
+ },
+ "useEmail": {
+  "text": "Jiri email m",
+  "reviewed": false,
+  "safety": false
+ },
+ "accountReady": {
+  "text": "Ugbu a, a na-echekwa akaụntụ gị na akaụntụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "translationNote": {
+  "text": "Asụsụ a bụ akwụkwọ mbụ ma ndị na-asụ ya na-enyocha ya. Ozi nchekwa na-egosi na Bekee ruo mgbe a na-enyocha ha.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introTitle": {
+  "text": "Gịnị Kabinet na-eme",
+  "reviewed": false,
+  "safety": false
+ },
+ "introCheck": {
+  "text": "Were ọgwụ ma hụ ma NAFDAC debara aha ya, ma ọ bụrụ na ọ dị na ụbọchị, ma ọ bụrụ na ọ dị mma maka onye na-aṅụ ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introRemind": {
+  "text": "Nweta ihe ncheta maka ọgwụ ọ bụla, maka onye ọ bụla nọ n'ụlọ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "introRecall": {
+  "text": "Nụrụ ozugbo ma ọ bụrụ na NAFDAC cheta ọgwụ ị nwere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyIntroTitle": {
+  "text": "Ahụike gị na-anọgide na-abụ nke gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyIntroBody": {
+  "text": "Ị nwere ike iji Kabinet na-enweghị akaụntụ: kabinet gị na-anọ na ekwentị a. Ọ bụrụ na ị mepụta akaụntụ mgbe e mesịrị, a na-ezoro ezo nkọwa ahụike gị, anaghị ere ya, ọ dịghị mgbe ị na-eji ya maka mgbasa ozi, ị nwere ike mbupụ ma ọ bụ hichapụ ha n'oge ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "start": {
+  "text": "Malite",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersTitle": {
+  "text": "Ihe ncheta chọrọ ọkwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersBody": {
+  "text": "Kabinet na-agwa gị mgbe oge ruru maka dose, na-adọ gị aka ná ntị ozugbo ma ọ bụrụ na NAFDAC na-echeta a mkpọ na gị kabinet. Android na-arịọ gị ka ị na-ekwe ka nke a ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyRemindersPrivacy": {
+  "text": "Ihuenyo mkpọchi na-egosi naanị \"Kabinet ncheta\" ọ gwụla ma ị họọrọ igosi aha ọgwụ na Ntọala.",
+  "reviewed": false,
+  "safety": false
+ },
+ "turnOnReminders": {
+  "text": "Gbanyụọ ihe ncheta",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnapTitle": {
+  "text": "Na-aga n'ihu na snap gị?",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnapBody": {
+  "text": "Kabinet emechi tupu ị gwụchaa. A na-edebe foto gị n'ihu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "continueSnap": {
+  "text": "Gaa n'ihu",
+  "reviewed": false,
+  "safety": false
+ },
+ "discardSnap": {
+  "text": "Tụfuo",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapNow": {
+  "text": "Nweta ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapFront": {
+  "text": "Pịa bọtịnụ ahụ n'ihu igbe ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapFrontHint": {
+  "text": "Tinye aha ahụ n'ime etiti ahụ. Ìhè dị mma na-enyere aka.",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapSide": {
+  "text": "Ugbu a, pịa bọtịnụ NAFDAC n'akụkụ ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapSideHint": {
+  "text": "Gosi nọmba NAFDAC , ogbe na ụbọchị mmebi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "takePhoto": {
+  "text": "Were foto",
+  "reviewed": false,
+  "safety": false
+ },
+ "fromGallery": {
+  "text": "Họrọ site na gallery",
+  "reviewed": false,
+  "safety": false
+ },
+ "skipSide": {
+  "text": "N'elu ikpo okwu, ihe niile na-egosi ihe niile",
+  "reviewed": false,
+  "safety": false
+ },
+ "typeNrn": {
+  "text": "Pịnye nọmba NAFDAC kama.",
+  "reviewed": false,
+  "safety": false
+ },
+ "confirmTitle": {
+  "text": "Lelee ihe anyị na-agụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "confirmBody": {
+  "text": "Idozi ihe ọ bụla na-ezighi ezi. Nyocha ahụ na-eji nkọwa ndị a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "name": {
+  "text": "Aha ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "ingredients": {
+  "text": "Ihe ndị na-arụ ọrụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "strength": {
+  "text": "Ike",
+  "reviewed": false,
+  "safety": false
+ },
+ "nrn": {
+  "text": "NAFDAC ọnụ ọgụgụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "batch": {
+  "text": "Nọmba ogbe",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiry": {
+  "text": "Ụbọchị mmebi",
+  "reviewed": false,
+  "safety": false
+ },
+ "mfg": {
+  "text": "Ụbọchị nrụpụta",
+  "reviewed": false,
+  "safety": false
+ },
+ "lowConfidence": {
+  "text": "Ejighị n'aka, biko lelee",
+  "reviewed": false,
+  "safety": false
+ },
+ "looksRight": {
+  "text": "Ọ dị mma",
+  "reviewed": false,
+  "safety": false
+ },
+ "whoFor": {
+  "text": "Ònye bụ ọgwụ a?",
+  "reviewed": false,
+  "safety": false
+ },
+ "whoForBody": {
+  "text": "Anyị na-enyocha ya na afọ ha, allergies na ọgwụ ndị ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "justChecking": {
+  "text": "Naanị lelee ọgwụ ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "addSomeone": {
+  "text": "Tinye onye",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingPack": {
+  "text": "Na-agụ mkpọ ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "checking": {
+  "text": "Lelee ọgwụ gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepGreenbook": {
+  "text": "Lelee ya n'ime NAFDAC Greenbook",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepAlerts": {
+  "text": "Nyochaa NAFDAC alerts",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepExpiry": {
+  "text": "Na-agụ ụbọchị mmebi",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepPerson": {
+  "text": "Nyochaa ya megide onye a",
+  "reviewed": false,
+  "safety": false
+ },
+ "stepExplain": {
+  "text": "Kwadebe otu esi ewere ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "whyThis": {
+  "text": "Ihe mere anyị ji ekwu nke a",
+  "reviewed": false,
+  "safety": false
+ },
+ "howToTake": {
+  "text": "Otu esi ewere ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "share": {
+  "text": "Share on WhatsApp",
+  "reviewed": false,
+  "safety": false
+ },
+ "addToCabinet": {
+  "text": "Tinye na kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "done": {
+  "text": "Emechara",
+  "reviewed": false,
+  "safety": false
+ },
+ "callPharmacist": {
+  "text": "Kpọtụrụ dọkịta ma ọ bụ dọkịta taa.",
+  "reviewed": false,
+  "safety": true
+ },
+ "reportThis": {
+  "text": "Kọọ nke a",
+  "reviewed": false,
+  "safety": false
+ },
+ "reportThanks": {
+  "text": "Daalụ. Anyị ga-enyocha ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reportWhy": {
+  "text": "Gịnị dị njọ na ederede a?",
+  "reviewed": false,
+  "safety": false
+ },
+ "send": {
+  "text": "Zipu",
+  "reviewed": false,
+  "safety": false
+ },
+ "cancel": {
+  "text": "Kagbuo",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNote": {
+  "text": "Olu olu",
+  "reviewed": false,
+  "safety": false
+ },
+ "transcript": {
+  "text": "Ihe Voice Note Na-ekwu",
+  "reviewed": false,
+  "safety": false
+ },
+ "leafletQuotes": {
+  "text": "A na-eji ya eme ihe, dị nnọọ ka akwụkwọ ahụ na-ekwu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "leafletQuotesNote": {
+  "text": "Depụtaghachiri okwu maka okwu site na mpempe akwụkwọ. Soro mkpọ ahụ ma ọ bụ onye ọrụ ahụike gị mgbe niile.",
+  "reviewed": false,
+  "safety": false
+ },
+ "aiNote": {
+  "text": "A na-eji ya eme ihe n'ụzọ doro anya site na AI site na akwụkwọ ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reminders": {
+  "text": "Ihe ncheta",
+  "reviewed": false,
+  "safety": false
+ },
+ "reminderTimes": {
+  "text": "Dose ncheta oge",
+  "reviewed": false,
+  "safety": false
+ },
+ "fromLabel": {
+  "text": "Site na leaflet",
+  "reviewed": false,
+  "safety": false
+ },
+ "day3": {
+  "text": "Day-3 Lelee",
+  "reviewed": false,
+  "safety": false
+ },
+ "day3Body": {
+  "text": "N'ụbọchị 3, anyị na-ajụ ma ọ bụrụ na ha na-akawanye mma.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryReminder": {
+  "text": "Ncheta mmebi",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryReminderBody": {
+  "text": "Anyị na-echetara gị otu ọnwa tupu ọ gwụchaa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "save": {
+  "text": "Chekwaa",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInTitle": {
+  "text": "Zọpụta ụlọ ọrụ gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInBody": {
+  "text": "Banye ka ụlọ ọrụ gị, ihe ncheta gị na ezinụlọ gị nọrọ n'enweghị nsogbu. Anyị na-eziga koodu ọnụọgụ 6.",
+  "reviewed": false,
+  "safety": false
+ },
+ "email": {
+  "text": "Adresị ozi-email",
+  "reviewed": false,
+  "safety": false
+ },
+ "phone": {
+  "text": "Nọmba ekwentị",
+  "reviewed": false,
+  "safety": false
+ },
+ "sendCode": {
+  "text": "Zipu koodu",
+  "reviewed": false,
+  "safety": false
+ },
+ "smsSoon": {
+  "text": "Nbanye site na SMS na-abịa n'oge na-adịghị anya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "enterCode": {
+  "text": "Tinye koodu ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "codeSentTo": {
+  "text": "Anyị na-eziga koodu 6 iji mee ka ọ bụrụ na ị na-eme ka ọ bụrụ na ị na-eme ka ọ bụrụ na ị",
+  "reviewed": false,
+  "safety": false
+ },
+ "verify": {
+  "text": "Nyochaa",
+  "reviewed": false,
+  "safety": false
+ },
+ "resend": {
+  "text": "Zipu koodu ọhụrụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentTitle": {
+  "text": "Nkọwa Ahụike Gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentBody": {
+  "text": "Iji lelee ọgwụ megide ndị nọ n'ụlọ gị, Kabinet na-echekwa afọ ha, allergies, ọnọdụ, na ma ha dị ime ma ọ bụ na-enye nwa ara. Nke a bụ data dị nro.",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentPoints": {
+  "text": "Anyị na-ekpuchi ya na igodo dị iche. \nAnyị anaghị ere ya ma ọ bụ jiri ya maka mgbasa ozi. \nỊ nwere ike ịhụ ya, mbupụ ya ma ọ bụ hichapụ ya n'oge ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentCheck": {
+  "text": "Ekwenyere m na Kabinet nwere ike ịchekwa nkọwa ahụike maka ndị m na-agbakwunye.",
+  "reviewed": false,
+  "safety": false
+ },
+ "privacyPolicy": {
+  "text": "Iwu nzuzo",
+  "reviewed": false,
+  "safety": false
+ },
+ "terms": {
+  "text": "Okwu",
+  "reviewed": false,
+  "safety": false
+ },
+ "iAgree": {
+  "text": "Ekwenyere m",
+  "reviewed": false,
+  "safety": false
+ },
+ "justMedicines": {
+  "text": "Ọ bụghị ugbu a, naanị lelee ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "today": {
+  "text": "Taa",
+  "reviewed": false,
+  "safety": false
+ },
+ "cabinet": {
+  "text": "Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "snap": {
+  "text": "Gbanyụọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "alerts": {
+  "text": "Ịdọ aka ná ntị",
+  "reviewed": false,
+  "safety": false
+ },
+ "family": {
+  "text": "Ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodMorning": {
+  "text": "Ụtụtụ ọma",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodAfternoon": {
+  "text": "Ehihie ọma",
+  "reviewed": false,
+  "safety": false
+ },
+ "goodEvening": {
+  "text": "Mgbede ọma",
+  "reviewed": false,
+  "safety": false
+ },
+ "dosesToday": {
+  "text": "Doses taa",
+  "reviewed": false,
+  "safety": false
+ },
+ "noDoses": {
+  "text": "Enweghị ọgwụ mgbochi taa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "openCheckins": {
+  "text": "Ndebanye aha",
+  "reviewed": false,
+  "safety": false
+ },
+ "taken": {
+  "text": "Ewere ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "in30": {
+  "text": "N'ime 30 nkeji",
+  "reviewed": false,
+  "safety": false
+ },
+ "hearIt": {
+  "text": "Nụrụ ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "all": {
+  "text": "Ihe niile",
+  "reviewed": false,
+  "safety": false
+ },
+ "emptyCabinet": {
+  "text": "Ụlọ ọrụ gị tọgbọ chakoo. Were ọgwụ iji gbakwunye ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "inYourHouse": {
+  "text": "N'ụlọ gị",
+  "reviewed": false,
+  "safety": false
+ },
+ "nationalAlerts": {
+  "text": "Ịdọ aka ná ntị NAFDAC na-adịbeghị anya",
+  "reviewed": false,
+  "safety": false
+ },
+ "noHouseAlerts": {
+  "text": "Enweghị ịdọ aka ná ntị dabara na ngwugwu dị na kabinet gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopUsing": {
+  "text": "Kwụsị iji ngwugwu a",
+  "reviewed": false,
+  "safety": true
+ },
+ "stopUsingBody": {
+  "text": "Debe ya n'akụkụ. Atụfula ya, onye na-ere ọgwụ nwere ike ịchọ ịhụ ya.",
+  "reviewed": false,
+  "safety": true
+ },
+ "reportNafdac": {
+  "text": "Kọọrọ NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "tellFamily": {
+  "text": "Gwa ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "readAlert": {
+  "text": "Gụọ ọkwa NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "people": {
+  "text": "Ndị mmadụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "invite": {
+  "text": "Kpọọ ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "settings": {
+  "text": "Nhazi",
+  "reviewed": false,
+  "safety": false
+ },
+ "addPerson": {
+  "text": "Tinye onye",
+  "reviewed": false,
+  "safety": false
+ },
+ "displayName": {
+  "text": "Aha ma ọ bụ aha njirimara",
+  "reviewed": false,
+  "safety": false
+ },
+ "ageBand": {
+  "text": "Otu afọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "sex": {
+  "text": "Mmekọahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "female": {
+  "text": "Nwanyị",
+  "reviewed": false,
+  "safety": false
+ },
+ "male": {
+  "text": "Nwoke",
+  "reviewed": false,
+  "safety": false
+ },
+ "weight": {
+  "text": "Ibu ibu n'arọ (nhọrọ)",
+  "reviewed": false,
+  "safety": false
+ },
+ "healthDetails": {
+  "text": "Nkọwa ahụike",
+  "reviewed": false,
+  "safety": false
+ },
+ "conditions": {
+  "text": "Ọnọdụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "allergies": {
+  "text": "Allergies",
+  "reviewed": false,
+  "safety": false
+ },
+ "addAllergy": {
+  "text": "Tinye ihe nfụkasị",
+  "reviewed": false,
+  "safety": false
+ },
+ "pregnant": {
+  "text": "Ime ime",
+  "reviewed": false,
+  "safety": false
+ },
+ "breastfeeding": {
+  "text": "Inye nwa ara",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapPrescription": {
+  "text": "Dee akwụkwọ ma ọ bụ akwụkwọ ozi ụlọ ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "snapPrescriptionBody": {
+  "text": "Anyị na-agụ ọnọdụ, allergies na ọgwụ na ya. Ị na-egosi ihe ziri ezi tupu a zọpụta ihe ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reviewItems": {
+  "text": "Chọpụta ihe ziri ezi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "saveTicked": {
+  "text": "Chekwaa ihenhọrọ ndị edepụtara",
+  "reviewed": false,
+  "safety": false
+ },
+ "medicines": {
+  "text": "Ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "history": {
+  "text": "Akụkọ ihe mere eme",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseTime": {
+  "text": "Oge maka dose",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkinTitle": {
+  "text": "Ọ {name} na-akawanye mma?",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkinBody": {
+  "text": "Ụbọchị 3 nke {medicine}",
+  "reviewed": false,
+  "safety": false
+ },
+ "yes": {
+  "text": "Ee",
+  "reviewed": false,
+  "safety": false
+ },
+ "no": {
+  "text": "Mba",
+  "reviewed": false,
+  "safety": false
+ },
+ "notSure": {
+  "text": "Odochaghị m anya",
+  "reviewed": false,
+  "safety": false
+ },
+ "escalateTitle": {
+  "text": "Lelee onye ọrụ ahụike taa",
+  "reviewed": false,
+  "safety": true
+ },
+ "escalateBody": {
+  "text": "Ọ bụrụ na ọgwụ anaghị arụ ọrụ site na ụbọchị 3, nọọsụ, onye na-ere ọgwụ ma ọ bụ dọkịta kwesịrị ịlele ha taa.",
+  "reviewed": false,
+  "safety": true
+ },
+ "dangerTitle": {
+  "text": "Gaa n'ụlọ ọgwụ ma ọ bụ ụlọ ọgwụ ugbu a ma ọ bụrụ na ha:",
+  "reviewed": false,
+  "safety": true
+ },
+ "callClinic": {
+  "text": "Aghọtara m",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacDraftTitle": {
+  "text": "Kọọrọ NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "nafdacDraftBody": {
+  "text": "Anyị kwadebere nkọwa ndị ahụ. Kabinet anaghị eziga ihe ọ bụla na NAFDAC. Detuo ederede ahụ, wee mepee peeji nke akụkọ NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "copyAndOpen": {
+  "text": "Debata ngwe ma mepee NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "callNafdac": {
+  "text": "Kpọọ NAFDAC",
+  "reviewed": false,
+  "safety": true
+ },
+ "emailNafdac": {
+  "text": "Email NAFDAC",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiringTitle": {
+  "text": "N'oge na-adịghị anya, ọgwụ na-akwụsị",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiringBody": {
+  "text": "{medicine} ga-agwụ na {date}. Mee atụmatụ iji dochie ya, ma ghara iwere ya mgbe ụbọchị ahụ gasịrị.",
+  "reviewed": false,
+  "safety": true
+ },
+ "markFinished": {
+  "text": "Mark dị ka emechara",
+  "reviewed": false,
+  "safety": false
+ },
+ "weekly": {
+  "text": "N'izu a",
+  "reviewed": false,
+  "safety": false
+ },
+ "language": {
+  "text": "Asụsụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "voice": {
+  "text": "Ndetu olu",
+  "reviewed": false,
+  "safety": false
+ },
+ "autoplay": {
+  "text": "Jiri aka gị gwuo ụda olu",
+  "reviewed": false,
+  "safety": false
+ },
+ "notifications": {
+  "text": "Ịma ọkwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "consentStore": {
+  "text": "Nkwenye na ihe anyị na-echekwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportData": {
+  "text": "Bupụ data m",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteAll": {
+  "text": "Hichapụ ihe niile",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteConfirm": {
+  "text": "Nke a na-ehichapụ akaụntụ gị, ndị gị, kabinet gị na akụkọ ihe mere eme gị. Enweghị ike iwepụ ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "delete": {
+  "text": "Hichaa",
+  "reviewed": false,
+  "safety": false
+ },
+ "signOut": {
+  "text": "Debanye aha",
+  "reviewed": false,
+  "safety": false
+ },
+ "signIn": {
+  "text": "Banye",
+  "reviewed": false,
+  "safety": false
+ },
+ "withdraw": {
+  "text": "Wepụ nkwenye",
+  "reviewed": false,
+  "safety": false
+ },
+ "offline": {
+  "text": "Ị na-anọghị n'ịntanetị. Anyị ga-emecha nke a mgbe ị laghachiri n'ịntanetị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paused": {
+  "text": "A kwụsịrị nlele maka taa. Ị ka nwere ike ịpịnye nọmba NAFDAC .",
+  "reviewed": false,
+  "safety": false
+ },
+ "error": {
+  "text": "Nke ahụ anaghị arụ ọrụ. Nwaa ọzọ. Ọ bụrụ na nke a na-aga n'ihu, zitere anyị koodu dị n'okpuru.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errOffline": {
+  "text": "Ị na-anọghị n'ịntanetị. Jikọọ na ịntanetị ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errOfflineSaved": {
+  "text": "Ị na-anọghị n'ịntanetị. Anyị ga-echekwa nke a mgbe ị laghachiri n'ịntanetị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTimeout": {
+  "text": "Nke a na-ewe ogologo oge. Lelee njikọ gị ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errSignIn": {
+  "text": "Biko debanye aha iji chekwaa na kabinet gị. Anyị edebela ihe ị banyere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errConsent": {
+  "text": "Iji chekwaa nke a maka onye òtù ezinụlọ, buru ụzọ kwenye ịchekwa nkọwa ahụike ha.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errForbidden": {
+  "text": "I nweghi ike ịgbanwe isiokwu a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNotFound": {
+  "text": "Ihe a adịghịzi adị. O nwere ike ịbụ na ewepụrụ ya na ekwentị ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errPersonGone": {
+  "text": "Ewepụrụ onye òtù ezinụlọ ahụ. Họrọ onye ọzọ ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errConflict": {
+  "text": "A gbanwere nke a na ekwentị ọzọ. Anyị ebuola nke kachasị ọhụrụ. Lelee ya ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errInvalid": {
+  "text": "Ụfọdụ nkọwa adịghị mma. Lelee ha ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errExpiry": {
+  "text": "Ụbọchị mmebi ahụ adịghị mma. Lelee ya ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTime": {
+  "text": "Oge ncheta ahụ adịghị mma. Jiri oge dị ka 08:00.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errPhone": {
+  "text": "Nọmba ekwentị ahụ adịghị mma. Lelee ya ma nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errTooBig": {
+  "text": "Foto ahụ buru oke ibu. Were ya ọzọ ntakịrị ntakịrị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errBusy": {
+  "text": "Ọtụtụ nnwale n'otu oge. Chere obere oge, wee nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errServer": {
+  "text": "Onye nkesa anyị nwere nsogbu. Gbalịa ọzọ n'otu nkeji.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errServerSaved": {
+  "text": "Onye ọrụ anyị nwere nsogbu. Anyị echekwala ntinye gị ma anyị ga-anwale ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errSnapLimit": {
+  "text": "Ị ruru njedebe nke taa maka nyocha foto. Ị ka nwere ike pịnye nọmba NAFDAC ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errFeatureOff": {
+  "text": "A gbanyụrụ nke a maka ugbu a. Gbalịa ọzọ mgbe e mesịrị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errCamera": {
+  "text": "Igwefoto emegheghị. Mechie ngwa igwefoto ndị ọzọ ma nwaa ọzọ, ma ọ bụ họrọ site na gallery.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errCameraDenied": {
+  "text": "Kabinet enweghị ike iji igwefoto. Kwe ka ya na ntọala ekwentị gị, ma ọ bụ họrọ site na gallery.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errReminders": {
+  "text": "Zọpụtara. Anyị enweghị ike ịtọ ihe ncheta na ekwentị a. Mepee ngwugwu ahụ iji nwalee ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errUnexpected": {
+  "text": "Nke ahụ anaghị arụ ọrụ. Nwaa ọzọ. Ọ bụrụ na nke a na-aga n'ihu, zitere anyị koodu dị n'okpuru.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errorCode": {
+  "text": "Koodu",
+  "reviewed": false,
+  "safety": false
+ },
+ "packSaved": {
+  "text": "Echekwara na ụlọ ọrụ gị. A na-edozi ihe ncheta.",
+  "reviewed": false,
+  "safety": false
+ },
+ "remindersSaved": {
+  "text": "Ihe ncheta zọpụtara.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryOn": {
+  "text": "Ncheta mmebi.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiryOff": {
+  "text": "Ncheta mmebi gbanyụọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packFinished": {
+  "text": "A kwagara ya na njedebe. Ihe ncheta ya akwụsịla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packStopped": {
+  "text": "Akara dị ka kwụsịrị. Ihe ncheta ya akwụsịla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packFinishedNote": {
+  "text": "Ị mechara ngwugwu a. Enweghị ihe ncheta maka ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packStoppedNote": {
+  "text": "Ị kwụsịrị iji ngwugwu a. Enweghị ihe ncheta maka ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "backToActive": {
+  "text": "Laghachi na ụlọ ọrụ m.",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePack": {
+  "text": "Hichaa site na kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePackBody": {
+  "text": "Wepụ {medicine} na kabinet gị? Ihe ncheta ya na-akwụsị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "packRemoved": {
+  "text": "Ewepụ ya na ụlọ ọrụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "remove": {
+  "text": "Hichapụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "addTime": {
+  "text": "Tinye oge",
+  "reviewed": false,
+  "safety": false
+ },
+ "takenDone": {
+  "text": "Ewere ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "snoozedDone": {
+  "text": "Snoozed",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseSaved": {
+  "text": "Akara dị ka ewere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "doseSnoozed": {
+  "text": "Anyị ga-echetara gị ọzọ na 30 sekọnd.",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkPhoto": {
+  "text": "Foto ahụ ọ doro anya?",
+  "reviewed": false,
+  "safety": false
+ },
+ "checkPhotoHint": {
+  "text": "Lelee na ị nwere ike ịgụ okwu ndị ahụ. Ọ bụrụ na ọ bụghị, were ya ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "usePhoto": {
+  "text": "Jiri foto a",
+  "reviewed": false,
+  "safety": false
+ },
+ "retake": {
+  "text": "Iweghachite",
+  "reviewed": false,
+  "safety": false
+ },
+ "frontPhoto": {
+  "text": "N'ihu Pack",
+  "reviewed": false,
+  "safety": false
+ },
+ "sidePhoto": {
+  "text": "Akụkụ nke mkpọ ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "draftCopied": {
+  "text": "Akụkọ depụtaghachiri. Mado ya n'ụdị NAFDAC.",
+  "reviewed": false,
+  "safety": false
+ },
+ "editPerson": {
+  "text": "Dezie aha na afọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePerson": {
+  "text": "Hichaa onye a",
+  "reviewed": false,
+  "safety": false
+ },
+ "removePersonBody": {
+  "text": "Wepụ {name}? A na-ehichapụ nkọwa ahụike ha. Ọgwụ ha na-anọ na kabinet gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "personRemoved": {
+  "text": "Ewepụ. A na-ehichapụ nkọwa ahụike ha.",
+  "reviewed": false,
+  "safety": false
+ },
+ "noPeopleYet": {
+  "text": "Tinye ndị ị na-enyocha ọgwụ. Kabinet na-enyocha ọgwụ ọ bụla megide afọ ha na allergies.",
+  "reviewed": false,
+  "safety": false
+ },
+ "reduceMotion": {
+  "text": "Belata ngagharị",
+  "reviewed": false,
+  "safety": false
+ },
+ "reduceMotionBody": {
+  "text": "Mee ka eserese ndị ahụ dị jụụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoBrowser": {
+  "text": "Enweghị ngwa na ekwentị a nwere ike imeghe njikọ a. Detuo njikọ ahụ n'ime ihe nchọgharị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoEmailApp": {
+  "text": "Enweghị ngwa email edobere na ekwentị a. Zitere anyị email na abdulrafiu@izusoft.tech.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errNoPhoneApp": {
+  "text": "Ekwentị a enweghị ike ịkpọ oku. Kpọọ nọmba ahụ site na ekwentị ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errStorage": {
+  "text": "Anyị enweghị ike imeghe data gị echekwara na ekwentị a. Ọ dịghị ihe ehichapụla. Nwaa ọzọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "storageTitle": {
+  "text": "Data gị dị nchebe.",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgainTitle": {
+  "text": "Biko debanye aha ọzọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgainBody": {
+  "text": "Maka nchebe gị, banye ọzọ dị ka {email}. Kabinet gị ka dị na ekwentị a na sava anyị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "signInAgain": {
+  "text": "Banye ọzọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "packNotFound": {
+  "text": "Ọgwụ a adịghịzi na kabinet gị na ekwentị a. Gbadaa taa iji nweta ume ọhụrụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "errStorageStill": {
+  "text": "Anyị enweghị ike imeghe data echekwara gị. Banye ọzọ iji weghachite kabinet gị site na sava anyị. Ehichapụ ihe ọ bụla na ekwentị a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "saving": {
+  "text": "Ịchekwa...",
+  "reviewed": false,
+  "safety": false
+ },
+ "savedOffline": {
+  "text": "Zọpụta ya na ekwentị a. Anyị ga-agbakwunye ya na kabinet gị mgbe ị laghachiri n'ịntanetị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "retry": {
+  "text": "Nwaa ọzọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "version": {
+  "text": "Nsụgharị",
+  "reviewed": false,
+  "safety": false
+ },
+ "maintenanceTitle": {
+  "text": "Kabinet na-emelite ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "maintenanceBody": {
+  "text": "Biko lelee azụ n'oge na-adịghị anya. Ihe ncheta gị ka na-arụ ọrụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "backBy": {
+  "text": "A na-atụ anya azụ site na",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateRequiredTitle": {
+  "text": "Biko melite Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateRequiredBody": {
+  "text": "Nke a version bụ agadi iji lelee ọgwụ n'enweghị nsogbu. Update iji nọgide na-eji Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateNow": {
+  "text": "Mmelite",
+  "reviewed": false,
+  "safety": false
+ },
+ "updateSuggested": {
+  "text": "A ọhụrụ version nke Kabinet dị njikere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pausedTitle": {
+  "text": "A kwụsịrị akaụntụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "pausedBody": {
+  "text": "Akaụntụ gị kwụsịrị. Kpọtụrụ abdulrafiu@izusoft.tech",
+  "reviewed": false,
+  "safety": false
+ },
+ "emailUs": {
+  "text": "Email anyị",
+  "reviewed": false,
+  "safety": false
+ },
+ "more": {
+  "text": "Ọzọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "messages": {
+  "text": "Ozi",
+  "reviewed": false,
+  "safety": false
+ },
+ "noMessages": {
+  "text": "Enweghị ozi ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelPush": {
+  "text": "Push ọkwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelSms": {
+  "text": "SMS",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelEmail": {
+  "text": "Email",
+  "reviewed": false,
+  "safety": false
+ },
+ "channelsNote": {
+  "text": "Ịdọ aka ná ntị ngwa ngwa NAFDAC banyere ọgwụ gị na-erute gị ma ọ dịkarịa ala otu n'ime ndị a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "smsNotYet": {
+  "text": "Ozi SMS na-amalite mgbe ha dị na Naịjirịa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "phoneForSms": {
+  "text": "Nọmba ekwentị maka SMS",
+  "reviewed": false,
+  "safety": false
+ },
+ "localReminders": {
+  "text": "Ncheta, ncheta na ncheta ncheta",
+  "reviewed": false,
+  "safety": false
+ },
+ "appearance": {
+  "text": "Ọdịdị",
+  "reviewed": false,
+  "safety": false
+ },
+ "theme": {
+  "text": "Isiokwu",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeSystem": {
+  "text": "Ọ bụ otu ihe ahụ dị ka ekwentị m.",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeLight": {
+  "text": "Ìhè",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeDark": {
+  "text": "Ọchịchịrị",
+  "reviewed": false,
+  "safety": false
+ },
+ "themeContrast": {
+  "text": "Ọdịiche dị elu",
+  "reviewed": false,
+  "safety": false
+ },
+ "appIcon": {
+  "text": "Aịkọn usoroiheomume",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconClassic": {
+  "text": "Kpochapụwo",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconDoodle": {
+  "text": "Doodle",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconNight": {
+  "text": "Abalị",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconNote": {
+  "text": "Ihuenyo ụlọ gị nwere ike were sekọnd ole na ole iji gosipụta akara ngosi ọhụrụ ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "iconChanged": {
+  "text": "Aịkọn usoroiheomume gbanwere",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenText": {
+  "text": "Gosi aha ọgwụ na ihuenyo mkpọchi",
+  "reviewed": false,
+  "safety": false
+ },
+ "lockScreenTextBody": {
+  "text": "Gbanyụọ: ihe ncheta na-ekwu \"Kabinet ncheta\" ruo mgbe ị meghere.",
+  "reviewed": false,
+  "safety": false
+ },
+ "features": {
+  "text": "Atụmatụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "featuresNote": {
+  "text": "Nyocha, mkpebi, ihe ncheta, ncheta na ndetu olu na-adị mgbe niile.",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_refill": {
+  "text": "Mejupụta ihe ncheta",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_side_effect_diary": {
+  "text": "\"Olee otú obi dị gị?\" - Diary",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_monthly_sweep": {
+  "text": "Nyocha kabinet kwa ọnwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_home_widget": {
+  "text": "Wijetị inyogo ebe",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_weekly_voice_digest": {
+  "text": "Nchịkọta olu kwa izu",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_antibiotic_course": {
+  "text": "Ụbọchị ọgwụ nje",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_malaria_nudge": {
+  "text": "Ajụjụ ule ịba",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_bp_sugar_log": {
+  "text": "BP na Sugar Log",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_fasting_mode": {
+  "text": "Ọnọdụ ibu ọnụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "f_pgx_checks": {
+  "text": "Nyocha G6PD",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceFirst": {
+  "text": "Ọnọdụ olu mbụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceFirstBody": {
+  "text": "Na-agụ ihuenyo, mkpebi na ihe ncheta n'olu dara ụda, na nnukwu bọtịnụ na bọtịnụ mic.",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyCare": {
+  "text": "Nlekọta Ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyIntro": {
+  "text": "Na-elekọta ndị ị na-elekọta. Onye ọ bụla na-ahọrọ ihe ọ na-ekerịta.",
+  "reviewed": false,
+  "safety": false
+ },
+ "createFamily": {
+  "text": "Malite Ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyName": {
+  "text": "Aha ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "yourName": {
+  "text": "Aha gị n'ime ezinụlọ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinFamily": {
+  "text": "Jikọọ na otu njikọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinTitle": {
+  "text": "Jikọọ na ezinụlọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "joinAs": {
+  "text": "A na-akpọ gị òkù ka ị {family} dị ka onye {role}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "join": {
+  "text": "Sonyere",
+  "reviewed": false,
+  "safety": false
+ },
+ "pasteLink": {
+  "text": "Mapanye ụzọ njikọ òkù ahụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteLinkExpired": {
+  "text": "Ọkpụkpọ òkù a agwụla ma ọ bụ jiri ya mee ihe. Jụọ maka nke ọhụrụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_owner": {
+  "text": "Onye nwe ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_caregiver": {
+  "text": "Onye na-elekọta ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_member": {
+  "text": "Onye otu",
+  "reviewed": false,
+  "safety": false
+ },
+ "role_dependant": {
+  "text": "Dabere",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteCaregiver": {
+  "text": "Kpọọ onye na-elekọta ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteMember": {
+  "text": "Kpọọ onye otu",
+  "reviewed": false,
+  "safety": false
+ },
+ "inviteShareText": {
+  "text": "Sonyere ezinụlọ m na Kabinet: {link}",
+  "reviewed": false,
+  "safety": false
+ },
+ "addDependant": {
+  "text": "Tinye onye na-enweghị ekwentị",
+  "reviewed": false,
+  "safety": false
+ },
+ "dependantName": {
+  "text": "Aha ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "familyFull": {
+  "text": "Otu ezinụlọ nwere ike inwe ihe ruru mmadụ 6.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverFree": {
+  "text": "Nlekọta ezinụlọ bụ n'efu maka ezinụlọ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverPaid": {
+  "text": "A na-akwụ ụgwọ site na {name} ruo {date}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverSponsor": {
+  "text": "A na-akwado ya ruo mgbe {date}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverEnding": {
+  "text": "Nlekọta ezinụlọ na-akwụsị n' {date}Onye ọ bụla nwere ike ịchịkwa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "coverNone": {
+  "text": "Nlekọta ezinụlọ anaghị arụ ọrụ maka ezinụlọ a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "whatIShare": {
+  "text": "Ihe m na-ekerịta ezinụlọ a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_cabinet": {
+  "text": "Kabinet m",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_doses": {
+  "text": "Doses were",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_alerts": {
+  "text": "Cheta ịdọ aka ná ntị",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_diary": {
+  "text": "Olee otú m na-eche (diary)",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_health": {
+  "text": "Nkọwa ahụike",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_readings": {
+  "text": "BP na shuga",
+  "reviewed": false,
+  "safety": false
+ },
+ "share_act": {
+  "text": "Ka ndị nlekọta snap, tinye ma akara doses maka m",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedChain": {
+  "text": "Efu dose alerts",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedChainBody": {
+  "text": "Ọ bụrụ na a naghị aṅụ ọgwụ mgbochi, gwa onye na-elekọta ya mgbe emechara:",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedSecond": {
+  "text": "Mgbe ahụ, onye na-elekọta ya na-esote:",
+  "reviewed": false,
+  "safety": false
+ },
+ "off": {
+  "text": "Gbanyụọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "minutes": {
+  "text": "{n} nkeji",
+  "reviewed": false,
+  "safety": false
+ },
+ "missedConsent": {
+  "text": "Ekwenyere m na a na-agwa ndị na-elekọta ya mgbe a naghị akara ọgwụ m.",
+  "reviewed": false,
+  "safety": false
+ },
+ "leaveFamily": {
+  "text": "Hapụ ezinụlọ a",
+  "reviewed": false,
+  "safety": false
+ },
+ "leaveConfirm": {
+  "text": "Hapụ {family}? Ha ga-akwụsị ịhụ ihe ọ bụla ị kesara ozugbo.",
+  "reviewed": false,
+  "safety": false
+ },
+ "makeCaregiver": {
+  "text": "Mee onye na-elekọta ya",
+  "reviewed": false,
+  "safety": false
+ },
+ "makeMember": {
+  "text": "Mee onye otu",
+  "reviewed": false,
+  "safety": false
+ },
+ "letThemTakeOver": {
+  "text": "Kwe ka ha nyochaa profaịlụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyCard": {
+  "text": "Kaadị mberede",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContact": {
+  "text": "Kọntaktị mberede",
+  "reviewed": false,
+  "safety": false
+ },
+ "callContact": {
+  "text": "Kpọọ {name}",
+  "reviewed": false,
+  "safety": true
+ },
+ "medicinesNow": {
+  "text": "Ọgwụ ugbu a",
+  "reviewed": false,
+  "safety": false
+ },
+ "notShared": {
+  "text": "Anaghị m eso gị kerịta.",
+  "reviewed": false,
+  "safety": false
+ },
+ "doneBy": {
+  "text": "Emere ya site n'aka {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "actingFor": {
+  "text": "Ị na-arụ ọrụ maka {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirToday": {
+  "text": "Taa",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirCabinet": {
+  "text": "Kabinet",
+  "reviewed": false,
+  "safety": false
+ },
+ "theirAlerts": {
+  "text": "Ịdọ aka ná ntị",
+  "reviewed": false,
+  "safety": false
+ },
+ "noAlerts": {
+  "text": "Enweghị ịdọ aka ná ntị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "deleteFamily": {
+  "text": "Hichaa ezinaụlọ a",
+  "reviewed": false,
+  "safety": false
+ },
+ "subscribe": {
+  "text": "Denye aha",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallTitle": {
+  "text": "Nlekọta Ezinụlọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallWhat": {
+  "text": "Ndị na-elekọta, ndị na-ekerịta kabinet, ọkwa na-efu, kaadị mberede na nchịkọta olu ezinụlọ. Nlele, ncheta na ncheta na-anọgide na-efu maka onye ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paywallTrial": {
+  "text": "Ọnwa mbụ n'efu maka ezinụlọ ọhụrụ. Kagbuo oge ọ bụla na Google Play.",
+  "reviewed": false,
+  "safety": false
+ },
+ "monthly": {
+  "text": "Kwa ọnwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "yearly": {
+  "text": "Kwa afọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "restorePurchases": {
+  "text": "Weghachite ịzụrụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "manageInPlay": {
+  "text": "Jikwaa na Google Play",
+  "reviewed": false,
+  "safety": false
+ },
+ "havaCode": {
+  "text": "Enwere m koodu nkwado.",
+  "reviewed": false,
+  "safety": false
+ },
+ "sponsorCode": {
+  "text": "Koodu nkwado",
+  "reviewed": false,
+  "safety": false
+ },
+ "redeem": {
+  "text": "Jiri koodu",
+  "reviewed": false,
+  "safety": false
+ },
+ "sponsored": {
+  "text": "Nkwado site na {name}",
+  "reviewed": false,
+  "safety": false
+ },
+ "storeUnavailable": {
+  "text": "Google Play ịgba ụgwọ adịghị na ekwentị a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "paid": {
+  "text": "Daalụ. Nlekọta ezinụlọ gị bụ ihe na-elekọta ezinụlọ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "diary": {
+  "text": "Kedu ka ọ dị gị?",
+  "reviewed": false,
+  "safety": false
+ },
+ "diaryHint": {
+  "text": "Dee otú obi dị gị, ma ọ bụ pịa mic",
+  "reviewed": false,
+  "safety": false
+ },
+ "diarySaved": {
+  "text": "Zọpụta ya n'ime diary",
+  "reviewed": false,
+  "safety": false
+ },
+ "diaryEmpty": {
+  "text": "Onweghi ihe ederede.",
+  "reviewed": false,
+  "safety": false
+ },
+ "recording": {
+  "text": "Na-ege ntị... Kpatụ iji kwụsị",
+  "reviewed": false,
+  "safety": false
+ },
+ "micPermission": {
+  "text": "Kwe ka igwe okwu na-ekwu okwu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "redFlagTitle": {
+  "text": "Nke a chọrọ enyemaka ugbu a",
+  "reviewed": false,
+  "safety": true
+ },
+ "readings": {
+  "text": "BP na shuga",
+  "reviewed": false,
+  "safety": false
+ },
+ "addBp": {
+  "text": "Tinye ọbara mgbali elu",
+  "reviewed": false,
+  "safety": false
+ },
+ "addSugar": {
+  "text": "Tinye shuga",
+  "reviewed": false,
+  "safety": false
+ },
+ "systolic": {
+  "text": "Ọnụ ọgụgụ kachasị elu",
+  "reviewed": false,
+  "safety": false
+ },
+ "diastolic": {
+  "text": "Nọmba ala",
+  "reviewed": false,
+  "safety": false
+ },
+ "sugarValue": {
+  "text": "Sugar na-agụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "unitMmol": {
+  "text": "mmol / L",
+  "reviewed": false,
+  "safety": false
+ },
+ "unitMgdl": {
+  "text": "mg / dL",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingSaved": {
+  "text": "Ịgụ echekwara",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingsEmpty": {
+  "text": "Enweghị ihe ọ bụla na-agụ ihe.",
+  "reviewed": false,
+  "safety": false
+ },
+ "readingInvalid": {
+  "text": "Rịba ama: Ọnụ ọgụgụ kachasị elu ga-adị elu karịa nke dị n'okpuru.",
+  "reviewed": false,
+  "safety": false
+ },
+ "trend": {
+  "text": "Omume",
+  "reviewed": false,
+  "safety": false
+ },
+ "doctorCard": {
+  "text": "Kaadị nleta dọkịta",
+  "reviewed": false,
+  "safety": false
+ },
+ "exportPdf": {
+  "text": "Chekwaa dị ka PDF",
+  "reviewed": false,
+  "safety": false
+ },
+ "clinicQr": {
+  "text": "Gosi ụlọ ọgwụ ahụ koodu QR",
+  "reviewed": false,
+  "safety": false
+ },
+ "clinicQrBody": {
+  "text": "Ụlọ ọgwụ ahụ na-enyocha ya iji hụ kaadị a maka awa 24, naanị. Ị nwere ike ịkwụsị ya n'oge ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopSharing": {
+  "text": "Kwụsị ịkekọrịta",
+  "reviewed": false,
+  "safety": false
+ },
+ "sharingStopped": {
+  "text": "Ụlọ ọgwụ ahụ enweghịzi ike ịhụ kaadị ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "expiresAt": {
+  "text": "Ọgwụgwụ {time}",
+  "reviewed": false,
+  "safety": false
+ },
+ "last30": {
+  "text": "Ụbọchị 30 gara aga: {taken} ewere, {missed} furu efu",
+  "reviewed": false,
+  "safety": false
+ },
+ "since": {
+  "text": "Kemgbe {date}",
+  "reviewed": false,
+  "safety": false
+ },
+ "allergiesLabel": {
+  "text": "Allergies",
+  "reviewed": false,
+  "safety": false
+ },
+ "conditionsLabel": {
+  "text": "Ọnọdụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "noneSaved": {
+  "text": "Ọ dịghị onye zọpụtara",
+  "reviewed": false,
+  "safety": false
+ },
+ "fasting": {
+  "text": "Ọnọdụ ibu ọnụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastingIntro": {
+  "text": "Na-ebugharị ihe ncheta n'ime oge iri nri gị naanị maka ọgwụ ndị akwụkwọ nta na-ekwu na oge adịghị mkpa. Ihe ndị ọzọ niile na-anọgide na-abụ otu.",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastStart": {
+  "text": "Ụbọchị mbụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastEnd": {
+  "text": "Ụbọchị ikpeazụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "eatFrom": {
+  "text": "Iri nri na-amalite",
+  "reviewed": false,
+  "safety": false
+ },
+ "eatUntil": {
+  "text": "Iri nri na-agwụ agwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "preview": {
+  "text": "Lelee mgbanwe ndị a",
+  "reviewed": false,
+  "safety": false
+ },
+ "before": {
+  "text": "Tupu",
+  "reviewed": false,
+  "safety": false
+ },
+ "after": {
+  "text": "N'oge ibu ọnụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "applyFasting": {
+  "text": "Gbanyụọ oge ngwa ngwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "fastingOn": {
+  "text": "Oge ibu ọnụ na-aga n'ihu ruo {date}. Ha na-alaghachi n'onwe ha mgbe e mesịrị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "stopFasting": {
+  "text": "Kwụsị ibu ọnụ ugbu a",
+  "reviewed": false,
+  "safety": false
+ },
+ "refillDue": {
+  "text": "{name} na-apụ n'anya n'ihe dị ka ụbọchị {days} .",
+  "reviewed": false,
+  "safety": false
+ },
+ "refillDueToday": {
+  "text": "{name} na-aga n'ihu na-agba ọsọ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "shareRefill": {
+  "text": "Nkesa ndepụta njujuzi",
+  "reviewed": false,
+  "safety": false
+ },
+ "trackByDateAsk": {
+  "text": "A naghị akara ọgwụ mgbochi. Gụọ mkpọ a site na ụbọchị kama?",
+  "reviewed": false,
+  "safety": false
+ },
+ "trackByDate": {
+  "text": "Gụọ site na ụbọchị",
+  "reviewed": false,
+  "safety": false
+ },
+ "packSize": {
+  "text": "Ole n'ime ngwugwu (mbadamba nkume ma ọ bụ ml)",
+  "reviewed": false,
+  "safety": false
+ },
+ "perDose": {
+  "text": "Ugboro ole n'oge ọ bụla",
+  "reviewed": false,
+  "safety": false
+ },
+ "askPharmacist": {
+  "text": "Jụọ onye na-ere ọgwụ gị",
+  "reviewed": false,
+  "safety": true
+ },
+ "clashTitle": {
+  "text": "Lelee onye na-ere ọgwụ gị",
+  "reviewed": false,
+  "safety": true
+ },
+ "malariaTested": {
+  "text": "Ee, m nwalere",
+  "reviewed": false,
+  "safety": false
+ },
+ "malariaNotYet": {
+  "text": "Ọbụbeghị",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepTitle": {
+  "text": "Nyocha kabinet kwa ọnwa",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepBody": {
+  "text": "Ma eleghị anya, ụfọdụ ndị na-agba ịnyịnya ígwè ga-aga.",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepExpired": {
+  "text": "Agwụla agwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepFinished": {
+  "text": "Emechara",
+  "reviewed": false,
+  "safety": false
+ },
+ "sweepRecalled": {
+  "text": "A na-akpọ ya na NAFDAC ịdọ aka ná ntị.",
+  "reviewed": false,
+  "safety": true
+ },
+ "sweepClear": {
+  "text": "Ọ dịghị ihe ọ bụla ị ga-edozi n'ọnwa a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "digestTitle": {
+  "text": "Nchịkọta kwa izu",
+  "reviewed": false,
+  "safety": false
+ },
+ "listen": {
+  "text": "Gee ntị",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd": {
+  "text": "Ọnọdụ G6PD",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pdHelp": {
+  "text": "Ụkọ G6PD bụ ọnọdụ a na-ahụkarị. Ụfọdụ ọgwụ nwere ike ịbụ nsogbu na ya. Naanị dejupụta nke a ma ọ bụrụ na ule gwara gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_normal": {
+  "text": "Nkịtị",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_deficient": {
+  "text": "Ezughị ezu",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pd_unknown": {
+  "text": "Odochaghị m anya",
+  "reviewed": false,
+  "safety": false
+ },
+ "g6pdUnknownNudge": {
+  "text": "Odochaghị m anya? Onye na-ere ọgwụ ma ọ bụ ụlọ nyocha nwere ike ịnwale G6PD.",
+  "reviewed": false,
+  "safety": false
+ },
+ "genotype": {
+  "text": "Genotype",
+  "reviewed": false,
+  "safety": false
+ },
+ "genotype_unknown": {
+  "text": "Odochaghị m anya",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContactName": {
+  "text": "Aha kọntaktị mberede",
+  "reviewed": false,
+  "safety": false
+ },
+ "emergencyContactPhone": {
+  "text": "Ekwentị kọntaktị mberede",
+  "reviewed": false,
+  "safety": false
+ },
+ "discharge": {
+  "text": "Mpempe akwụkwọ nkwụsị ụlọ ọgwụ",
+  "reviewed": false,
+  "safety": false
+ },
+ "dischargeBody": {
+  "text": "Gbanyụọ mpempe akwụkwọ ahụ. Lelee ọgwụ ọ bụla anyị gụrụ tupu ọ banye n'ime kabinet.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceTapToSpeak": {
+  "text": "Kpatụ ma kwuo: Snap, Gịnị ka m ga-ewere ugbu a, Mark weere, ma ọ bụ Gụọ kabinet m",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNotUnderstood": {
+  "text": "Ndo, ejideghị m nke ahụ. Gbalịa otu n'ime iwu ndị ahụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceNothingDue": {
+  "text": "Ọ dịghị ihe kwesịrị ekwesị ugbu a.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceDueNow": {
+  "text": "Ugbu a: {list}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceMarked": {
+  "text": "Akara ewere: {list}.",
+  "reviewed": false,
+  "safety": false
+ },
+ "voiceCabinet": {
+  "text": "N'ime ụlọ ọrụ gị: {list}",
+  "reviewed": false,
+  "safety": false
+ },
+ "mic": {
+  "text": "Iwu olu",
+  "reviewed": false,
+  "safety": false
+ },
+ "widgetPerson": {
+  "text": "Onyeka okonye n'inyogo wijetị",
+  "reviewed": false,
+  "safety": false
+ },
+ "everyone": {
+  "text": "Onye ọ bụla",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedback": {
+  "text": "Zipu nzaghachi",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackBody": {
+  "text": "Gwa anyị ihe na-ezighi ezi ma ọ bụ ihe ga-enyere aka. Biko etinyela nkọwa ahụike.",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackSubject": {
+  "text": "Gịnị ka ọ bụ?",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackDetail": {
+  "text": "Nkọwa ndị ọzọ (nhọrọ)",
+  "reviewed": false,
+  "safety": false
+ },
+ "feedbackSent": {
+  "text": "Daalụ. Anyị na-agụ ozi ọ bụla.",
+  "reviewed": false,
+  "safety": false
+ }
+}

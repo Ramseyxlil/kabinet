@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { blobs } from "../lib/blob.js";
 import { env } from "../lib/config.js";
+import { googleClientIds } from "../lib/google.js";
 import { db } from "../lib/db.js";
 import { js, pj } from "../lib/json.js";
 import { ChecksPausedError, ensureTokenBudget } from "../lib/model.js";
@@ -99,6 +100,8 @@ export async function publicRoutes(app: FastifyInstance) {
       playStoreUrl: env.playStoreUrl || null,
       brandCredit: env.brandCredit,
       sourceUrl: env.sourceUrl || null,
+      // "Continue with Google" shows in the app only when an OAuth client is set up.
+      googleClientId: googleClientIds()[0] ?? null,
       links: { privacy: `${env.publicBaseUrl}/privacy`, terms: `${env.publicBaseUrl}/terms`, deleteAccount: `${env.publicBaseUrl}/delete-account` },
     };
   });

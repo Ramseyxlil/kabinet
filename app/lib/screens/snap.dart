@@ -10,7 +10,10 @@ import '../errors.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
+import '../widgets/photo_crop.dart';
 import 'account.dart';
+import 'account_sheet.dart';
+import 'health.dart' show SnapDocumentScreen;
 import 'results.dart';
 import '../state/app_state.dart' show SnapDraft;
 
@@ -253,6 +256,7 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
         ),
         body: SafeArea(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (front && review == null) const SnapModeChips(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -441,8 +445,18 @@ class ConfirmFieldsScreen extends StatefulWidget {
   State<ConfirmFieldsScreen> createState() => _ConfirmFieldsScreenState();
 }
 
+/// Below this, a field is highlighted; for the NAFDAC number, batch and expiry the person must
+/// also correct it or tick that they checked it against the pack before any verdict.
+const kLowConfidence = 0.85;
+
+/// The fields a verdict depends on (Greenbook, alerts, expiry).
+const kSafetyFields = {'nrn', 'batch', 'expiryDate'};
+
 class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
   late final Map<String, TextEditingController> _c;
+
+  /// Low-confidence safety fields the person has checked (ticked or edited).
+  final Set<String> _checked = {};
 
   @override
   void initState() {
@@ -469,7 +483,16 @@ class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
 
   String? _v(String k) => _c[k]!.text.trim().isEmpty ? null : _c[k]!.text.trim();
 
+  /// Safety fields read with low confidence that still need the person's check.
+  List<String> _unchecked() {
+    if (widget.typed) return const [];
+    final s = appOf(context, listen: false);
+    final conf = s.draft.fields.confidence;
+    return [for (final k in kSafetyFields) if ((conf[k] ?? 1) < kLowConfidence && !_checked.contains(k)) k];
+  }
+
   void _next() {
+    if (_unchecked().isNotEmpty) return;
     final s = appOf(context, listen: false);
     final f = s.draft.fields;
     f
@@ -487,13 +510,17 @@ class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
   Widget build(BuildContext context) {
     final s = appOf(context);
     final conf = s.draft.fields.confidence;
+    final d = s.draft;
     Widget field(String key, String label, String confKey, {TextInputType? kb}) {
-      final low = !widget.typed && (conf[confKey] ?? 1) < 0.7;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: TextField(
+      final low = !widget.typed && (conf[confKey] ?? 1) < kLowConfidence;
+      final mustCheck = low && kSafetyFields.contains(confKey);
+      final box = d.fields.boxes[confKey];
+      final photo = box?.photo == 1 ? (d.side ?? d.front) : d.front;
+      final input = TextField(
           controller: _c[key],
           keyboardType: kb,
+          // Correcting a value counts as checking it.
+          onChanged: mustCheck ? (_) => setState(() => _checked.add(confKey)) : null,
           textCapitalization: key == 'nrn' || key == 'batch' ? TextCapitalization.characters : TextCapitalization.sentences,
           decoration: InputDecoration(
             labelText: label,
@@ -502,9 +529,26 @@ class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
             suffixIcon: const Icon(Icons.edit_outlined, size: 20, semanticLabel: 'Edit'),
             enabledBorder: low ? OutlineInputBorder(borderRadius: BorderRadius.circular(K.buttonRadius), borderSide: const BorderSide(color: Color(0xFFE0A84B), width: 1.5)) : null,
           ),
-        ),
+        );
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (!widget.typed && photo != null) ...[PhotoCrop(bytes: photo, box: box, semanticLabel: s.t('cropOf', {'field': label})), const SizedBox(width: 10)],
+            Expanded(child: input),
+          ]),
+          if (mustCheck)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _checked.contains(confKey),
+              onChanged: (v) => setState(() => v == true ? _checked.add(confKey) : _checked.remove(confKey)),
+              title: Text(s.t('checkedAgainstPack'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+        ]),
       );
     }
+    final waiting = _unchecked();
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('confirmTitle'))),
@@ -520,7 +564,11 @@ class _ConfirmFieldsScreenState extends State<ConfirmFieldsScreen> {
           field('expiry', s.t('expiry'), 'expiryDate'),
           field('mfg', s.t('mfg'), 'manufactureDate'),
           const SizedBox(height: 6),
-          PrimaryButton(s.t('looksRight'), onPressed: _next),
+          if (waiting.isNotEmpty) ...[
+            Text(s.t('checkFieldsFirst'), style: TextStyle(color: K.amber, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+          ],
+          PrimaryButton(s.t('looksRight'), onPressed: waiting.isEmpty ? _next : null),
         ]),
       ),
     );
@@ -732,6 +780,65 @@ class ContinueSnapCard extends StatelessWidget {
             }),
           ),
         ]),
+      ]),
+    );
+  }
+}
+
+/// What is being snapped. Medicine is this screen; the others read a document for a person.
+class SnapModeChips extends StatelessWidget {
+  const SnapModeChips({super.key});
+
+  Future<void> _document(BuildContext context, {required bool discharge}) async {
+    final s = appOf(context, listen: false);
+    if (!s.featureOn('documents')) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.featureMessage('documents'))));
+      return;
+    }
+    // Documents are kept with a person's health profile on the server.
+    if (!await askForAccount(context, AccountReason.healthProfile) || !context.mounted) return;
+    final people = appOf(context, listen: false).persons;
+    String? personId = people.length == 1 ? people.single.id : null;
+    if (personId == null) {
+      personId = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), children: [
+            Text(s.t('whoFor'), style: Theme.of(c).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            for (final p in people) ListTile(leading: Avatar(p.displayName, size: 36), title: Text(p.displayName), onTap: () => Navigator.of(c).pop(p.id)),
+            ListTile(leading: const Icon(Icons.person_add_alt_1_outlined), title: Text(s.t('addPerson')), onTap: () async {
+              final id = await Navigator.of(c).push<String>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.addPerson)));
+              if (c.mounted) Navigator.of(c).pop(id);
+            }),
+          ]),
+        ),
+      );
+    }
+    if (personId == null || !context.mounted) return;
+    await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => SnapDocumentScreen(personId: personId!, discharge: discharge)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = appOf(context);
+    Widget chip(String key, bool selected, VoidCallback? onTap) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            label: Text(s.t(key)),
+            selected: selected,
+            onSelected: onTap == null ? null : (_) => onTap(),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+          ),
+        );
+    return SizedBox(
+      height: 60,
+      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(20, 2, 20, 2), children: [
+        chip('modeMedicine', true, null),
+        chip('modePrescription', false, () => _document(context, discharge: false)),
+        chip('modeLab', false, () => _document(context, discharge: false)),
+        if (s.flag('discharge_mode')) chip('modeDischarge', false, () => _document(context, discharge: true)),
       ]),
     );
   }

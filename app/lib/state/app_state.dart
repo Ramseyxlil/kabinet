@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:uuid/uuid.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -12,6 +13,9 @@ import '../errors.dart';
 import '../l10n.dart';
 import '../services/background.dart';
 import '../services/notifications.dart';
+import '../services/google_auth.dart';
+import '../services/translations.dart';
+import 'guest.dart';
 import '../services/push.dart';
 import '../services/store.dart';
 import 'care.dart';
@@ -102,6 +106,12 @@ class AppState extends ChangeNotifier with CareState {
   String? playStoreUrl;
   /// Public credit from the server's BRAND_CREDIT setting.
   String brandCredit = 'Built by Stonfa Labs';
+
+  /// The OAuth client for "Continue with Google"; null hides the button.
+  String? googleClientId;
+
+  /// Gets a Google ID token (Credential Manager). Tests replace it.
+  Future<String?> Function(String clientId) googleToken = googleIdToken;
   String? sourceUrl;
   Timer? _configTimer;
 
@@ -164,6 +174,7 @@ class AppState extends ChangeNotifier with CareState {
     playStoreUrl = c['playStoreUrl'] as String?;
     brandCredit = (c['brandCredit'] as String?) ?? brandCredit;
     sourceUrl = c['sourceUrl'] as String?;
+    googleClientId = c['googleClientId'] as String?;
     approvedRules = ((c['approvedRules'] as List?) ?? []).map((e) => e.toString()).toSet();
     _applyControls(c['controls'] as Map?);
   }
@@ -227,12 +238,16 @@ class AppState extends ChangeNotifier with CareState {
       return;
     }
     storageError = null;
+    await Translations.loadLocal(lang, store);
     // Write the safety markers on every good start, so phones updated from an older version
     // get them straight away. Anyone with a session on this phone has an account here.
     if (signedIn) hadAccount = true;
     await _saveMarkers();
     notifyListeners();
     unawaited(refreshAll());
+    unawaited(Translations.refresh(lang, api, store).then((changed) {
+      if (changed) notifyListeners();
+    }));
   }
 
   /// How many launches or retries in a row could not read saved data.
@@ -252,6 +267,7 @@ class AppState extends ChangeNotifier with CareState {
     notifPermissionAsked = prefs['notifAsked'] == true;
     LocalNotifier.quiet = QuietHours.fromJson((prefs['quietHours'] as Map?)?.cast<String, dynamic>());
     signedIn = await store.refreshToken() != null;
+    guest = GuestData.fromJson(await store.readJson('guest'));
     // Had an account here but no session now: ask them to sign in again, never onboarding.
     sessionExpired = !signedIn && hadAccount;
     final member = await store.readJson('member');
@@ -259,6 +275,21 @@ class AppState extends ChangeNotifier with CareState {
     memberIdentity = member?['identity'] as String? ?? memberIdentity;
     final cache = await store.readJson('cabinet');
     if (cache != null) _applyCabinet(cache);
+    if (isGuest) {
+      // A guest's cabinet and people are the phone's own.
+      packs = [...guest.packs];
+      persons = [...guest.persons];
+      hasConsent = guest.consent;
+      // Doses marked as a guest come back from the phone's own log (last answer wins).
+      for (final d in guest.doseLog) {
+        final key = doseKey(d['packId'] as String, DateTime.parse(d['slot'] as String).toLocal());
+        if (d['action'] == 'undo') {
+          doses.remove(key);
+        } else {
+          doses[key] = d['action'] as String;
+        }
+      }
+    }
     final ac = await store.readJson('alerts');
     if (ac != null) {
       myAlerts = (ac['mine'] as List? ?? []).map((e) => AlertMatch.fromJson(Map<String, dynamic>.from(e as Map))).toList();
@@ -311,8 +342,12 @@ class AppState extends ChangeNotifier with CareState {
 
   Future<void> setLang(String l) async {
     lang = l;
+    await Translations.loadLocal(l, store);
     await _savePrefs();
     notifyListeners();
+    unawaited(Translations.refresh(l, api, store).then((changed) {
+      if (changed) notifyListeners();
+    }));
   }
 
   Future<void> setAutoplay(bool v) async {
@@ -421,6 +456,13 @@ class AppState extends ChangeNotifier with CareState {
   }
 
   Future<void> refreshCabinet() async {
+    if (isGuest) {
+      // A guest's cabinet is the phone's own; there is nothing to fetch.
+      packs = [...guest.packs];
+      persons = [...guest.persons];
+      notifyListeners();
+      return;
+    }
     try {
       final c = await api.cabinet();
       final pending = packs.where((p) => p.pending).toList();
@@ -497,9 +539,24 @@ class AppState extends ChangeNotifier with CareState {
 
   Future<void> sendCode(String channel, String identity) => api.otpStart(channel, identity, lang);
 
+  /// "Continue with Google". Returns false when the person cancelled.
+  Future<bool> signInWithGoogle() async {
+    final id = googleClientId;
+    if (id == null) return false;
+    final token = await googleToken(id);
+    if (token == null) return false;
+    final j = await api.googleSignIn(token, lang);
+    await _afterSignIn(j, null, 'google');
+    return true;
+  }
+
   Future<void> verifyCode(String channel, String identity, String code) async {
     final j = await api.otpVerify(channel, identity, code, lang);
-    if (memberIdentity != null && memberIdentity!.toLowerCase() != identity.toLowerCase()) {
+    await _afterSignIn(j, identity, channel);
+  }
+
+  Future<void> _afterSignIn(Json j, String? identity, String channel) async {
+    if (identity != null && memberIdentity != null && memberIdentity!.toLowerCase() != identity.toLowerCase()) {
       // A different person signed in on this phone: the previous account's cache goes.
       packs = [];
       persons = [];
@@ -514,15 +571,26 @@ class AppState extends ChangeNotifier with CareState {
     storageError = null;
     storageFailures = 0;
     hasConsent = j['hasConsent'] == true;
-    memberIdentity = identity;
-    await store.writeJson('member', {'hasConsent': hasConsent, 'identity': identity});
+    memberIdentity = identity ?? memberIdentity;
+    await store.writeJson('member', {'hasConsent': hasConsent, 'identity': memberIdentity});
     await _saveMarkers();
     track('signed_in', {'channel': channel});
+    await importGuestData();
     await refreshAll();
     await registerPush();
   }
 
   Future<void> setConsent(bool granted) async {
+    if (isGuest) {
+      // A guest's health details stay on this phone; the consent is recorded here and sent to the
+      // server with the first import if they make an account.
+      guest.consent = granted;
+      hasConsent = granted;
+      await _saveGuest();
+      track('consent', {'granted': granted});
+      notifyListeners();
+      return;
+    }
     await api.consent(granted);
     hasConsent = granted;
     await store.writeJson('member', {'hasConsent': hasConsent, 'identity': memberIdentity});
@@ -567,6 +635,15 @@ class AppState extends ChangeNotifier with CareState {
   // ---- people ----
 
   Future<Person> addPerson(String name, Health h) async {
+    if (isGuest) {
+      final p = Person(_localId(), name, h);
+      guest.persons.add(p);
+      persons = [...guest.persons];
+      await _saveGuest();
+      track('person_added');
+      notifyListeners();
+      return p;
+    }
     final p = await api.addPerson(name, h);
     persons = [...persons, p];
     track('person_added');
@@ -581,6 +658,14 @@ class AppState extends ChangeNotifier with CareState {
     persons = persons.where((x) => x.id != p.id).toList();
     packs = [for (final k in packs) k.personId == p.id ? k.copyWithoutPerson() : k];
     notifyListeners();
+    if (isGuest) {
+      guest.persons.removeWhere((x) => x.id == p.id);
+      guest.packs
+        ..clear()
+        ..addAll(packs);
+      await _saveGuest();
+      return null;
+    }
     try {
       await api.deletePerson(p.id);
     } catch (e) {
@@ -594,6 +679,17 @@ class AppState extends ChangeNotifier with CareState {
   }
 
   Future<Person> updatePerson(String id, {String? name, Health? health}) async {
+    if (isGuest) {
+      final old = persons.firstWhere((x) => x.id == id);
+      final p = Person(id, name ?? old.displayName, health ?? old.health);
+      guest.persons
+        ..removeWhere((x) => x.id == id)
+        ..add(p);
+      persons = [for (final x in persons) x.id == id ? p : x];
+      await _saveGuest();
+      notifyListeners();
+      return p;
+    }
     final p = await api.updatePerson(id, name: name, health: health);
     persons = [for (final x in persons) x.id == id ? p : x];
     notifyListeners();
@@ -674,9 +770,13 @@ class AppState extends ChangeNotifier with CareState {
   }
 
   Future<CheckResult> runCheck() async {
+    // A guest's people live on the phone: send the person and their active packs with the check,
+    // so age, pregnancy, allergy and duplicate rules still run against them.
+    final g = isGuest ? guest.checkContext(draft.personId) : null;
+    final serverPerson = isGuest ? null : draft.personId;
     final r = draft.typed || draft.snapId == null
-        ? await api.manual(draft.fields, personId: draft.personId, lang: lang)
-        : await api.confirm(draft.snapId!, draft.fields, personId: draft.personId, lang: lang);
+        ? await api.manual(draft.fields, personId: serverPerson, lang: lang, guest: g)
+        : await api.confirm(draft.snapId!, draft.fields, personId: serverPerson, lang: lang, guest: g);
     draft.result = r;
     draft.snapId = r.snapId;
     track('verdict_view', {'verdict': r.verdict, 'snapId': r.snapId});
@@ -702,6 +802,36 @@ class AppState extends ChangeNotifier with CareState {
       'name': r.packName,
       'verdict': r.verdict,
     };
+    if (isGuest) {
+      final j = r.pack;
+      final local = Pack(
+        id: _localId(),
+        personId: draft.personId,
+        productId: (r.product?['id'] as num?)?.toInt(),
+        name: r.packName,
+        ingredients: (j['ingredients'] as List? ?? []).map((e) => e.toString()).toList(),
+        strength: j['strength'] as String?,
+        nrn: j['nrn'] as String?,
+        batch: j['batch'] as String?,
+        expiryDate: DateTime.tryParse(j['expiryDate'] as String? ?? ''),
+        verdict: r.verdict,
+        reasons: r.reasons,
+        addedAt: clock(),
+        courseType: r.courseType,
+        times: times,
+        scheduleSource: r.scheduleSource,
+        checkinEnabled: checkin,
+        expiryReminder: expiryReminder,
+      );
+      guest.packs.add(local);
+      guest.snapIds[local.id] = r.snapId;
+      await _saveGuest();
+      packs = [local, ...packs];
+      notifyListeners();
+      final warning = await _syncReminders(local, screen: 'add_to_cabinet');
+      track('pack_saved', {'verdict': local.verdict, 'reminders': times.length, 'guest': true});
+      return SaveResult(local, warning: warning);
+    }
     Pack pack;
     try {
       pack = await api.addPack(snapId: r.snapId, personId: draft.personId, times: times, sourceText: r.scheduleSource, checkin: checkin, expiryReminder: expiryReminder);
@@ -927,6 +1057,13 @@ class AppState extends ChangeNotifier with CareState {
       }
     }
     track(action == 'taken' ? 'dose_taken' : action == 'snooze' ? 'dose_snoozed' : action == 'undo' ? 'dose_undo' : 'dose_missed');
+    if (isGuest || GuestData.isLocal(p.id)) {
+      guest.doseLog
+        ..removeWhere((d) => d['packId'] == p.id && d['slot'] == slot.toUtc().toIso8601String())
+        ..add({'packId': p.id, 'slot': slot.toUtc().toIso8601String(), 'action': action == 'undo' ? 'undo' : doses[key] ?? apiAction});
+      await _saveGuest();
+      return null;
+    }
     try {
       await api.markDose(p.id, slot, apiAction);
       return null;
@@ -1001,12 +1138,20 @@ class AppState extends ChangeNotifier with CareState {
     packs = [for (final x in packs) x.id == p.id ? optimistic : x];
     notifyListeners();
     Pack saved;
-    try {
-      saved = await api.updatePack(p.id, patch);
-    } catch (e) {
-      packs = [for (final x in packs) x.id == p.id ? before : x];
-      notifyListeners();
-      return fail(e, UserAction.updatePack, screen: screen);
+    if (GuestData.isLocal(p.id)) {
+      saved = optimistic;
+      guest.packs
+        ..removeWhere((x) => x.id == p.id)
+        ..add(saved);
+      await _saveGuest();
+    } else {
+      try {
+        saved = await api.updatePack(p.id, patch);
+      } catch (e) {
+        packs = [for (final x in packs) x.id == p.id ? before : x];
+        notifyListeners();
+        return fail(e, UserAction.updatePack, screen: screen);
+      }
     }
     packs = [for (final x in packs) x.id == p.id ? saved : x];
     notifyListeners();
@@ -1032,6 +1177,15 @@ class AppState extends ChangeNotifier with CareState {
       await store.writeJson('packQueue', {'packs': ((q['packs'] as List?) ?? []).where((x) => 'pending-${(x as Map)['snapId']}' != p.id).toList()});
       return null;
     }
+    if (GuestData.isLocal(p.id)) {
+      guest.packs.removeWhere((x) => x.id == p.id);
+      guest.snapIds.remove(p.id);
+      await _saveGuest();
+      try {
+        await notifier.cancelPack(p.id);
+      } catch (_) {}
+      return null;
+    }
     try {
       await api.deletePack(p.id);
     } catch (e) {
@@ -1046,6 +1200,40 @@ class AppState extends ChangeNotifier with CareState {
       fail(e, UserAction.reminders, screen: screen);
     }
     return null;
+  }
+
+  // ---- guest (no account): everything stays on this phone ----
+
+  GuestData guest = GuestData();
+
+  /// Using Kabinet without an account: never had one on this phone. A phone whose session ended
+  /// is not a guest; it keeps its cached cabinet and asks the same person to sign in again.
+  bool get isGuest => !signedIn && !sessionExpired && !hadAccount;
+
+  Future<void> _saveGuest() => store.writeJson('guest', guest.toJson());
+
+  String _localId() => 'local-${const Uuid().v4()}';
+
+  /// Moves a guest's people, packs and doses into the account just signed in to. Nothing is
+  /// removed from the phone until the server answers; a failure keeps everything for a retry.
+  Future<UserError?> importGuestData() async {
+    if (guest.isEmpty) return null;
+    try {
+      if (guest.persons.isNotEmpty && guest.consent && !hasConsent) await setConsent(true);
+      final r = await api.importGuest(guest.importBody());
+      for (final k in guest.packs) {
+        try {
+          await notifier.cancelPack(k.id);
+        } catch (_) {}
+      }
+      final failed = (r['failed'] as List? ?? []).length;
+      guest = GuestData();
+      await store.writeJson('guest', null);
+      track('guest_imported', {'failed': failed});
+      return null;
+    } catch (e) {
+      return fail(e, UserAction.savePack, screen: 'guest_import', saving: true);
+    }
   }
 
   Future<void> _cacheCabinet() => store.writeJson('cabinet', {'packs': packs.where((p) => !p.pending).map((p) => p.toJson()).toList(), 'persons': persons.map((p) => p.toJson()).toList()});
