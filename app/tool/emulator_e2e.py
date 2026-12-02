@@ -148,6 +148,13 @@ def swipe_up():
     time.sleep(0.8)
 
 
+def swipe_down():
+    w, h = screen_size()
+    x = str(w // 2)
+    adb("shell", "input", "swipe", x, str(int(h * 0.3)), x, str(int(h * 0.75)), "300")
+    time.sleep(0.8)
+
+
 def fling_up():
     w, h = screen_size()
     x = str(w // 2)
@@ -157,7 +164,7 @@ def fling_up():
 
 def wait_for(pattern, timeout=60, scroll=False):
     end = time.time() + timeout
-    swipes = 0
+    swipes, last_sig, going_back = 0, None, False
     while time.time() < end:
         root = dump()
         n = find(pattern, root)
@@ -167,8 +174,18 @@ def wait_for(pattern, timeout=60, scroll=False):
             continue
         if scroll:
             # A few careful swipes, then flings: at the largest font a long list (the shared review
-            # account's children) is many screens tall.
-            swipe_up() if swipes < 4 else fling_up()
+            # account's children) is many screens tall. At the end of the page (nothing moves), walk
+            # back up slowly, in case a fling passed the target.
+            sig = "|".join((x.get("text") or "") + (x.get("content-desc") or "") + (x.get("bounds") or "") for x in root.iter("node"))
+            if sig == last_sig:
+                going_back = True
+            last_sig = sig
+            if going_back:
+                swipe_down()
+            elif swipes < 4:
+                swipe_up()
+            else:
+                fling_up()
             swipes += 1
         else:
             time.sleep(1)
