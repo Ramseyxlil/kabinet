@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { publishLive } from "./live.js";
 import { getSecret } from "./azure.js";
 import { env } from "./config.js";
 import { safeEqual } from "./crypto.js";
@@ -100,6 +101,7 @@ export async function requestApproval(d: Db, n: NewApproval & { silent?: boolean
     },
   });
   if (!n.silent) await sendApprovalEmail(d, approval.id, false, n.fyi);
+  publishLive({ type: "approval", status: "pending" });
   return { approval, created: true };
 }
 

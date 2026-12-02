@@ -20,6 +20,7 @@ import { publicRoutes } from "./routes/public.js";
 import { snapRoutes } from "./routes/snaps.js";
 import { agentRoutes } from "./routes/agents.js";
 import { pilotRoutes } from "./routes/pilot.js";
+import { missionControlRoutes } from "./routes/missionControl.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { operatorRoutes } from "./routes/operator.js";
 import { familyRoutes } from "./routes/family.js";
@@ -104,6 +105,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(async (s) => billingRoutes(s));
   await app.register(async (s) => adminV2Routes(s));
   await app.register(async (s) => pilotRoutes(s));
+  await app.register(async (s) => missionControlRoutes(s));
 
   const root = opts.staticRoot;
   if (root && existsSync(join(root, "site"))) {

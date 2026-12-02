@@ -60,7 +60,8 @@ export async function publicRoutes(app: FastifyInstance) {
     return { ok: true, id: t.id, ...(isEmergency(`${b.subject} ${b.body ?? ""}`) ? { emergency: EMERGENCY_CARD } : {}) };
   });
 
-  app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));
+  // `schema` lets the Functions deploy wait until the API has migrated the database.
+  app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString(), schema: (await import("../lib/migrate.js")).schemaVersion() }));
 
   /** Public sign-in settings for the admin SPA (not secrets). */
   // In the local dev stack (KABINET_LOCAL=1, never in production) Mission control signs in as the local owner.

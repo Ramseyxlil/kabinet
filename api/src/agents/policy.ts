@@ -4,6 +4,7 @@
 import type { Db } from "../lib/db.js";
 import { getState, setState } from "../lib/agents.js";
 import { js, pj } from "../lib/json.js";
+import { publishLive } from "../lib/live.js";
 import { AGENTS, OWNER_ONLY, specFor, type ActionSpec, type AgentName, type Level, type OwnerOnly } from "./registry.js";
 
 export type Override = { allowed?: boolean; level?: Level };
@@ -133,6 +134,7 @@ async function log(d: Db, i: ActInput, level: number, status: string, extra: { r
       conversationId: i.conversationId ?? null,
     },
   });
+  publishLive({ type: "agent_action", agent: i.agent, action: i.action, status });
   return BigInt(row.id);
 }
 

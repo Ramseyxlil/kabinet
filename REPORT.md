@@ -11,8 +11,38 @@ Public build status of Kabinet. Setup-specific details (resource names, links, r
 | 2 | Information architecture and app rebuild | Done (2 Dec 2026), see below |
 | 3 | New features | Done (2 Dec 2026), see below |
 | 4 | Agent workforce | Done (2 Dec 2026), see below |
-| 5 | Mission control rebuild | Next |
-| 6 | Safety suite, tests and release | Planned |
+| 5 | Mission control rebuild | Done (2 Dec 2026), see below |
+| 6 | Safety suite, tests and release | Next |
+
+### Phase 5: Mission control rebuild (2 Dec 2026)
+
+- **Six menu items and PILOT everywhere:** Home, Approvals, Agents, People, Data and Settings, with a bottom bar on a phone and a side bar on a wide screen.
+  - "Ask PILOT" on every page opens a side panel (full screen on a phone) with the conversation, voice input, suggested questions for that page and inline confirmation cards.
+  - PILOT knows the page: "pause this agent" on SHIELD's page pauses SHIELD.
+- **Home:** PILOT's brief and chat box, a status banner ("is everything OK and does anything need me"), and KPI cards that open their pages: households, checks, verdict split, spend against budget, crash-free rate, support, paying families, recalls delivered and Family Care families. Also retention by signup week and a plain-sentence agent activity feed.
+- **Approvals:** one card per item with what happened, why, the evidence and Approve or Reject.
+- **Agents:**
+  - The roster of all 15 agents, each with its ID card (job, autonomy table, data, budget and KPIs).
+  - Its action log with Undo, and its scorecard.
+  - Pause and resume each agent, Pause all, and the kill switch (type STOP AGENTS).
+- **People:** users and families, restrictions and appeals (uphold, reject or lift), and support. Health data stays behind a typed reason.
+- **Data:**
+  - The alerts queue, the Greenbook and leaflets.
+  - Rules with versions, the difference against the last approved version, approval (type APPROVE RULES) and rollback.
+  - The translation review queue and recent Play notifications.
+- **Settings:** feature flags and the kill switch, the paywall, prices in Google Play (type the new price), sponsor codes, budget and limits, broadcasts, app quality, roles, and audit log export as CSV.
+- **Live:** Azure Web PubSub pushes agent actions, approvals and notes, so pages update without a refresh.
+- **No raw ids or JSON on any screen** unless "Details" is opened.
+- **Investor metrics** (weekly active households, week 1 to 4 retention by signup week, packs checked, amber and red, recalls delivered to a matching household, Family Care families, paid conversion, week-on-week growth) are on Home, in PILOT's answers and in the Monday email, from one definition. No personal data.
+- **Phase 4 deploy:** the API's tests failed in CI on a timing bug, so the Web App was not deployed but the Function App was. The Function App was rolled back to Phase 3 (down for about 10 minutes during the rollback) and the Functions deploy now waits for the API's database migration. Details are in DECISIONS.
+
+| Check | Result |
+| --- | --- |
+| API tests | 335 passed (10 new: Home, metrics, live events, restrictions, rule versions, audit export, page context) |
+| Functions tests | 49 passed |
+| Mission control in Playwright with axe (WCAG 2.2 AA), every page and the PILOT panel at 360, 768 and 1280 pixels | 50 passed: no violations, no horizontal scroll |
+| Site and admin browser tests, phone and desktop | 114 passed |
+| Flutter tests | 248 passed, crawler 65 passed |
 
 ### Phase 4: agent workforce (2 Dec 2026)
 

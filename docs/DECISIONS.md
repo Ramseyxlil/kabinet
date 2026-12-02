@@ -146,3 +146,17 @@ Every Google piece lives in one Google Cloud project (named in the private opera
 - **Replying to HERALD's email.** Azure Communication Services sends email but cannot receive it, so PILOT cannot read replies yet. The Monday email has an "Ask PILOT about this" button that opens Mission control. A true reply-by-email needs an inbound mailbox for the owner's domain (Microsoft Graph or a forwarding rule), which needs the owner's login. Any change from an email reply would still need a Confirm in Mission control with Entra sign-in.
 - **A second guard against an expired green.** PROBE's first self-test found that the verdict function alone would call an expired pack green when rule R2 had not reported it. In the app, rule R2 always runs first, so no person saw this. The verdict function now adds the expired red itself when R2 is missing.
 - **Azure credits warning.** PATCH reads the end date from the `AZURE_CREDITS_END` app setting (for example 2027-06-30) and warns weekly from 60 days before. Until the owner sets it, PATCH has no date to warn about.
+
+## v2.0 Phase 5 (2 Dec 2026)
+
+- **Live updates on Azure Web PubSub, Free tier.** `wps-kabinet-2xsild` (20 connections, 20,000 messages a day, no cost) has local keys turned off. The Web App and the Function App publish with their managed identities (Web PubSub Service Owner). Events carry an agent name, an action and a status, never personal data. Open pages reload what they show on each event, and every minute without one.
+- **PILOT's voice input uses the browser's speech recognition.** That is Chrome and Edge on Android and desktop. Owner commands are short and English, so Azure Speech is not needed here. Where the browser has no speech recognition, the microphone button is hidden.
+- **Rule versions.** The rules in the code have a version key (the v1 and v2 rule versions plus a hash of every rule's id, severity, text and flag). The owner approves a version by typing APPROVE RULES; Mission control shows the difference against the last approved version.
+  - **Optional rules roll back at once:** their sign-off is withdrawn, so the rule gate switches them off.
+  - **Launch rules roll back by reverting the code,** because they are part of every check; Mission control says so and FORGE can open that pull request.
+- **Crash-free rate.** The app now sends one code (K-CRASH-APP) per launch that hits an uncaught error, with no message, stack or screen content. The crash-free rate is the share of weekly active households with no such code.
+- **The Functions deploy waits for the database.** In Phase 4 the API's tests failed in CI, so the Web App was not deployed. The Function App was deployed anyway, and its new agent code needed tables that only the API's start-up migration creates.
+  - **What happened:** the CORE watch failed for about 20 minutes. Alert triage was not affected, because no new alert arrived in that window.
+  - **Roll back:** the Function App was rolled back to the Phase 3 build. The first rollback zip had Windows path separators, so the functions were down for about 10 minutes until it was re-zipped.
+  - **The fix:** the API's health check now reports the newest migration it has applied, and the Functions deploy waits for it. If the API is not deployed, the Functions are not deployed either.
+  - **The test:** the SHIELD test that failed in CI found a real timing bug (activity in the same millisecond as a restriction counted as later activity); it is fixed.

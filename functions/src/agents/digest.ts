@@ -5,6 +5,7 @@ import { monthToDateCost } from "./ops.js";
 import { env } from "../../../api/src/lib/config.js";
 import { act } from "../../../api/src/agents/policy.js";
 import { AGENT_NAMES } from "../../../api/src/agents/registry.js";
+import { metricLines, ycMetrics } from "../../../api/src/services/metrics.js";
 
 const days = (n: number) => new Date(Date.now() - n * 86400_000);
 
@@ -56,7 +57,9 @@ async function buildAndSend(d: Db): Promise<Record<string, unknown>> {
   }).filter(Boolean);
   const pct = (n: number | null) => (n === null ? "not enough data" : `${Math.round(n * 100)}%`);
 
+  const yc = metricLines(await ycMetrics(d));
   const paragraphs = [
+    ...yc,
     `Weekly active households: ${m.weeklyActiveHouseholds} (${m.newHouseholds} new).`,
     `Snaps: ${m.snaps}. Green ${m.verdicts.green ?? 0}, amber ${m.verdicts.amber ?? 0}, red ${m.verdicts.red ?? 0}.`,
     `Shares: ${m.shares}. 4-week retention: ${pct(m.retention4w)}.`,

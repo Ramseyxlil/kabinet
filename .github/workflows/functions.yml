@@ -52,6 +52,24 @@ jobs:
       FUNC_APP_NAME: ${{ secrets.FUNC_APP_NAME }}
     environment: production
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: api/prisma/migrations
+      # The API applies database migrations when it starts. Functions code that needs a new table
+      # must not go live before that, so wait (up to 25 minutes) until the API reports the newest
+      # migration in this commit. If the API deploy failed, this fails and nothing is deployed.
+      - name: Wait for the API to migrate the database
+        env:
+          PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
+        run: |
+          want=$(ls api/prisma/migrations | grep -E '^[0-9]{4}_' | sort | tail -1)
+          for i in $(seq 1 50); do
+            have=$(curl -fsS -m 20 "$PUBLIC_BASE_URL/api/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).schema||'')}catch{console.log('')}})" || true)
+            if [ -n "$have" ] && [ "$(printf '%s\n%s\n' "$want" "$have" | sort | tail -1)" = "$have" ]; then echo "database at $have"; exit 0; fi
+            echo "waiting: API at '${have}', need $want"
+            sleep 30
+          done
+          echo "The API did not reach migration $want; not deploying the Function App." && exit 1
       - uses: actions/download-artifact@v8
         with:
           name: functions

@@ -26,6 +26,23 @@ Future<void> main() async {
   // and background work start afterwards with time limits, so a slow or missing service
   // (for example no Google Play services) can never leave the app on a blank screen.
   await state.init();
+  // Crash-free rate for Mission control: one code per launch with an uncaught error. No message,
+  // stack or screen content leaves the phone.
+  var crashReported = false;
+  void reportCrash() {
+    if (crashReported) return;
+    crashReported = true;
+    unawaited(state.api.clientError(code: 'K-CRASH-APP', screen: 'app', action: 'CRASH', appVersion: info.version).catchError((_) {}));
+  }
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) {
+    previous?.call(details);
+    reportCrash();
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    reportCrash();
+    return false;
+  };
   runApp(KabinetApp(state: state));
   // kabinet:// links (family invites): the one that opened the app, then any while it runs.
   const links = MethodChannel('kabinet/links');

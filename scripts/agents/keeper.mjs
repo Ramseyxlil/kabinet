@@ -34,6 +34,14 @@ function onOpened() {
   const kind = process.env.KIND === "pr" ? "pr" : "issue";
   const n = process.env.NUMBER;
   const labels = labelsFor(process.env.TITLE ?? "", process.env.BODY ?? "");
+  // A missing label is created rather than failing the run (labels.yml has their colours).
+  for (const l of labels) {
+    try {
+      gh(["label", "create", l]);
+    } catch {
+      /* already there */
+    }
+  }
   gh([kind === "pr" ? "pr" : "issue", "edit", n, ...labels.flatMap((l) => ["--add-label", l])]);
   gh([kind === "pr" ? "pr" : "issue", "comment", n, "--body", firstReply(kind, labels)]);
 }

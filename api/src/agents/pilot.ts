@@ -14,6 +14,7 @@ import { triggerAgent } from "../lib/functionsClient.js";
 import { act, getControl, isPaused, registerUndo, setControl, spentThisMonth, undoAction, type ActResult } from "./policy.js";
 import { AGENTS, AGENT_NAMES, isAgentName, type AgentName, type Level } from "./registry.js";
 import type { PilotNote } from "./core.js";
+import { metricLines, ycMetrics } from "../services/metrics.js";
 
 export type Owner = { name: string; email: string; appMemberId?: string | null };
 export type Source = { from: string; at: string; link: string };
@@ -115,6 +116,12 @@ export const TOOLS: Record<string, Tool> = {
       const detail = pick.sort((x, y) => y.usd - x.usd).slice(0, 5).map((r) => `${r.service} $${r.usd}`).join(", ");
       return { text: want ? `${a.service} this month: $${total}${detail ? ` (${detail})` : ""}.` : `This month so far: $${total}. Biggest: ${detail}.`, source: src("Azure Cost Management, actual cost month to date", "/admin/#costs") };
     },
+  },
+  metrics: {
+    kind: "read",
+    describe: "Investor metrics: weekly active households, growth, retention by signup week, packs checked, amber and red, recalls delivered, Family Care families, paid conversion",
+    args: z.object({}),
+    run: async ({ d }) => ({ text: metricLines(await ycMetrics(d)).join(String.fromCharCode(10)), source: src("Snaps, app events, households, alert matches, families and entitlements", "/admin/#home") }),
   },
   agent_costs: {
     kind: "read",
@@ -405,6 +412,7 @@ export const keywordRouter: Router = async (raw) => {
   const agent = agentIn(t);
   if (/^(what'?s|what is) (the )?status|how are things|all good\??$/.test(l)) return { tool: "status", args: {} };
   if (/what needs me|anything (for|need) me|waiting for me/.test(l)) return { tool: "needs_me", args: {} };
+  if (/\b(metrics|kpis?|retention|growth|traction|investor|yc)\b/.test(l)) return { tool: "metrics", args: {} };
   if (/how many (households|families|people|users).*(joined|signed up|new)/.test(l)) {
     const n = l.match(/last (\d+) days/)?.[1];
     return { tool: "signups", args: { days: n ? Number(n) : l.includes("month") ? 30 : l.includes("today") ? 1 : 7 } };
@@ -457,9 +465,18 @@ export function setPilotRouter(r: Router): void {
 const HELP = 'I can answer things like "What\'s the status?", "What needs me?", "How many households joined this week?", "Which agent is costing the most?", "Did the last Play notification arrive?", and make changes after you confirm, like "Pause SHIELD until tomorrow 9am" or "Disable Family Care".';
 
 /** One owner message: answer from a read tool at once, or return a confirmation card for a change. */
-export async function ask(c: Ctx, text: string): Promise<Answer> {
+/** Where the owner is in Mission control, so "pause this agent" works on an agent's page. */
+export type PageContext = { page?: string; agent?: string };
+
+export function withContext(text: string, ctx?: PageContext): string {
+  const agent = ctx?.agent?.toUpperCase();
+  if (!agent || !isAgentName(agent)) return text;
+  return text.replace(/\b(this|that) agent\b/gi, agent).replace(/^(pause|resume|run|undo the last thing)\s*(it|now)?\s*$/i, (_m, v) => `${v} ${agent}`);
+}
+
+export async function ask(c: Ctx, text: string, context?: PageContext): Promise<Answer> {
   await c.d.pilotTurn.create({ data: { conversationId: c.conversationId, role: "owner", text: text.slice(0, 4000) } });
-  const answer = await answerFor(c, text);
+  const answer = await answerFor(c, withContext(text, context));
   await c.d.pilotTurn.create({ data: { conversationId: c.conversationId, role: "pilot", text: answer.text.slice(0, 4000), tools: js([answer.tool]) } });
   return answer;
 }

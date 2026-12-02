@@ -10,6 +10,7 @@ param acsName string
 param workspaceName string
 param contentSafetyName string = ''
 param docIntelName string = ''
+param webPubSubName string = ''
 
 var role = {
   kvSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
@@ -154,3 +155,12 @@ resource diWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty
   scope: di
   properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
 }
+
+// Both apps publish Mission control live updates and the Web App issues client tokens.
+var webPubSubOwner = '12cf5a90-567b-43ae-8102-96cf46c7d9b4'
+resource wps 'Microsoft.SignalRService/webPubSub@2024-03-01' existing = if (!empty(webPubSubName)) { name: webPubSubName }
+resource wpsApps 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in principalIds: if (!empty(webPubSubName)) {
+  name: guid(resourceGroup().id, p, webPubSubOwner, 'web-pubsub')
+  scope: wps
+  properties: { principalId: p, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', webPubSubOwner) }
+}]

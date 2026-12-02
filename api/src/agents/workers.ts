@@ -56,7 +56,8 @@ export async function shieldAppeals(d: Db): Promise<{ upheld: number; toOwner: n
   let toOwner = 0;
   for (const r of await d.restriction.findMany({ where: { appealStatus: "pending", liftedAt: null } })) {
     const since = r.createdAt;
-    const still = r.kind === "invites" ? await d.familyInvite.count({ where: { createdBy: r.memberId, createdAt: { gte: since } } }) : await d.supportTicket.count({ where: { memberId: r.memberId, createdAt: { gte: since } } });
+    // Strictly after the restriction: the flood that caused it can share its millisecond.
+    const still = r.kind === "invites" ? await d.familyInvite.count({ where: { createdBy: r.memberId, createdAt: { gt: since } } }) : await d.supportTicket.count({ where: { memberId: r.memberId, createdAt: { gt: since } } });
     if (still === 0) {
       const a = await act(d, { agent: "SHIELD", action: "appeal.decide", input: `restriction ${r.id.slice(0, 8)}`, reason: "Nothing more since the restriction, so the appeal is upheld" }, async () => {
         await d.restriction.update({ where: { id: r.id }, data: { appealStatus: "upheld", appealDecidedBy: "SHIELD", liftedAt: new Date() } });

@@ -3,6 +3,7 @@
 // an agent that misbehaves and leaves a note for PILOT's brief.
 import type { Db } from "../lib/db.js";
 import { getState, setState } from "../lib/agents.js";
+import { publishLive } from "../lib/live.js";
 import { act, getControl, isPaused, setControl, setSecondCheck } from "./policy.js";
 import { AGENT_NAMES, type AgentName } from "./registry.js";
 
@@ -44,6 +45,7 @@ export async function notePilot(d: Db, from: AgentName, text: string): Promise<v
   const notes = await getState<PilotNote[]>(d, "pilot-notes", []);
   notes.unshift({ at: new Date().toISOString(), from, text });
   await setState(d, "pilot-notes", notes.slice(0, 50));
+  publishLive({ type: "pilot_note", from });
 }
 
 /** CORE's watch: pause an agent that keeps failing or keeps asking for things outside its tools. */

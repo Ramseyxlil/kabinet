@@ -106,6 +106,15 @@ module ai 'modules/ai.bicep' = {
   }
 }
 
+module live 'modules/live.bicep' = {
+  name: 'live'
+  params: {
+    location: location
+    suffix: suffix
+    tags: tags
+  }
+}
+
 module comms 'modules/comms.bicep' = {
   name: 'comms'
   params: {
@@ -164,6 +173,7 @@ module web 'modules/web.bicep' = {
       OPENAI_DEPLOYMENT: openAiDeploymentName
       OPENAI_EMBEDDING_DEPLOYMENT: 'text-embedding-3-small'
       CONTENT_SAFETY_ENDPOINT: ai.outputs.contentSafetyEndpoint
+      WEB_PUBSUB_ENDPOINT: live.outputs.endpoint
       DOC_INTELLIGENCE_ENDPOINT: ai.outputs.docIntelEndpoint
       SPEECH_ENDPOINT: ai.outputs.speechEndpoint
       SPEECH_REGION: location
@@ -204,6 +214,7 @@ module functions 'modules/functions.bicep' = {
       OPENAI_DEPLOYMENT: openAiDeploymentName
       OPENAI_EMBEDDING_DEPLOYMENT: 'text-embedding-3-small'
       CONTENT_SAFETY_ENDPOINT: ai.outputs.contentSafetyEndpoint
+      WEB_PUBSUB_ENDPOINT: live.outputs.endpoint
       PUBLIC_BASE_URL: 'https://${webAppName}.azurewebsites.net'
       ACS_ENDPOINT: comms.outputs.endpoint
       ACS_EMAIL_SENDER: comms.outputs.sender
@@ -241,6 +252,7 @@ module roles 'modules/roles.bicep' = {
     workspaceName: monitoring.outputs.workspaceName
     contentSafetyName: ai.outputs.contentSafetyName
     docIntelName: ai.outputs.docIntelName
+    webPubSubName: live.outputs.name
   }
 }
 

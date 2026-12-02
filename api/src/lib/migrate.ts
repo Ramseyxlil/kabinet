@@ -15,6 +15,10 @@ export function migrationsDir(): string {
   throw new Error("migrations folder not found");
 }
 
+let schema: string | null = null;
+/** The newest migration applied to the database, once this instance has run them (for /api/health). */
+export const schemaVersion = () => schema;
+
 export async function runMigrations(log: (m: string) => void = console.log): Promise<string[]> {
   const pool = await new sql.ConnectionPool(sqlConfig() as unknown as sql.config).connect();
   const applied: string[] = [];
@@ -39,6 +43,7 @@ export async function runMigrations(log: (m: string) => void = console.log): Pro
         applied.push(name);
       }
       await tx.commit();
+      schema = [...done, ...applied].sort().at(-1) ?? null;
     } catch (e) {
       await tx.rollback().catch(() => undefined);
       throw e;
