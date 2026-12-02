@@ -3,9 +3,9 @@ name: functions
 on:
   push:
     branches: [main]
-    paths: ["functions/**", "api/src/lib/**", "api/src/rules/**", "api/prisma/**", "pnpm-lock.yaml", ".github/workflows/functions.yml"]
+    paths: ["functions/**", "api/src/lib/**", "api/src/rules/**", "api/src/agents/**", "api/src/services/**", "api/src/l10n/**", "api/prisma/**", "pnpm-lock.yaml", ".github/workflows/functions.yml"]
   pull_request:
-    paths: ["functions/**", "api/src/lib/**", "api/src/rules/**", "api/prisma/**", "pnpm-lock.yaml", ".github/workflows/functions.yml"]
+    paths: ["functions/**", "api/src/lib/**", "api/src/rules/**", "api/src/agents/**", "api/src/services/**", "api/src/l10n/**", "api/prisma/**", "pnpm-lock.yaml", ".github/workflows/functions.yml"]
   workflow_dispatch:
 
 permissions:
@@ -69,4 +69,4 @@ jobs:
         run: |
           sleep 30
           az functionapp function list -g "$AZURE_RG" -n "$FUNC_APP_NAME" --query "[].name" -o tsv | tee names.txt
-          grep -q greenbook-sync names.txt && grep -q alerts-poll names.txt && grep -q scheduler names.txt
+          grep -q greenbook-sync names.txt && grep -q alerts-poll names.txt && grep -q scheduler names.txt && grep -q agents-daily names.txt

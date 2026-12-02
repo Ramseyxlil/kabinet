@@ -99,6 +99,41 @@
   "reviewed": false,
   "safety": false
  },
+ "restrictedTitle": {
+  "text": "A na-akwụsị ụfọdụ ihe na akaụntụ gị.",
+  "reviewed": false,
+  "safety": false
+ },
+ "restrictedUntil": {
+  "text": "Ruo mgbe {time}. Ọ na-agwụ n'onwe ya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appeal": {
+  "text": "Arịrịọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealTitle": {
+  "text": "Gwa anyị ihe merenụ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealHint": {
+  "text": "Ihe kpatara nke a ji bụrụ njehie",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealSent": {
+  "text": "Arịrịọ zitere. Anyị ga-eleba anya na ya n'oge na-adịghị anya.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealPending": {
+  "text": "A na-enyocha arịrịọ gị.",
+  "reviewed": false,
+  "safety": false
+ },
  "shareWithFamily": {
   "text": "Soro ndị na-elekọta ezinụlọ na-ekerịta ya",
   "reviewed": false,

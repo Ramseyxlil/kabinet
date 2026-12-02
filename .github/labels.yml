@@ -7,3 +7,6 @@
 - { name: "agents", color: "5319e7", description: "The agent workforce and its policy engine" }
 - { name: "bug", color: "d73a4a", description: "Something does not work" }
 - { name: "enhancement", color: "a2eeef", description: "New feature or request" }
+- { name: "lens", color: "fbca04", description: "Opened by LENS from production errors (no personal data)" }
+- { name: "forge", color: "c5def5", description: "Dependency, SDK and release work from FORGE" }
+- { name: "triage", color: "ededed", description: "KEEPER has not placed this yet" }

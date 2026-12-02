@@ -1,0 +1,47 @@
+name: keeper
+# KEEPER, open source: labels and a first reply on new issues and pull requests, and a weekly check
+# that good first issues are stocked. It never checks out or runs contributed code and never merges.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+  schedule: [{ cron: "0 8 * * 1" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  opened:
+    if: github.event_name == 'issues' || github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch's scripts only; the pull request's code is never checked out.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/agents
+      - name: Label and reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KIND: ${{ github.event_name == 'issues' && 'issue' || 'pr' }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          BODY: ${{ github.event.issue.body || github.event.pull_request.body }}
+        run: node scripts/agents/keeper.mjs opened
+  weekly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/agents
+      - name: Good first issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/agents/keeper.mjs weekly

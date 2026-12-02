@@ -168,6 +168,15 @@ export function rolloutBucket(feature: string, subject: string): number {
   return h % 100;
 }
 
+/**
+ * The paywall for one account: on for everyone, or on only for the owner's test accounts on its
+ * allow list while it stays off for everyone else ("turn the paywall on for my account only").
+ */
+export function paywallOnFor(c: AppControls, memberIds: Array<string | null | undefined>): boolean {
+  const f = c.features.paywall_family_care;
+  return f.on || memberIds.some((m) => !!m && (f.allowList ?? []).includes(m));
+}
+
 /** Whether one flag is on for this subject. */
 export function flagOn(feature: Feature, f: Flag, who: FlagSubject): boolean {
   if (!f.on) return false;

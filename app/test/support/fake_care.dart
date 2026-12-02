@@ -53,10 +53,17 @@ class FakeCare {
 
   Never _notFound(String what) => throw ApiException(404, what, 'Not found');
 
+  List<Json> restrictions = [];
+  final List<String> appeals = [];
   Json handle(String method, String path, Map<String, dynamic> b, String? actFor) {
     final seg = path.split('/');
     final key = '$method $path';
     if (actFor != null) actForLog.add('$key as $actFor');
+    if (path == '/api/account/restrictions') return {'restrictions': restrictions};
+    if (path.startsWith('/api/account/restrictions/') && path.endsWith('/appeal')) {
+      appeals.add(b['text'] as String);
+      return {'ok': true};
+    }
     if (path == '/api/families' && method == 'GET') return {'families': families};
     if (path == '/api/families' && method == 'POST') {
       final f = sampleFamily(id: 'f-${families.length + 1}', name: b['name'] as String);

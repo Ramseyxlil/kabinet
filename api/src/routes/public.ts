@@ -49,8 +49,15 @@ export async function publicRoutes(app: FastifyInstance) {
   /** In-app feedback and "Report this": goes to Support in admin. No health data is asked for. */
   app.post("/api/support", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
     const b = z.object({ kind: z.enum(["feedback", "report", "bug"]).default("feedback"), subject: z.string().trim().min(3).max(200), body: z.string().trim().max(4000).optional(), errorCode: z.string().regex(/^K-[A-Z]{2,8}-[A-Z0-9]{1,12}$/).optional() }).parse(req.body);
+    if (req.member?.sub) {
+      const { activeRestriction } = await import("../agents/workers.js");
+      const held = await activeRestriction(db(), req.member.sub, "support");
+      if (held) throw new HttpError(429, "restricted", `${held.reason} You can appeal in Me, Account.`);
+    }
     const t = await db().supportTicket.create({ data: { kind: b.kind, subject: b.subject, body: b.body ?? null, errorCode: b.errorCode ?? null, memberId: req.member?.sub ?? null } });
-    return { ok: true, id: t.id };
+    // Safety principle 8: emergency words anywhere show the fixed card, before anyone reads the ticket.
+    const { EMERGENCY_CARD, isEmergency } = await import("../services/emergency.js");
+    return { ok: true, id: t.id, ...(isEmergency(`${b.subject} ${b.body ?? ""}`) ? { emergency: EMERGENCY_CARD } : {}) };
   });
 
   app.get("/api/health", async () => ({ ok: true, service: "kabinet-api", time: new Date().toISOString() }));

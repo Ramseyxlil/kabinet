@@ -1,0 +1,21 @@
+name: forge
+# FORGE, releases: a monthly check of the yearly Play target SDK rule (an issue 60 days before the
+# deadline). Weekly dependency updates come from Dependabot (.github/dependabot.yml) as pull
+# requests that run the full CI. FORGE never uploads to Google Play.
+on:
+  schedule: [{ cron: "0 6 1 * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Target SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/agents/forge.mjs sdk

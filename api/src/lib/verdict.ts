@@ -97,6 +97,16 @@ export function decideVerdict(input: VerdictInput): { verdict: Verdict; reasons:
       severity: "green",
       text: { en: `In date until ${fmt(input.packExpiry)}.`, pcm: `E never expire. E go reach ${fmt(input.packExpiry)}.` },
     });
+  } else if (!input.hits.some((h) => h.ruleId === "R2_EXPIRED")) {
+    // Rule R2 normally reports this. If it did not run, a past expiry must still never be green.
+    reasons.push({
+      code: "R2_EXPIRED",
+      severity: "red",
+      text: {
+        en: `This pack expired on ${fmt(input.packExpiry)}. Do not take it. Talk to a pharmacist or doctor today about a fresh pack.`,
+        pcm: `This pack don expire since ${fmt(input.packExpiry)}. No take am. Talk to pharmacist or doctor today make dem give you new one.`,
+      },
+    });
   }
 
   if (!input.hits.some((h) => h.ruleId === "R3_NAFDAC_ALERT") && input.nrnRead) {

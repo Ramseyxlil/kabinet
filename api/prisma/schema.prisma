@@ -868,3 +868,71 @@ model Immunisation {
 
   @@index([personId])
 }
+
+/// One action by an agent, append-only (the database refuses updates and deletes). An undo is a new
+/// row with undoOf set. Inputs are summaries, never health data.
+model AgentAction {
+  id             BigInt   @id @default(autoincrement())
+  agent          String   @db.NVarChar(20)
+  action         String   @db.NVarChar(60)
+  level          Int
+  /// done, refused, needs_second, needs_owner, failed
+  status         String   @db.NVarChar(20)
+  inputSummary   String   @db.NVarChar(1000)
+  reason         String   @db.NVarChar(1000)
+  result         String?  @db.NVarChar(1000)
+  reversible     Boolean  @default(false)
+  undo           String?  @db.NVarChar(2000)
+  undoOf         BigInt?
+  secondCheck    String?  @db.NVarChar(300)
+  onBehalfOf     String?  @db.NVarChar(120)
+  conversationId String?  @db.UniqueIdentifier
+  createdAt      DateTime @default(now())
+
+  @@index([agent, createdAt])
+  @@index([createdAt])
+  @@index([undoOf])
+}
+
+/// One message in a PILOT conversation (the owner's question or PILOT's answer).
+model PilotTurn {
+  id             String   @id @default(uuid()) @db.UniqueIdentifier
+  conversationId String   @db.UniqueIdentifier
+  role           String   @db.NVarChar(10)
+  text           String   @db.NVarChar(4000)
+  tools          String   @default("[]") @db.NVarChar(Max)
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+/// A change PILOT proposed. Nothing happens until the owner confirms the card.
+model PilotProposal {
+  id             String    @id @default(uuid()) @db.UniqueIdentifier
+  conversationId String    @db.UniqueIdentifier
+  tool           String    @db.NVarChar(60)
+  args           String    @db.NVarChar(Max)
+  card           String    @db.NVarChar(Max)
+  typedConfirm   String?   @db.NVarChar(200)
+  status         String    @default("pending") @db.NVarChar(12)
+  expiresAt      DateTime
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+/// A temporary restriction from SHIELD, with the reason shown to the person and an appeal.
+model Restriction {
+  id              String    @id @default(uuid()) @db.UniqueIdentifier
+  memberId        String    @db.UniqueIdentifier
+  kind            String    @db.NVarChar(30)
+  reason          String    @db.NVarChar(500)
+  until           DateTime
+  appealText      String?   @db.NVarChar(2000)
+  appealStatus    String?   @db.NVarChar(12)
+  appealDecidedBy String?   @db.NVarChar(40)
+  liftedAt        DateTime?
+  createdBy       String    @db.NVarChar(40)
+  createdAt       DateTime  @default(now())
+
+  @@index([memberId])
+}

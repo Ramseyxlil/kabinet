@@ -10,8 +10,41 @@ Public build status of Kabinet. Setup-specific details (resource names, links, r
 | 1 | Glitch audit, stability and observability | Done (2 Dec 2026), see below |
 | 2 | Information architecture and app rebuild | Done (2 Dec 2026), see below |
 | 3 | New features | Done (2 Dec 2026), see below |
-| 4 | Agent workforce | Next |
-| 5 to 6 | Mission control, safety suite and release | Planned |
+| 4 | Agent workforce | Done (2 Dec 2026), see below |
+| 5 | Mission control rebuild | Next |
+| 6 | Safety suite, tests and release | Planned |
+
+### Phase 4: agent workforce (2 Dec 2026)
+
+- **15 agents with ID cards** (role, job, tools with an autonomy level each, data allowed, monthly budget, KPIs), listed in `docs/AGENTS.md`, with a weekly scorecard in the roster API and in HERALD's Monday report.
+- **One policy engine on every action:**
+  - It checks the kill switch, the agent's pause, its tools and its budget.
+  - Level 2 needs CORE's rule-based agreement (hourly caps, health). Level 3 waits for the owner (the five owner approvals only).
+  - Every action goes into an append-only log that the database will not let anyone edit, with Undo where possible.
+  - No agent can change permissions or use the kill switch.
+- **PILOT** in Mission control's API:
+  - It handles the owner's example questions from typed tools, each answer with its source, time and link, plus a three-line brief.
+  - Changes show a confirmation card first; release approvals and permission changes need typed confirmation.
+  - It never turns the paywall on for everyone, and every action is logged as "PILOT on behalf of" the owner, with the conversation.
+- **The agents' work:**
+  - SCOUT publishes NAFDAC alerts only with CORE's agreement.
+  - SHIELD gives 24-hour restrictions, with the reason and an Appeal button in the app.
+  - ECHO gives first replies from help pages, with privacy and abuse handoffs, never medical advice.
+  - PROBE runs a nightly self-test and verdict-mix watch.
+  - COIN warns if Play notifications stop.
+  - PATCH warns 60 days before the Azure credits end.
+  - CORE pauses a misbehaving agent and tells PILOT.
+  - LENS, KEEPER and FORGE run in GitHub Actions; Dependabot sends weekly updates.
+- **Outside text is data:** injection fixtures for alerts, tickets and issues. ECHO and KEEPER use no model.
+- **Safety:** PROBE's first run found that the verdict function alone would call an expired pack green when the expiry rule had not reported it. In the app the rule always runs first, so no person saw it; the verdict function now guards it too. A support message with emergency words now shows the emergency card.
+- **Also:** the Ask Kabinet index query was made cheaper after some runs timed out in production. Drafts of the new strings are in the review queue (579 strings).
+
+| Check | Result |
+| --- | --- |
+| API tests | 325 passed (58 new: policy engine, CORE, injection fixtures, PILOT's 15 example questions and cards, SHIELD, ECHO, PROBE, COIN, credits) |
+| Functions tests | 49 passed; bundle builds with the agents |
+| GitHub agent scripts (LENS, KEEPER, FORGE) | 4 passed |
+| Flutter tests | 248 passed, crawler 65 passed (restriction notice and appeal) |
 
 ### Phase 3: new features (2 Dec 2026)
 

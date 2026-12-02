@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../errors.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/emergency_card.dart';
 
 /// Settings > Send feedback: goes to Support in admin. It asks for no health details.
 class FeedbackScreen extends StatefulWidget {
@@ -41,9 +42,15 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               ? null
               : () async {
                   setState(() => _busy = true);
-                  final ok = await runUserAction(context, UserAction.report, 'feedback', () => s.api.call('POST', '/api/support', body: {'kind': widget.errorCode == null ? 'feedback' : 'bug', 'subject': _subject.text.trim(), 'body': _body.text.trim(), 'errorCode': ?widget.errorCode}));
+                  Map<String, dynamic>? res;
+                  final ok = await runUserAction(context, UserAction.report, 'feedback', () async => res = await s.api.call('POST', '/api/support', body: {'kind': widget.errorCode == null ? 'feedback' : 'bug', 'subject': _subject.text.trim(), 'body': _body.text.trim(), 'errorCode': ?widget.errorCode}));
                   if (!mounted) return;
                   setState(() => _busy = false);
+                  // Emergency words: the fixed card first (safety principle 8). The message was still sent.
+                  if (ok && res?['emergency'] != null) {
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(), body: const SafeArea(child: Padding(padding: EdgeInsets.all(20), child: EmergencyCard())))));
+                    if (!mounted) return;
+                  }
                   if (ok) {
                     showSuccess(context, s.t('feedbackSent'));
                     Navigator.of(context).pop();

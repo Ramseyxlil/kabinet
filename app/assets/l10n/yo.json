@@ -99,6 +99,41 @@
   "reviewed": false,
   "safety": false
  },
+ "restrictedTitle": {
+  "text": "Diẹ ninu awọn ohun elo ti wa ni idaduro lori akọọlẹ rẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "restrictedUntil": {
+  "text": "Titi di {time}. O pari funrararẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appeal": {
+  "text": "Afilọ",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealTitle": {
+  "text": "Sọ fun wa ohun ti o ṣẹlẹ",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealHint": {
+  "text": "Kini idi ti eyi fi jẹ aṣiṣe",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealSent": {
+  "text": "Ẹbẹ ti a firanṣẹ. A yoo wo o laipẹ.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealPending": {
+  "text": "A n wo ẹbẹ rẹ.",
+  "reviewed": false,
+  "safety": false
+ },
  "shareWithFamily": {
   "text": "Pin pẹlu awọn alabojuto ẹbi",
   "reviewed": false,

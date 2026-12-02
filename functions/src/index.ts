@@ -27,6 +27,13 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { runDue, type JobName } from "./scheduler.js";
 import { knowledgeIndex, sqlPendingLeaflets } from "./jobs/knowledge.js";
 import { whoPoll } from "./jobs/who.js";
+import { coreWatch } from "../../api/src/agents/core.js";
+import { coinTick, creditsCheck, echoTick, probeNightly, shieldAppeals, shieldTick } from "../../api/src/agents/workers.js";
+import type { AgentName } from "../../api/src/agents/registry.js";
+
+const warnOwner = async (subject: string, lines: string[]) => {
+  await mail().send({ to: OWNER_EMAIL, subject, text: lines.join("\n"), html: emailHtml({ heading: subject.replace(/^Kabinet: /, ""), paragraphs: lines, buttons: [{ label: "Open Mission control", href: `${env.publicBaseUrl}/admin/` }] }) });
+};
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
 const logger = (ctx: InvocationContext) => (msg: string, data?: Record<string, unknown>) => ctx.log(JSON.stringify({ msg, ...data }));
@@ -119,7 +126,11 @@ df.app.client.timer("scheduler", {
       },
       "fasting-revert": () => fastingTick(db()),
       "privacy-agent": () => privacyTick(db(), log),
-      "knowledge-index": async () => log("knowledge index", await knowledgeIndex(db(), sqlPendingLeaflets(db()))),
+      "knowledge-index": async () => log("knowledge index", await knowledgeIndex(db(), sqlPendingLeaflets(db()), 15)),
+      "core-watch": async () => log("core watch", { paused: await coreWatch(db()) }),
+      echo: async () => log("echo", await echoTick(db())),
+      shield: async () => log("shield", await shieldTick(db())),
+      "shield-appeals": async () => log("shield appeals", await shieldAppeals(db())),
     };
     const out = await runDue(new Date().getUTCMinutes(), (name) => jobs[name]());
     for (const o of out) if (!o.ok) ctx.error(JSON.stringify({ msg: "job failed", job: o.name, error: o.error }));
@@ -170,6 +181,36 @@ app.http("play-rtdn", {
   },
 });
 
+// --- Daily agent checks, 03:30 WAT: PROBE's self-test and verdict watch, COIN, PATCH's credit warning ---
+app.timer("agents-daily", {
+  schedule: "0 30 2 * * *",
+  handler: async (_t, ctx) => {
+    const d = db();
+    const log = logger(ctx);
+    log("probe", await probeNightly(d, warnOwner));
+    log("coin", await coinTick(d, warnOwner));
+    log("credits", { daysLeft: await creditsCheck(d, process.env.AZURE_CREDITS_END, warnOwner) });
+  },
+});
+
+/** "Run SCOUT now" from PILOT: each agent's usual job, once. */
+const RUN_NOW: Partial<Record<AgentName, () => Promise<unknown>>> = {
+  SCOUT: async () => {
+    const d = db();
+    await alertsPoll(d, modelClient(), () => undefined, 40, Infinity, async (ids) => void (await triageAlerts(d, ids)));
+    return whoPoll(d, modelClient());
+  },
+  LEDGER: () => knowledgeIndex(db(), sqlPendingLeaflets(db()), 15),
+  CORE: () => coreWatch(db()),
+  ECHO: () => echoTick(db()),
+  SHIELD: async () => ({ ...(await shieldTick(db())), ...(await shieldAppeals(db())) }),
+  PROBE: () => probeNightly(db(), warnOwner),
+  COIN: () => coinTick(db(), warnOwner),
+  PULSE: () => missedDoseChain(db()),
+  VAULT: () => privacyTick(db(), () => undefined),
+  HERALD: () => sendWeeklyDigest(db()),
+};
+
 // --- On-demand triggers from the API (function key) ---
 app.http("agent-trigger", {
   route: "agent-trigger",
@@ -178,6 +219,11 @@ app.http("agent-trigger", {
   handler: async (req) => {
     const body = (await req.json()) as { agent: string };
     const d = db();
+    if (body.agent.startsWith("run:")) {
+      const run = RUN_NOW[body.agent.slice(4) as AgentName];
+      if (!run) return { status: 400, jsonBody: { error: "that agent cannot be run on demand" } };
+      return { jsonBody: { ok: true, result: await run() } };
+    }
     if (body.agent === "output-report") return { jsonBody: await handleOutputReports(d, modelClient()) };
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
     if (body.agent === "triage") {

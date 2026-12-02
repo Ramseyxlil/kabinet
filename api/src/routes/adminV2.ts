@@ -43,7 +43,7 @@ export async function monthToDateCost(): Promise<number | null> {
   return (j.properties?.rows ?? []).reduce((s, row) => s + Number(row[0] ?? 0), 0);
 }
 
-async function costByService(): Promise<Array<{ service: string; usd: number }> | null> {
+export async function costByService(): Promise<Array<{ service: string; usd: number }> | null> {
   const sub = process.env.AZURE_SUBSCRIPTION_ID;
   if (!sub) return null;
   const rg = process.env.AZURE_RESOURCE_GROUP;

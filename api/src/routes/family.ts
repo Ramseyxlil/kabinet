@@ -8,6 +8,7 @@ import { randomToken, sha256 } from "../lib/crypto.js";
 import { HttpError, member, requireMember } from "../auth.js";
 import { encryptHealth, requireConsent, toPersonOut } from "../services/persons.js";
 import { buildTimeline } from "./healthProfile.js";
+import { activeRestriction } from "../agents/workers.js";
 import {
   MAX_FAMILIES_PER_ACCOUNT, MAX_PEOPLE, SHARE_ITEMS, can, isCarer, myFamilies, myRow, requireCan, requireFeature, shareOf, targetRow,
   type FamilyMemberRow, type Share,
@@ -116,6 +117,8 @@ export async function familyRoutes(app: FastifyInstance) {
     const me = await myRow(d, id, c.sub);
     if (!isCarer(me.role)) throw new HttpError(403, "not_allowed");
     if (body.role === "caregiver" && me.role !== "owner") throw new HttpError(403, "owner_only");
+    const held = await activeRestriction(d, c.sub, "invites");
+    if (held) throw new HttpError(429, "restricted", `${held.reason} You can appeal in Me, Account.`);
     if (body.claimFor) {
       const dep = await targetRow(d, id, body.claimFor);
       if (dep.role !== "dependant") throw new HttpError(400, "not_a_dependant");

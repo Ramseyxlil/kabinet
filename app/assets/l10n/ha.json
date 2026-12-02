@@ -99,6 +99,41 @@
   "reviewed": false,
   "safety": false
  },
+ "restrictedTitle": {
+  "text": "Wasu abubuwa suna da ban sha'awa a kan asusunku.",
+  "reviewed": false,
+  "safety": false
+ },
+ "restrictedUntil": {
+  "text": "Har sai {time}. Ya ƙare da kansa.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appeal": {
+  "text": "Daukaka kara",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealTitle": {
+  "text": "Faɗa mana abin da ya faru",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealHint": {
+  "text": "Dalilin da ya sa wannan kuskure ne",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealSent": {
+  "text": "An aiko da roko. Za mu duba shi nan ba da daɗewa ba.",
+  "reviewed": false,
+  "safety": false
+ },
+ "appealPending": {
+  "text": "Ana duba rokon ku.",
+  "reviewed": false,
+  "safety": false
+ },
  "shareWithFamily": {
   "text": "Raba tare da masu kula da iyali",
   "reviewed": false,

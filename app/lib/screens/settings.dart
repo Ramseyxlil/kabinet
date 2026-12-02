@@ -13,6 +13,7 @@ import '../services/notifications.dart' show LocalNotifier, QuietHours;
 import '../services/translations.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
+import '../widgets/restriction_notice.dart';
 import 'account.dart';
 import 'account_sheet.dart';
 import 'ask_notifications.dart';
@@ -74,6 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (!s.signedIn) const Icon(Icons.chevron_right),
             ]),
           ),
+          if (s.signedIn) const RestrictionNotice(),
           const SizedBox(height: 6),
           SectionTitle(s.t('language')),
           group([

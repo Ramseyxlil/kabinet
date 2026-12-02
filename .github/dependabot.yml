@@ -1,0 +1,26 @@
+# FORGE's weekly dependency updates. Each update is a pull request that runs the full CI; nothing
+# merges without passing CI and a second check.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: "Africa/Lagos" }
+    open-pull-requests-limit: 5
+    labels: ["forge"]
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: pub
+    directory: "/app"
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: "Africa/Lagos" }
+    open-pull-requests-limit: 3
+    labels: ["forge"]
+  - package-ecosystem: gradle
+    directory: "/app/android"
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
+    labels: ["forge"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: monthly }
+    labels: ["forge"]

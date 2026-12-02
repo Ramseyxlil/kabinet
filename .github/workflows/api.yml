@@ -3,9 +3,9 @@ name: api
 on:
   push:
     branches: [main]
-    paths: ["api/**", "site/**", "admin/**", "pnpm-lock.yaml", ".github/workflows/api.yml"]
+    paths: ["api/**", "site/**", "admin/**", "scripts/agents/**", "pnpm-lock.yaml", ".github/workflows/api.yml"]
   pull_request:
-    paths: ["api/**", "site/**", "admin/**", "pnpm-lock.yaml", ".github/workflows/api.yml"]
+    paths: ["api/**", "site/**", "admin/**", "scripts/agents/**", "pnpm-lock.yaml", ".github/workflows/api.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Unit and integration tests
         run: pnpm --filter @kabinet/api test
+      - name: GitHub agent scripts (LENS, KEEPER, FORGE)
+        run: node --test scripts/agents/agents.test.mjs
       - name: Build admin SPA
         run: pnpm --filter @kabinet/admin build
       - name: Build public site

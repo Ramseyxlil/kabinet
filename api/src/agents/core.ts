@@ -1,0 +1,72 @@
+// CORE, the manager. Its second check on level 2 actions is rule-based, not a model: an action is
+// agreed only if the asking agent is healthy and within its rate for that action. Its watch pauses
+// an agent that misbehaves and leaves a note for PILOT's brief.
+import type { Db } from "../lib/db.js";
+import { getState, setState } from "../lib/agents.js";
+import { act, getControl, isPaused, setControl, setSecondCheck } from "./policy.js";
+import { AGENT_NAMES, type AgentName } from "./registry.js";
+
+/** Most level 2 actions of one kind an agent may take in an hour before CORE stops agreeing. */
+export const HOURLY_CAP: Record<string, number> = {
+  "alerts.auto_approve": 20,
+  "alerts.retract": 5,
+  "restrict.temporary": 10,
+  "appeal.decide": 20,
+  "privacy.delete": 30,
+  "broadcast.send_large": 1,
+  "billing.refund": 3,
+  "ops.restart": 2,
+  "pr.merge": 5,
+};
+const DEFAULT_CAP = 10;
+/** Failures in an hour that make CORE pause an agent. */
+export const FAILURE_LIMIT = 10;
+/** Refusals in an hour (asking for things outside its tools) that make CORE pause an agent. */
+export const REFUSAL_LIMIT = 15;
+
+const hourAgo = () => new Date(Date.now() - 3_600_000);
+
+export async function coreSecondCheck(d: Db, agent: AgentName, action: string, _input: string): Promise<{ agree: boolean; why: string }> {
+  const c = await getControl(d);
+  if (isPaused(c, "CORE")) return { agree: false, why: "CORE is paused, so nothing at level 2 goes ahead" };
+  const recent = await d.agentAction.findMany({ where: { agent, createdAt: { gte: hourAgo() } } });
+  const sameDone = recent.filter((r) => r.action === action && r.status === "done").length;
+  const cap = HOURLY_CAP[action] ?? DEFAULT_CAP;
+  if (sameDone >= cap) return { agree: false, why: `${agent} already did ${sameDone} of these this hour (limit ${cap})` };
+  const failed = recent.filter((r) => r.status === "failed").length;
+  if (failed >= 3) return { agree: false, why: `${agent} has ${failed} failures this hour` };
+  return { agree: true, why: `${agent} is healthy and within ${cap} an hour` };
+}
+setSecondCheck(coreSecondCheck);
+
+export type PilotNote = { at: string; from: AgentName; text: string };
+export async function notePilot(d: Db, from: AgentName, text: string): Promise<void> {
+  const notes = await getState<PilotNote[]>(d, "pilot-notes", []);
+  notes.unshift({ at: new Date().toISOString(), from, text });
+  await setState(d, "pilot-notes", notes.slice(0, 50));
+}
+
+/** CORE's watch: pause an agent that keeps failing or keeps asking for things outside its tools. */
+export async function coreWatch(d: Db): Promise<AgentName[]> {
+  const c = await getControl(d);
+  const recent = await d.agentAction.findMany({ where: { createdAt: { gte: hourAgo() } } });
+  const paused: AgentName[] = [];
+  for (const agent of AGENT_NAMES) {
+    if (agent === "CORE" || agent === "PILOT" || isPaused(c, agent)) continue;
+    const mine = recent.filter((r) => r.agent === agent);
+    const failed = mine.filter((r) => r.status === "failed").length;
+    const refused = mine.filter((r) => r.status === "refused").length;
+    if (failed < FAILURE_LIMIT && refused < REFUSAL_LIMIT) continue;
+    const why = failed >= FAILURE_LIMIT ? `${failed} failed actions in the last hour` : `${refused} refused actions in the last hour`;
+    const until = new Date(Date.now() + 24 * 3_600_000).toISOString();
+    const r = await act(d, { agent: "CORE", action: "agents.pause", input: `pause ${agent} for 24 hours`, reason: why }, async () => {
+      await setControl(d, { kind: "agent", agent: "CORE" }, (x) => ({ ...x, paused: { ...x.paused, [agent]: until } }), "pause");
+      return { result: true, summary: `${agent} paused until ${until}`, undo: { kind: "pause", agent, before: "none" } };
+    });
+    if (r.status === "done") {
+      paused.push(agent);
+      await notePilot(d, "CORE", `I paused ${agent} for 24 hours: ${why}. Resume it in Agents, or ask me to.`);
+    }
+  }
+  return paused;
+}

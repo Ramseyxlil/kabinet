@@ -13,10 +13,14 @@ export const sqlPendingLeaflets =
   (d: Db): PendingLeaflets =>
   (limit) =>
     d.$queryRawUnsafe<{ productId: number; text: string }[]>(
-      `SELECT TOP (${Math.max(1, Math.min(limit, 200))}) l.productId, l.text FROM [dbo].[LeafletText] l
-       WHERE l.status = 'ok' AND l.text IS NOT NULL
-         AND NOT EXISTS (SELECT 1 FROM [dbo].[KnowledgeChunk] k WHERE k.source = 'leaflet' AND k.docKey = CONCAT('product:', l.productId))
-       ORDER BY l.productId`,
+      // Pick the ids first (on the productId index), then read only those texts: a join that carries
+      // every leaflet's full text timed out at 60 seconds.
+      `WITH todo AS (
+         SELECT TOP (${Math.max(1, Math.min(limit, 200))}) l.productId FROM [dbo].[LeafletText] l
+         WHERE l.status = 'ok' AND l.chars > 0
+           AND NOT EXISTS (SELECT 1 FROM [dbo].[KnowledgeChunk] k WHERE k.productId = l.productId)
+         ORDER BY l.productId)
+       SELECT l.productId, l.text FROM [dbo].[LeafletText] l JOIN todo t ON t.productId = l.productId WHERE l.text IS NOT NULL`,
     );
 
 export async function knowledgeIndex(d: Db, pending: PendingLeaflets, limit = 40): Promise<{ help: number; leaflets: number; chunks: number }> {

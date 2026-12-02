@@ -1,6 +1,6 @@
 // Entitlements: who may use Family Care. The app only reads them from the API.
 import type { Db } from "../lib/db.js";
-import { getControls } from "../lib/appControls.js";
+import { getControls, paywallOnFor } from "../lib/appControls.js";
 
 export const ENTITLEMENT_SOURCES = ["launch_free", "play_subscription", "promo", "sponsor", "admin_grant", "early_family"] as const;
 export type EntitlementSource = (typeof ENTITLEMENT_SOURCES)[number];
@@ -21,7 +21,8 @@ const live = (e: { endAt: Date | null; revokedAt: Date | null; startAt: Date }, 
 /** Coverage for a family. With the paywall off, every family is covered. */
 export async function familyCoverage(d: Db, familyId: string, now = new Date()): Promise<Coverage> {
   const controls = await getControls(d);
-  const paywall = controls.features.paywall_family_care.on;
+  const memberIds = (controls.features.paywall_family_care.allowList ?? []).length ? (await d.familyMember.findMany({ where: { familyId, leftAt: null } })).map((m) => m.memberId) : [];
+  const paywall = paywallOnFor(controls, memberIds);
   const rows = await d.entitlement.findMany({ where: { familyId, entitlement: "family_care" } });
   const active = rows.filter((e) => live(e, now));
   // Prefer a paid subscription for "who pays", then the one that lasts longest.

@@ -39,6 +39,25 @@ export async function softDeleteHousehold(d: Db, householdId: string): Promise<v
 }
 
 export async function accountRoutes(app: FastifyInstance) {
+  /** SHIELD's temporary restrictions on this account: the reason, when it ends, and the appeal. */
+  app.get("/api/account/restrictions", { preHandler: requireMember }, async (req) => {
+    const c = member(req);
+    const rows = await db().restriction.findMany({ where: { memberId: c.sub, liftedAt: null, until: { gt: new Date() } }, orderBy: { createdAt: "desc" } });
+    return { restrictions: rows.map((r) => ({ id: r.id, kind: r.kind, reason: r.reason, until: r.until, appealStatus: r.appealStatus })) };
+  });
+
+  app.post("/api/account/restrictions/:id/appeal", { preHandler: requireMember, config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const c = member(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const b = z.object({ text: z.string().trim().min(5).max(2000) }).parse(req.body);
+    const d = db();
+    const r = await d.restriction.findFirst({ where: { id, memberId: c.sub, liftedAt: null } });
+    if (!r) throw new HttpError(404, "restriction_not_found");
+    if (r.appealStatus) throw new HttpError(409, "already_appealed", "You already appealed. We will reply soon.");
+    await d.restriction.update({ where: { id }, data: { appealText: b.text, appealStatus: "pending" } });
+    return { ok: true };
+  });
+
   app.post("/api/account/delete", { preHandler: requireMember }, async (req) => {
     const c = member(req);
     const d = db();

@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db } from "../lib/db.js";
 import { HttpError, member, requireMember } from "../auth.js";
-import { getControls } from "../lib/appControls.js";
+import { getControls, paywallOnFor } from "../lib/appControls.js";
 import { myRow, requireFeature } from "../services/family.js";
 import { familyCoverage } from "../services/entitlements.js";
 import { redeemSponsorCode, syncPurchase } from "../services/billing.js";
@@ -20,7 +20,7 @@ export async function billingRoutes(app: FastifyInstance) {
     const q = z.object({ familyId: z.string().uuid().optional() }).parse(req.query);
     const coverage = q.familyId ? (await myRow(d, q.familyId, member(req).sub), await familyCoverage(d, q.familyId)) : null;
     return {
-      paywall: c.features.paywall_family_care.on,
+      paywall: paywallOnFor(c, [member(req).sub]),
       productId: c.billing.productId,
       basePlans: c.billing.basePlans,
       trialDays: c.billing.trialDays,
@@ -35,7 +35,7 @@ export async function billingRoutes(app: FastifyInstance) {
     const c = member(req);
     const body = z.object({ familyId: z.string().uuid(), purchaseToken: z.string().min(10).max(2000) }).parse(req.body);
     const d = db();
-    await requireFeature(req, d, "paywall_family_care");
+    if (!paywallOnFor(await getControls(d), [c.sub])) throw new HttpError(503, "feature_off", "Subscriptions are not open yet.");
     await myRow(d, body.familyId, c.sub);
     const r = await syncPurchase(d, body.purchaseToken, { familyId: body.familyId, payerMemberId: c.sub });
     await d.auditLog.create({ data: { actor: `member:${c.sub}`, action: "billing.purchase", target: body.familyId, reason: r.subscription.state } }).catch(() => undefined);

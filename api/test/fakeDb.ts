@@ -37,8 +37,12 @@ const DEFAULTS: Record<string, Row> = {
   notification: { readAt: null, deepLink: null },
   exportRequest: { status: "pending" },
   agentRun: { outcome: "running" },
+  agentAction: { result: null, reversible: false, undo: null, undoOf: null, secondCheck: null, onBehalfOf: null, conversationId: null },
+  pilotTurn: { tools: "[]" },
+  pilotProposal: { status: "pending", typedConfirm: null, decidedAt: null },
+  restriction: { appealText: null, appealStatus: null, appealDecidedBy: null, liftedAt: null },
 };
-const INT_IDS = new Set(["product", "leafletText", "explainCache", "event", "auditLog"]);
+const INT_IDS = new Set(["product", "leafletText", "explainCache", "event", "auditLog", "agentAction"]);
 const KEY_IDS: Record<string, string> = { systemState: "key", usageDay: "day", adminRole: "email" };
 
 function cmp(v: unknown, cond: unknown): boolean {
@@ -199,7 +203,7 @@ function model(name: string, tables: Map<string, Row[]>) {
 
 export function fakeDb() {
   const tables = new Map<string, Row[]>();
-  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast", "doseLog", "clientError", "family", "familyMember", "familyInvite", "entitlement", "subscription", "sponsorBatch", "sponsorCode", "diaryEntry", "reading", "clinicShare", "fastingPlan", "ruleSignoff", "supportTicket", "adminRole", "translationString", "labResult", "immunisation"] as const;
+  const names = ["household", "member", "refreshToken", "person", "product", "leafletText", "pack", "schedule", "alert", "alertMatch", "snap", "document", "explainCache", "event", "outputReport", "nafdacReportDraft", "otpChallenge", "syncRun", "consent", "deletionRequest", "usageDay", "auditLog", "agentRun", "approval", "systemState", "notification", "notificationSend", "pushDevice", "exportRequest", "broadcast", "doseLog", "clientError", "family", "familyMember", "familyInvite", "entitlement", "subscription", "sponsorBatch", "sponsorCode", "diaryEntry", "reading", "clinicShare", "fastingPlan", "ruleSignoff", "supportTicket", "adminRole", "translationString", "labResult", "immunisation", "agentAction", "pilotTurn", "pilotProposal", "restriction"] as const;
   const client: Record<string, unknown> = { tables };
   for (const n of names) client[n] = model(n, tables);
   client.$executeRawUnsafe = async () => 0;

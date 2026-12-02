@@ -4,6 +4,8 @@ import { approveAlert, triageAlert } from "../../../api/src/lib/alertActions.js"
 import { requestApproval, sourceSentence, type Evidence, type NewApproval } from "../../../api/src/lib/approvals.js";
 import { pj } from "../../../api/src/lib/json.js";
 import { normalizeNrn } from "../../../api/src/lib/nrn.js";
+import { act, authorize } from "../../../api/src/agents/policy.js";
+import "../../../api/src/agents/core.js";
 
 type ExtractionLike = { confidence?: number; products?: { name: string; nrn: string | null; batches: string[]; manufacturer: string | null }[] };
 
@@ -54,13 +56,27 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: 
   const counts: Record<string, number> = {};
   const inc = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
   const silent: string[] = [];
+  // SCOUT paused or all agents stopped: leave the alerts untriaged; the next run picks them up.
+  const may = await authorize(d, "SCOUT", "alerts.to_approvals");
+  if (!may.allowed) return { paused: alertIds.length };
   for (const id of alertIds) {
     const a = await d.alert.findUnique({ where: { id } });
     if (!a || a.triageDecision) continue;
     const nrns = pj<string[]>(a.nrns, []);
     const greenbook = new Set((await d.product.findMany({ where: { nrn: { in: nrns.map((n) => normalizeNrn(n) ?? n) } }, select: { nrn: true } })).map((p) => p.nrn));
     const modelConfidence = pj<ExtractionLike>(a.extracted, {}).confidence ?? null;
-    const t = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, productCategory: a.productCategory, concernsNigeria: a.concernsNigeria, nrns, modelConfidence }, (n) => greenbook.has(n));
+    const t0 = triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: a.alertType, isMedicine: a.isMedicine, productCategory: a.productCategory, concernsNigeria: a.concernsNigeria, nrns, modelConfidence }, (n) => greenbook.has(n));
+    let t = t0;
+    let approved: { newMatches: number; notified: number } | null = null;
+    if (t0.decision === "auto_approve") {
+      // Publishing is level 2: CORE must agree. If it does not, the alert goes to the owner instead.
+      const r = await act(d, { agent: "SCOUT", action: "alerts.auto_approve", input: `alert ${a.id}`, reason: t0.reasons.join("; ").slice(0, 900) }, async () => {
+        const out = await approveAlert(d, a.id, "agent:SCOUT");
+        return { result: out, summary: `published; ${out.newMatches} packs matched, ${out.notified} households told` };
+      });
+      if (r.status === "done") approved = r.result;
+      else t = { ...t0, decision: "needs_approval", reasons: [...t0.reasons, `not published automatically: ${r.reason}`] };
+    }
 
     await agentRun(d, "alert-triage", opts.backlog ? "backlog" : "alerts-poll", { alertId: a.id, title: a.title, nrns, alertType: a.alertType, modelConfidence }, async () => {
       await d.alert.update({ where: { id: a.id }, data: { triageDecision: t.decision, triageReason: t.reasons.join("; ").slice(0, 1000), confidence: t.confidence } });
@@ -70,7 +86,7 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: { backlog?: 
         return { decision: "auto_skip", reason: t.reasons.join("; "), confidence: t.confidence, refId: a.id };
       }
       if (t.decision === "auto_approve") {
-        const r = await approveAlert(d, a.id, "agent:alert-triage");
+        const r = approved!;
         const fyi: NewApproval = {
           kind: "alert_retract",
           title: `Auto-approved NAFDAC alert: ${a.title}`.slice(0, 280),
