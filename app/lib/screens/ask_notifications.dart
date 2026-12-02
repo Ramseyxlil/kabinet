@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
-import 'account.dart';
 
 /// Asks for the notification permission only when reminders are first turned on, and only after
 /// this screen says why. Never at launch. Returns whether Kabinet may post notifications.
