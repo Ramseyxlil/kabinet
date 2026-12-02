@@ -806,7 +806,11 @@ def resume_checks(pack_id):
     time.sleep(4)
     adb("shell", "input", "keyevent", "3")
     time.sleep(2)
-    tap_dose_notification(pack_id, "picker-step-2", back_to=r"Now the side with the NAFDAC number")
+    # The tap closes the picker and the snap (Phase 1 design); Back goes to Today, which offers
+    # "Continue your snap?" with the front photo kept. Continue returns to step 2.
+    tap_dose_notification(pack_id, "picker-step-2", back_to=r"Continue your snap|Doses today|^Today")
+    wait_for(r"Continue your snap", timeout=30, scroll=True)
+    tap_until(r"^Continue$", r"Now the side with the NAFDAC number", tries=2, timeout=30)
     note("step 2 and the front photo kept after a notification tap")
     # Both photos normally: still reaches a reading.
     time.sleep(2)
@@ -948,11 +952,15 @@ def sign_in_and_add_child():
     # At the largest font the keyboard covers Send code: close it first.
     hide_keyboard()
     tap(r"^Send code$", scroll=True)
-    wait_for(r"Enter the code", timeout=60)
+    # At the largest font the title scrolls away; the line under it names the email.
+    wait_for(r"Enter the code|6-digit code", timeout=60)
     type_text(CODE)
     time.sleep(5)
     screenshot("03-signed-in")
-    if v2:
+    if not v2:
+        # 1.x returns to Today shortly after signing in: let it settle, then reopen the form if gone.
+        time.sleep(4)
+    if v2 or find(r"^Age group$|Your health details", dump()) is None:
         tap(r"^Family", timeout=60)
         tap(r"^Add a person$", scroll=True)
     # Consent is asked once per account; a repeat run on the same account goes straight to the form.
