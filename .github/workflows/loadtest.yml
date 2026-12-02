@@ -1,0 +1,39 @@
+name: loadtest
+# 1,000 simulated guest households for 30 minutes against production: 20 runners with 50 each, so
+# every runner has its own address and the per-IP limits apply as they do to real households.
+# Manual only. Afterwards remove the data with api/scripts/load-test-cleanup.ts.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes to run
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: api/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Load
+        env:
+          BASE: ${{ secrets.PUBLIC_BASE_URL }}
+          HOUSEHOLDS: "50"
+          MINUTES: ${{ inputs.minutes }}
+          SHARD: ${{ matrix.shard }}
+        run: node --experimental-strip-types api/scripts/load-test.ts | tee result.txt
+      - name: Result
+        run: tail -1 result.txt

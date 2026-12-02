@@ -2,9 +2,11 @@
 // opens the app (config), looks at recent alerts, and about every five minutes checks a medicine by
 // typing its details (the confirm pipeline: Greenbook, alerts, rules, verdict). Device ids start with
 // "loadtest-" so the data can be removed exactly afterwards (scripts/load-test-cleanup.ts).
-//   BASE=https://... LOAD_KEY=... HOUSEHOLDS=1000 MINUTES=30 tsx api/scripts/load-test.ts
+//   BASE=https://... HOUSEHOLDS=50 MINUTES=30 SHARD=0 tsx api/scripts/load-test.ts
+// Run as 20 shards on separate runners (.github/workflows/loadtest.yml): each runner has its own IP,
+// so the per-IP limits apply as they would to real households. There is no bypass.
 const BASE = process.env.BASE!;
-const KEY = process.env.LOAD_KEY ?? "";
+
 const N = Number(process.env.HOUSEHOLDS ?? 1000);
 const MINUTES = Number(process.env.MINUTES ?? 30);
 const RUN = Date.now().toString(36);
@@ -24,7 +26,7 @@ async function call(name: string, path: string, device: string, body?: unknown) 
   try {
     const r = await fetch(`${BASE}${path}`, {
       method: body ? "POST" : "GET",
-      headers: { "x-device-id": device, "x-load-test": KEY, "x-app-version": "2.0.0", ...(body ? { "content-type": "application/json" } : {}) },
+      headers: { "x-device-id": device, "x-app-version": "2.0.0", ...(body ? { "content-type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(30_000),
     });
@@ -43,7 +45,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const end = Date.now() + MINUTES * 60_000;
 
 async function household(i: number) {
-  const device = `loadtest-${RUN}-${String(i).padStart(4, "0")}`;
+  const device = `loadtest-${RUN}-${process.env.SHARD ?? "0"}-${String(i).padStart(4, "0")}`;
   await sleep(Math.random() * 60_000);
   while (Date.now() < end) {
     await call("config", "/api/config", device);
