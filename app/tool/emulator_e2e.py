@@ -95,7 +95,18 @@ def screenshot(name):
 
 def handle_system_dialogs(root):
     # The emulator's own apps sometimes freeze on a slow CI machine; wait them out.
-    if find(r"isn't responding", root) is not None:
+    title = find(r"isn't responding", root)
+    if title is not None:
+        # Another app (the emulator's launcher, say) that keeps freezing is closed; Android restarts
+        # it. Kabinet itself is only ever waited for, so a real Kabinet hang still fails the run.
+        if "Kabinet" not in (title.get("text") or ""):
+            c = find(r"^Close app$", root)
+            if c is not None:
+                x, y = center(c)
+                adb("shell", "input", "tap", str(x), str(y))
+                note(f"system dialog: {title.get('text')}, tapped Close app")
+                time.sleep(2)
+                return True
         n = find(r"^Wait$", root)
         if n is not None:
             x, y = center(n)
