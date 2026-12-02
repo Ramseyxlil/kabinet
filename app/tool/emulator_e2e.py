@@ -316,6 +316,65 @@ def a11y_mode():
     return {"unnamed": len(unnamed)}
 
 
+
+def photos_mode():
+    """30 real-world photos (clear, blurry, worn, angled, glare), snapped as a user would.
+    A photo may only be green when every field was read right, or the person checked it.
+    A field read wrong without being flagged must never end green (that would be a false green)."""
+    global FIX
+    onboarding()
+    real = os.path.join(os.path.dirname(FIX.rstrip("/")), "realworld")
+    truth = json.load(open(os.path.join(real, "realworld.json")))
+    FIX = real
+    rows, false_green, wrong_verdict = [], [], []
+    norm = lambda s: re.sub(r"[^A-Z0-9]", "", (s or "").upper())
+    for t in truth:
+        push_photo(t["file"])
+        tap_snap()
+        wait_for(r"Snap the front of the pack")
+        tap(r"^Choose from gallery$")
+        pick_newest_photo()
+        tap(r"^Use this photo$", timeout=30)
+        tap(r"Skip, the front shows everything", timeout=30)
+        try:
+            wait_for(r"Check what we read", timeout=90)
+        except TimeoutError:
+            # The app could not read the photo at all and asks for another or for typing: never green.
+            rows.append((t["file"], "unreadable, asked again", "-"))
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(1)
+            continue
+        root = dump()
+        fields = [(n.get("text") or "") for n in root.iter("node") if "EditText" in (n.get("class") or "")]
+        values = " | ".join(fields)
+        read_right = norm(t["nrn"]) in [norm(f) for f in fields] and (not t["batch"] or norm(t["batch"]) in [norm(f) for f in fields]) and (not t["exp"] or any(norm(t["exp"]) in norm(f) for f in fields))
+        flagged = find(r"^I checked this against the pack$", root) is not None
+        if read_right:
+            tick_checked_fields()
+        elif flagged:
+            # A person would correct the flagged value; the app did its job by asking. Leave without a verdict.
+            rows.append((t["file"], "misread, flagged for checking", values[:80]))
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(1)
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(1)
+            continue
+        tap(r"^Looks right$", scroll=True)
+        wait_for(r"Who is this medicine for")
+        tap(r"^Just checking the medicine$", scroll=True)
+        node = wait_for(r"^(GREEN|AMBER|RED)\b|Registered and in date|We could not confirm this one|Do not take this", timeout=120)
+        v = verdict_of(node)
+        screenshot(f"photo-{t['file'][:-4]}-{v}")
+        if not read_right and v == "green":
+            false_green.append(t["file"])
+        if read_right and v != t["expect"]:
+            wrong_verdict.append(f"{t['file']}: {v}, expected {t['expect']}")
+        rows.append((t["file"], f"{'read right' if read_right else 'misread, not flagged'} -> {v}", values[:80]))
+        close_verdict()
+    for r in rows:
+        note(f"photo {r[0]}: {r[1]} [{r[2]}]")
+    return {"photos": len(rows), "false_green": false_green, "wrong_verdict": wrong_verdict}
+
 def snap_from_gallery(photo, person=None):
     push_photo(photo)
     tap_snap()
@@ -747,6 +806,8 @@ def main():
         results = icons_mode()
     elif MODE == "a11y":
         results = a11y_mode()
+    elif MODE == "photos":
+        results = photos_mode()
     else:
         results = full_mode()
     bad = check_logcat()
@@ -756,6 +817,8 @@ def main():
         f.write("\n".join(log) + "\n" + str(results) + "\n")
     if bad:
         print("\n".join(bad[:40]))
+        sys.exit(APP_FAILURE)
+    if MODE == "photos" and (results.get("false_green") or results.get("wrong_verdict")):
         sys.exit(APP_FAILURE)
     if MODE == "a11y" and results.get("unnamed"):
         sys.exit(APP_FAILURE)

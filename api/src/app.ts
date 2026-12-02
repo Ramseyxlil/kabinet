@@ -38,11 +38,25 @@ import { routeForTelemetry, telemetry } from "./lib/telemetry.js";
 
 export const SITE_PAGES = ["privacy", "terms", "delete-account"];
 
+/**
+ * A load test from one machine carries x-load-test with the key from Key Vault (secret load-test-key) to
+ * skip the per-IP limits. Without that secret in Key Vault (the normal state), nothing skips them.
+ */
+let loadKey = "";
+async function refreshLoadTestKey(): Promise<void> {
+  const { getSecret } = await import("./lib/azure.js");
+  loadKey = await getSecret("load-test-key").catch(() => "");
+  setTimeout(() => void refreshLoadTestKey(), 5 * 60_000).unref?.();
+}
+const isLoadTest = (h: unknown) => typeof h === "string" && loadKey.length >= 32 && h === loadKey;
+
 export async function buildApp(opts: { logger?: boolean; staticRoot?: string } = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger ? { level: "info", redact: ["req.headers.authorization"] } : false,
     bodyLimit: 1024 * 1024,
-    trustProxy: true,
+    // One hop: Azure App Service's front end appends the real client address. Trusting every hop let a
+    // client set its own X-Forwarded-For and slip past the per-IP limits.
+    trustProxy: (_address: string, hop: number) => hop < 1,
     routerOptions: { maxParamLength: 500 },
   });
 
@@ -52,7 +66,8 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   });
   // Per-IP limit on the API only. Site pages and their assets are static and cheap, and many Nigerian
   // mobile users share one IP address, so limiting them would block real visitors.
-  await app.register(rateLimit, { global: true, max: 120, timeWindow: "1 minute", allowList: (req) => !req.url.startsWith("/api/") });
+  await app.register(rateLimit, { global: true, max: 120, timeWindow: "1 minute", allowList: (req) => !req.url.startsWith("/api/") || isLoadTest(req.headers["x-load-test"]) });
+  void refreshLoadTestKey();
   await app.register(multipart, { limits: { fileSize: fixedLimits.maxPhotoBytes, files: 3, fieldSize: 2000 } });
 
   app.addHook("onRequest", async (req) => readIdentity(req));

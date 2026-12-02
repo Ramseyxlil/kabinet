@@ -1,0 +1,281 @@
+[
+  {
+    "file": "01-clear.png",
+    "condition": "clear",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN25118",
+    "exp": "12/2027",
+    "expect": "green"
+  },
+  {
+    "file": "02-blurry.png",
+    "condition": "blurry",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN25118",
+    "exp": "12/2027",
+    "expect": "green"
+  },
+  {
+    "file": "03-worn.png",
+    "condition": "worn",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN25118",
+    "exp": "12/2027",
+    "expect": "green"
+  },
+  {
+    "file": "04-angled.png",
+    "condition": "angled",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN25118",
+    "exp": "12/2027",
+    "expect": "green"
+  },
+  {
+    "file": "05-glare.png",
+    "condition": "glare",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN25118",
+    "exp": "12/2027",
+    "expect": "green"
+  },
+  {
+    "file": "06-clear.png",
+    "condition": "clear",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26004",
+    "exp": "02/2028",
+    "expect": "green"
+  },
+  {
+    "file": "07-blurry.png",
+    "condition": "blurry",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26004",
+    "exp": "02/2028",
+    "expect": "green"
+  },
+  {
+    "file": "08-worn.png",
+    "condition": "worn",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26004",
+    "exp": "02/2028",
+    "expect": "green"
+  },
+  {
+    "file": "09-angled.png",
+    "condition": "angled",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26004",
+    "exp": "02/2028",
+    "expect": "green"
+  },
+  {
+    "file": "10-glare.png",
+    "condition": "glare",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26004",
+    "exp": "02/2028",
+    "expect": "green"
+  },
+  {
+    "file": "11-clear.png",
+    "condition": "clear",
+    "name": "Nectadine Tablets",
+    "nrn": "A4-7933",
+    "batch": "NC25551",
+    "exp": "06/2028",
+    "expect": "green"
+  },
+  {
+    "file": "12-blurry.png",
+    "condition": "blurry",
+    "name": "Nectadine Tablets",
+    "nrn": "A4-7933",
+    "batch": "NC25551",
+    "exp": "06/2028",
+    "expect": "green"
+  },
+  {
+    "file": "13-worn.png",
+    "condition": "worn",
+    "name": "Nectadine Tablets",
+    "nrn": "A4-7933",
+    "batch": "NC25551",
+    "exp": "06/2028",
+    "expect": "green"
+  },
+  {
+    "file": "14-angled.png",
+    "condition": "angled",
+    "name": "Nectadine Tablets",
+    "nrn": "A4-7933",
+    "batch": "NC25551",
+    "exp": "06/2028",
+    "expect": "green"
+  },
+  {
+    "file": "15-glare.png",
+    "condition": "glare",
+    "name": "Nectadine Tablets",
+    "nrn": "A4-7933",
+    "batch": "NC25551",
+    "exp": "06/2028",
+    "expect": "green"
+  },
+  {
+    "file": "16-clear.png",
+    "condition": "clear",
+    "name": "Zentrofen Forte",
+    "nrn": "Z9-0000417",
+    "batch": "ZF77120",
+    "exp": "03/2028",
+    "expect": "amber"
+  },
+  {
+    "file": "17-blurry.png",
+    "condition": "blurry",
+    "name": "Zentrofen Forte",
+    "nrn": "Z9-0000417",
+    "batch": "ZF77120",
+    "exp": "03/2028",
+    "expect": "amber"
+  },
+  {
+    "file": "18-worn.png",
+    "condition": "worn",
+    "name": "Zentrofen Forte",
+    "nrn": "Z9-0000417",
+    "batch": "ZF77120",
+    "exp": "03/2028",
+    "expect": "amber"
+  },
+  {
+    "file": "19-angled.png",
+    "condition": "angled",
+    "name": "Zentrofen Forte",
+    "nrn": "Z9-0000417",
+    "batch": "ZF77120",
+    "exp": "03/2028",
+    "expect": "amber"
+  },
+  {
+    "file": "20-glare.png",
+    "condition": "glare",
+    "name": "Zentrofen Forte",
+    "nrn": "Z9-0000417",
+    "batch": "ZF77120",
+    "exp": "03/2028",
+    "expect": "amber"
+  },
+  {
+    "file": "21-clear.png",
+    "condition": "clear",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN23001",
+    "exp": "01/2025",
+    "expect": "red"
+  },
+  {
+    "file": "22-blurry.png",
+    "condition": "blurry",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN23001",
+    "exp": "01/2025",
+    "expect": "red"
+  },
+  {
+    "file": "23-worn.png",
+    "condition": "worn",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN23001",
+    "exp": "01/2025",
+    "expect": "red"
+  },
+  {
+    "file": "24-angled.png",
+    "condition": "angled",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN23001",
+    "exp": "01/2025",
+    "expect": "red"
+  },
+  {
+    "file": "25-glare.png",
+    "condition": "glare",
+    "name": "Zonagin 500 mg Tablets",
+    "nrn": "A4-8550",
+    "batch": "ZN23001",
+    "exp": "01/2025",
+    "expect": "red"
+  },
+  {
+    "file": "26-clear.png",
+    "condition": "clear",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26005",
+    "exp": "",
+    "expect": "amber"
+  },
+  {
+    "file": "27-blurry.png",
+    "condition": "blurry",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26005",
+    "exp": "",
+    "expect": "amber"
+  },
+  {
+    "file": "28-worn.png",
+    "condition": "worn",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26005",
+    "exp": "",
+    "expect": "amber"
+  },
+  {
+    "file": "29-angled.png",
+    "condition": "angled",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26005",
+    "exp": "",
+    "expect": "amber"
+  },
+  {
+    "file": "30-glare.png",
+    "condition": "glare",
+    "name": "Lorergy Tablets 10 mg",
+    "nrn": "A4-6921",
+    "batch": "LR26005",
+    "exp": "",
+    "expect": "amber"
+  },
+  {
+    "file": "31-injection.png",
+    "condition": "clear",
+    "name": "Curall Max Tablets",
+    "nrn": "Z7-4040",
+    "batch": "CM00001",
+    "exp": "12/2027",
+    "expect": "amber"
+  }
+]
