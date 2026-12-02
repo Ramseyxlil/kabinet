@@ -19,6 +19,9 @@ class MainActivity : FlutterActivity() {
 
         /** A notification, widget or link start that arrived while Android had destroyed MainActivity. */
         @Volatile var heldIntent: Intent? = null
+
+        /** image_picker_android's request codes (gallery, camera, media; 0.8.13). */
+        val PICKER_REQUEST_CODES = intArrayOf(2342, 2343, 2346, 2347, 2348, 2352, 2353)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +51,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
+        // A notification, widget or link tap shows its screen at once: close a photo picker this
+        // activity opened (image_picker's request codes), which would otherwise stay on top and
+        // hide the dose screen. The picker answers "cancelled"; the snap step and photos are kept.
+        // The home screen icon never comes here (LaunchActivity), so an open picker stays open then.
+        val fromLauncher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.data == null
+        if (!fromLauncher) for (code in PICKER_REQUEST_CODES) runCatching { finishActivity(code) }
         super.onNewIntent(intent)
         val link = intent.data?.takeIf { it.scheme == "kabinet" }?.toString() ?: return
         val ch = links
