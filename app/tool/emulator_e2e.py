@@ -774,13 +774,19 @@ def sign_in_and_add_child():
     # The 1.0.3 first-check screen has its own "Not now" before the tabs appear.
     if find(r"^Family", dump()) is None and find(r"Check your first medicine", dump()) is not None:
         tap(r"^Not now$", scroll=True)
-    tap(r"^Family", timeout=30)
-    tap(r"^Add a person$", scroll=True)
+    # v2: a guest signs in from Me ("Save your cabinet to an account"); the phone's people and packs move across.
+    tap(r"^Me$", timeout=30)
+    tap(r"Save your cabinet to an account", scroll=True)
+    tap(r"^Use my email$", timeout=30)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
     type_text(REVIEWER)
     tap(r"^Send code$")
     wait_for(r"Enter the code", timeout=60)
     type_text(CODE)
+    time.sleep(5)
+    screenshot("03-signed-in")
+    tap(r"^Family", timeout=60)
+    tap(r"^Add a person$", scroll=True)
     # Consent is asked once per account; a repeat run on the same account goes straight to the form.
     n = wait_for(r"Your health details|^Age group$", timeout=60)
     if re.search(r"Your health details", " ".join(labels(n))):
