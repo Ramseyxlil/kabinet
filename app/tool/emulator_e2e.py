@@ -915,14 +915,14 @@ def sign_in_and_add_child():
         # v2: a guest signs in from Me ("Save your cabinet to an account"); the phone's people and packs move across.
         tap(r"^Me$", timeout=30)
         tap(r"Save your cabinet to an account", scroll=True)
-        tap(r"^Use my email$", timeout=30)
+        tap(r"^Use my email$", timeout=30, scroll=True)
     else:
         # 1.x (the previous release in the update cell): adding a person asks a guest to sign in first.
         tap(r"^Family", timeout=30)
         tap(r"^Add a person$", scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
     type_text(REVIEWER)
-    tap(r"^Send code$")
+    tap(r"^Send code$", scroll=True)
     wait_for(r"Enter the code", timeout=60)
     type_text(CODE)
     time.sleep(5)
