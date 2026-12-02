@@ -13,7 +13,7 @@ import 'support/harness.dart';
 /// Renders the 8 Play Store screens, with the same sample data as the goldens, at each device size.
 /// api/scripts/make-screenshots.ts adds the caption band and writes store-listing/.
 ///   flutter test --tags store --update-goldens
-const storeScreens = ['01_welcome', '04_snap_front', '09_verdict_green', '12_how_to_take', '18_today', '34_family', '53_appearance', '61_today_dark'];
+const storeScreens = ['01_welcome', '09_verdict_green', '11_verdict_red', '25_ask', '18_today', '34_family', '21_alerts', '61_today_dark'];
 
 /// name, physical pixels, density. Logical sizes: phone 411 x 731 dp, 7-inch tablet 600 x 1067 dp,
 /// 10-inch tablet 800 x 1422 dp.

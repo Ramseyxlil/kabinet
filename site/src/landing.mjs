@@ -66,6 +66,21 @@ export const landing = () => `
   </div>
 </section>
 
+<section class="section reveal" aria-labelledby="new">
+  <div class="wrap">
+    <h2 id="new">New in Kabinet 2.0</h2>
+    <p class="lead-sm">More checks, more languages, and no sign-up needed.</p>
+    <ul class="features">
+      <li><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#i-reader"/></svg><strong>Ask Kabinet</strong><span>Questions about your medicines, answered only from the leaflet, word for word.</span></li>
+      <li><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#i-voice"/></svg><strong>Five languages</strong><span>English, Pidgin, Yoruba, Hausa and Igbo.</span></li>
+      <li><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><strong>No sign-up needed</strong><span>Check, keep a cabinet and get reminders on your phone. An account is only for sync and Family Care.</span></li>
+      <li><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><strong>Health profile</strong><span>Lab results you confirm line by line, export for a clinic, and share with family one result at a time.</span></li>
+      <li><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><strong>More alerts</strong><span>WHO medical product alerts, and NAFDAC alerts for cosmetics, food and household products.</span></li>
+      <li><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><strong>Nearest pharmacy</strong><span>Find one close by when a check says to talk to a pharmacist.</span></li>
+    </ul>
+  </div>
+</section>
+
 <section class="section reveal" aria-labelledby="everyone">
   <div class="wrap">
     <h2 id="everyone">Built for everyone</h2>

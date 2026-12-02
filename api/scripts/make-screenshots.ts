@@ -21,13 +21,13 @@ const devices: { name: string; out: string; w: number; h: number }[] = [
 
 const shots: [string, string, string][] = [
   ["01_welcome", "1-welcome", "Check every medicine before your family takes it"],
-  ["04_snap_front", "2-snap", "Snap the pack. No sign-up needed"],
-  ["09_verdict_green", "3-green-verdict", "A clear answer, with the reasons"],
-  ["12_how_to_take", "4-how-to-take", "Hear how to take it, in English or Pidgin"],
+  ["09_verdict_green", "2-green-verdict", "A clear answer, with what was checked and for whom"],
+  ["11_verdict_red", "3-red-verdict", "Red always says what to do now"],
+  ["25_ask", "4-ask", "Ask Kabinet: answers only from the leaflet"],
   ["18_today", "5-today", "Reminders, refills and recall alerts"],
   ["34_family", "6-family-care", "Family Care: look after the people you love"],
-  ["53_appearance", "7-themes-icons", "Light, dark or high contrast, and three icons"],
-  ["61_today_dark", "8-dark", "Easy on the eyes at night"],
+  ["21_alerts", "7-alerts", "NAFDAC and WHO alerts that match your home"],
+  ["61_today_dark", "8-dark", "Five languages, light or dark, no sign-up needed"],
 ];
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "&apos;");

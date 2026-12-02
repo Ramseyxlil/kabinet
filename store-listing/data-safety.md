@@ -31,11 +31,14 @@ For every type below: **Collected: Yes. Shared: No. Processed ephemerally: No. E
 | Financial info | Purchase history (**New in 1.1.0**) | Optional | App functionality, Account management | Family Care subscription state and end date from Google Play. No card details |
 | Personal info | Name (**New in 1.1.0**, extends the row above) | Optional | App functionality | Names people use inside a family, and an emergency contact name |
 | Personal info | Phone number (**New in 1.1.0**) | Optional | App functionality | Only an emergency contact's phone number, if the user adds one, for the one-tap call on the emergency card |
+| Health and fitness | Health info (**New in 2.0.0**, extends the rows above) | Optional | App functionality | Also: lab results the user confirms and vaccines given. Encrypted. Questions to Ask Kabinet are processed and not stored: tick **Processed ephemerally: Yes** for them |
+| Location | Approximate location (**New in 2.0.0**) | Optional | App functionality | Only when the user taps "Find a pharmacy": rounded to about 100 m, sent to Azure Maps for that search, never stored. Tick **Processed ephemerally: Yes** |
+| App info and performance | Crash logs (**New in 2.0.0**) | Optional (sent automatically) | Analytics | One fixed code per launch that hits an unrecoverable error. No message, stack or screen content |
 | Device or other IDs | Device or other IDs | Required | App functionality, Fraud prevention, security and compliance | A random ID created by the app (not the Android ID or advertising ID). Used for checks without an account and for daily limits |
 
 ## Data types NOT collected
 
-Location (approximate or precise), messages, contacts, calendar, music, files and docs, web browsing, installed apps, crash logs, diagnostics from the device, advertising ID. (Phone number, purchase history and voice recordings are collected from 1.1.0, as listed above.)
+Precise location, messages, contacts, calendar, music, files and docs, web browsing, installed apps, diagnostics from the device, advertising ID. (Approximate location and crash logs are collected from 2.0.0, as listed above.) (Phone number, purchase history and voice recordings are collected from 1.1.0, as listed above.)
 
 Note: if SMS sign-in is turned on later (`OTP_SMS_ENABLED`), add **Personal info > Phone number** with the same answers as Email address.
 

@@ -11,7 +11,7 @@ export const SITE = {
   source: process.env.SOURCE_URL ?? "",
   developer: "Stonfa Games",
   contact: "abdulrafiu@izusoft.tech",
-  effectiveDate: "1 December 2026",
+  effectiveDate: "9 December 2026",
   disclaimer: "Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.",
 };
 
@@ -26,11 +26,15 @@ export const privacy = () => `
 
 <h2>What we collect</h2>
 <ul>
-<li><strong>Your sign-in identifier.</strong> Your email address (or, when SMS sign-in is available, your phone number). We store it encrypted, plus a keyed hash so we can find your account.</li>
+<li><strong>Nothing, if you do not sign up.</strong> You can check medicines, keep a cabinet and get reminders without an account. Then your people, packs and reminders stay on your phone, and a check sends the pack and, if you chose someone, that person's age group, allergies and other medicines, for that check only. We do not keep them.</li>
+<li><strong>Your sign-in identifier.</strong> Your email address, or the email of the Google account you sign in with (we receive only your verified email from Google). We store it encrypted, plus a keyed hash so we can find your account.</li>
 <li><strong>Household and person profiles.</strong> The names you give the people you care for (for example "Mama" or "Tobi").</li>
 <li><strong>Health details.</strong> For each person, if you choose to add them: age group, sex, weight, whether they are pregnant or breastfeeding, allergies and conditions, G6PD status, genotype and an emergency contact. These are sensitive personal data. We only store them after you give explicit consent in the app.</li>
 <li><strong>Diary notes.</strong> If you use "How are you feeling?", the note you type or speak, the date and which medicine it is about. Spoken notes are turned into text and the recording is not kept.</li>
 <li><strong>Blood pressure and sugar readings.</strong> If you log them: the numbers, the date and time.</li>
+<li><strong>Lab results and vaccines.</strong> If you add them to a health profile: the values you confirm from a lab report (name, value, unit, reference range and date), and vaccines given with the date and, if you add it, the place. Kabinet stores what you confirm and never interprets a result. These are sensitive personal data, stored only after your consent, encrypted.</li>
+<li><strong>Questions to Ask Kabinet.</strong> The question is checked and answered, then discarded. We keep only that a question was asked, not its text.</li>
+<li><strong>Your approximate location, only when you ask for the nearest pharmacy.</strong> Rounded to about 100 metres and used for that search only. We never store it.</li>
 <li><strong>Doses taken.</strong> When you mark a dose taken, missed or snoozed, and who marked it.</li>
 <li><strong>Family Care.</strong> If you join or start a family: the family name, the names people use in it, each person's role, what each adult chose to share, and missed dose alert settings.</li>
 <li><strong>Subscriptions.</strong> If you pay for Family Care through Google Play: the purchase token Google gives us (stored encrypted), the plan, its state and its end date. Google handles the payment; we never see your card or your Google account.</li>
@@ -39,7 +43,7 @@ export const privacy = () => `
 <li><strong>Medicines and reminders.</strong> The packs you save to your cabinet, what we read from them, their verdicts, and the reminder times you set.</li>
 <li><strong>Usage events.</strong> Simple events such as "dose taken", "check-in answered", "shared a card" and "app opened". These go only to our own server. We use no third-party analytics or advertising tools.</li>
 <li><strong>Device ID.</strong> A random ID created by the app, so a first check works without an account and so we can apply daily limits.</li>
-<li><strong>Technical logs.</strong> Request logs and error reports, kept for 30 days.</li>
+<li><strong>Technical logs.</strong> Request logs and error reports, kept for 30 days. If the app hits an error it cannot recover from, it sends one code, with no message or screen content.</li>
 </ul>
 
 <h2>Why we collect it</h2>
@@ -70,6 +74,8 @@ export const privacy = () => `
 <li>Database, photo storage, encryption keys, voice notes and the app server: Azure region <strong>South Africa North</strong> (Johannesburg).</li>
 <li>Azure OpenAI: the service is set up in South Africa North with a "Global" deployment. Microsoft may process a request in another Azure region to answer it. Microsoft does not use this data to train its models.</li>
 <li>Emails (sign-in codes, alerts and account messages): Azure Communication Services, with data location <strong>Africa</strong>. They come from kabinet@izusoft.tech; replies go to ${SITE.contact}.</li>
+<li>Azure AI Content Safety (South Africa North) checks Ask Kabinet questions and answers for harmful content. Azure AI Document Intelligence (South Africa North) reads lab reports you photograph. Azure Maps (West Europe) receives only the word "pharmacy" and a rounded location when you ask for the nearest pharmacy.</li>
+<li>If you choose "Continue with Google", Google confirms your email address to us. We receive nothing else from your Google account.</li>
 <li>Google Play processes Family Care payments. We receive only the subscription state from Google's Play Developer API and real-time notifications, through Google Cloud Pub/Sub. Push notifications are delivered by Firebase Cloud Messaging. Push and lock screen text never names a medicine or a person.</li>
 </ul>
 <p>Some of these locations are outside Nigeria. We rely on Microsoft's contractual safeguards for these transfers, as the NDPA allows.</p>
@@ -78,6 +84,7 @@ export const privacy = () => `
 <ul>
 <li>Nothing is shared with a family by default. Each adult chooses, item by item, what the family's caregivers can see: cabinet, doses taken, alerts, diary, health details, and blood pressure and sugar. You can change this at any time, and leaving a family ends access at once.</li>
 <li>Children and other dependants without a phone are managed by the family's owner and caregivers. A dependant can later take over their own profile.</li>
+<li>Lab results are private even when you share health details: each result is shown to the family's caregivers only if you share that result, and you can stop at any time. Documents and where a vaccine was given are never shown to caregivers.</li>
 <li>Your Google account and payment details are never shown to the family. The family sees only who pays and until when.</li>
 <li><strong>Clinic view.</strong> A clinic QR code opens a read-only copy of the doctor visit card for 24 hours, without a login. You can stop it at any time. It is off unless you create one.</li>
 </ul>
@@ -117,6 +124,9 @@ export const privacy = () => `
 </ul>
 <p>We answer requests within 30 days.</p>
 
+<h2>Automated helpers</h2>
+<p>Kabinet's operations are run with automated helpers (for example, one triages NAFDAC alerts and one answers support messages from our help pages). They act only within fixed rules: they cannot change their own permissions, every action they take is logged, and anything that affects safety rules, releases, permanent bans, legal requests or spending over budget needs a person's approval. They never decide whether a medicine is safe and never see health details unless the owner types a reason, which is logged.</p>
+
 <h2>Children</h2>
 <p>Kabinet is for adults aged 18 and over. Children do not create accounts. A parent or guardian may add a child as a person in their household, and only the parent or guardian enters that child's details.</p>
 
@@ -141,10 +151,13 @@ export const terms = () => `
 <li>An amber result means we could not confirm something. It does not mean the medicine is fake.</li>
 <li>A red result means stop and talk to a pharmacist or doctor today.</li>
 <li>Always follow the dose on the pack or from your health worker. If someone is very ill, go to a clinic or hospital at once.</li>
+<li>Ask Kabinet answers only from a medicine's leaflet and our help pages, quoting them. If the answer is not there, it says so and suggests your pharmacist. It never diagnoses.</li>
+<li>Kabinet shows lab results as you entered them. It does not say whether a result is normal or what it means. Ask your doctor.</li>
+<li>Pharmacy search results come from a map service, by distance only. Kabinet does not check or endorse any pharmacy.</li>
 </ul>
 
 <h2>Where our information comes from</h2>
-<p>We use NAFDAC's public Greenbook register, NAFDAC's public alerts, and the text on the pack and its leaflet. These sources can be incomplete or out of date. We review each NAFDAC alert before it reaches users, which can take some time.</p>
+<p>We use NAFDAC's public Greenbook register, NAFDAC's public alerts, the World Health Organization's medical product alerts (shown as amber only, never as red), and the text on the pack and its leaflet. These sources can be incomplete or out of date. We review each NAFDAC alert before it reaches users, which can take some time.</p>
 
 <h2>Your account</h2>
 <ul>

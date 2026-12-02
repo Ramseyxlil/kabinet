@@ -37,11 +37,18 @@ Refill reminders before a pack runs out. Cabinet clash watch when a new pack is 
 SHARE WITH FAMILY
 Share a check on WhatsApp. The share card shows the product, the result and the expiry date. It never shows anyone's name or health details.
 
+NEW IN 2.0
+Ask Kabinet: ask about your medicines and get answers only from the leaflet, quoted word for word. If the answer is not there, it says so and suggests your pharmacist. Emergency words in any of our five languages show "Go to a clinic or pharmacist now" with a call button.
+Health profile: a timeline for each person, lab results you confirm line by line, vaccines, and export for a clinic. Share lab results with family one at a time.
+More alerts: WHO medical product alerts, and NAFDAC alerts for cosmetics, food, herbal and household products you add.
+Nearest pharmacy: find one close by when a check says to talk to a pharmacist.
+No sign-up needed: check, keep a cabinet and get reminders on your phone. Sign in with Google or email only to sync, back up or use Family Care.
+
 YOUR DATA
 Your first check works without an account. Health details are stored only with your consent, and are encrypted. You can export or delete everything at any time, in the app or on our website. No ads. No selling of data.
 
 LANGUAGES
-English and Nigerian Pidgin. Yoruba, Hausa and Igbo are coming soon.
+English, Nigerian Pidgin, Yoruba, Hausa and Igbo. Safety messages in Yoruba, Hausa and Igbo appear once a reviewer has checked them; until then they show in English.
 
 IMPORTANT
 Kabinet is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't replace your pharmacist or doctor. If someone is very ill, go to a clinic or hospital at once.
@@ -82,6 +89,10 @@ Medicine reminder, Health information, Pharmacy, Family health, Drug reference
 | 10-inch tablet screenshots, 1440 x 2560, 9:16 (8) | `tablet-10/1-welcome.png` to `8-alert.png` (screens laid out at 800 x 1422 dp) |
 
 Screenshots are rendered from the app's golden tests with sample data (fictional people and a fictional product, "Paramol-K"). The alert screenshot uses the title of a real public NAFDAC alert (Public Alert No. 042/2026).
+
+## Release notes for 2.0.0 (max 500)
+
+Kabinet 2.0: Ask Kabinet answers from the leaflet. Health profile with lab results and vaccines. Yoruba, Hausa and Igbo. WHO alerts and alerts for home products. Find the nearest pharmacy. No sign-up needed: an account is only for sync and Family Care. Sign in with Google. Clearer results that say what was checked and for whom.
 
 ## Release notes for 1.0.0
 
