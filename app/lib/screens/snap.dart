@@ -278,16 +278,25 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
           leading: BackButton(onPressed: _back),
           title: Text(front ? '1 / 2' : '2 / 2', style: const TextStyle(color: Colors.white, fontFamily: K.font, fontWeight: FontWeight.w700)),
         ),
-        body: SafeArea(
+        // A viewfinder with a few short labels: text grows up to 1.6x here (the rest of the app
+        // follows the phone's full setting), so the buttons always fit on a short screen.
+        body: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.6,
+          child: SafeArea(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (front && review == null) const SnapModeChips(),
-            Padding(
+            // The title and hint scroll inside a quarter of the screen, so the buttons below
+            // (gallery, take photo, skip) are always on screen.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.25),
+              child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Semantics(header: true, child: Text(s.t(review != null ? 'checkPhoto' : front ? 'snapFront' : 'snapSide'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
                 const SizedBox(height: 4),
                 Text(s.t(review != null ? 'checkPhotoHint' : front ? 'snapFrontHint' : 'snapSideHint'), style: const TextStyle(color: Color(0xFFC9D2CC), fontSize: 15)),
               ]),
+            ),
             ),
             Expanded(
               child: Padding(
@@ -319,10 +328,10 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.3), child: SingleChildScrollView(child: ErrorPanel(_error!, onRetry: _openCamera))),
+                child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.2), child: SingleChildScrollView(child: ErrorPanel(_error!, onRetry: _openCamera))),
               ),
-            SizedBox(
-              height: 110,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 110),
               child: review != null
                   ? Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -361,8 +370,8 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
                       ]),
                     ),
             ),
-            SizedBox(
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
               child: review != null
                   ? const SizedBox()
                   : Center(
@@ -372,6 +381,7 @@ class _SnapCameraScreenState extends State<SnapCameraScreen> with WidgetsBinding
                     ),
             ),
           ]),
+        ),
         ),
       ),
     );

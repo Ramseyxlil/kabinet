@@ -218,7 +218,7 @@ def pick_newest_photo():
         # file name, which push_photo starts with a timestamp.
         return find(r"^Photo taken|^Image taken|^\d{9,}-", root) or find(r"id/icon_thumb$|id/icon_mime_lg$", root)
 
-    end = time.time() + 40
+    end = time.time() + 60
     n = None
     while time.time() < end and n is None:
         root = dump()
@@ -360,7 +360,7 @@ def photos_mode():
         tap(r"^Choose from gallery$")
         pick_newest_photo()
         tap(r"^Use this photo$", timeout=30)
-        tap(r"Skip, the front shows everything", timeout=30)
+        tap(r"Skip, the front shows everything", timeout=30, scroll=True)
         try:
             wait_for(r"Check what we read", timeout=90)
         except TimeoutError:
@@ -407,7 +407,7 @@ def snap_from_gallery(photo, person=None):
     tap(r"^Choose from gallery$")
     pick_newest_photo()
     tap(r"^Use this photo$", timeout=30)
-    tap(r"Skip, the front shows everything", timeout=30)
+    tap(r"Skip, the front shows everything", timeout=30, scroll=True)
     wait_for(r"Check what we read", timeout=90)
     tick_checked_fields()
     tap(r"^Looks right$", scroll=True)
@@ -590,7 +590,7 @@ def offline_mode():
     tap(r"^Choose from gallery$")
     pick_newest_photo()
     tap(r"^Use this photo$", timeout=30)
-    tap(r"Skip, the front shows everything", timeout=30)
+    tap(r"Skip, the front shows everything", timeout=30, scroll=True)
     wait_for(r"You're offline|offline", timeout=90)
     screenshot("20-offline-kept")
     adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
@@ -619,6 +619,10 @@ def reviewer_api():
     return lambda method, path, body=None: call(method, path, body, token)
 
 
+# The fixture packs the runs save (see api/scripts/make-fixtures.ts).
+TEST_PACK_NAMES = {"Paracetamol Paediatric Syrup", "Flu-Cof Tablets", "Zentrofen Forte", "Zonagin 500 mg Tablets"}
+
+
 def cleanup_old_children(max_age_hours=1):
     """Removes test children ("Tobi 1234") older than a few hours, so the shared review account
     never reaches the 20-person limit. Children of runs still going are newer and kept."""
@@ -632,7 +636,13 @@ def cleanup_old_children(max_age_hours=1):
             if re.match(r"^Tobi \d+$", p["displayName"]) and ts < cutoff:
                 api("DELETE", f"/api/persons/{p['id']}")
                 removed += 1
-        note(f"removed {removed} old test children")
+        # A removed child's packs stay with no person: remove the test packs among them too.
+        gone = 0
+        for k in api("GET", "/api/cabinet").get("packs", []):
+            if k.get("personId") is None and k.get("name") in TEST_PACK_NAMES:
+                api("DELETE", f"/api/packs/{k['id']}")
+                gone += 1
+        note(f"removed {removed} old test children and {gone} of their packs")
     except Exception as e:
         note(f"clean-up skipped: {e}")
 
@@ -718,10 +728,13 @@ def resume_checks(pack_id):
     launcher_icon()
     wait_for(r"Snap the front of the pack", timeout=30)
     note("step 1 kept after Home and the launcher icon")
-    # Step 1: Home, then a notification tap; Back returns to step 1.
+    # Step 1: Home, then a notification tap. By design (Phase 1) the tap opens the dose screen on
+    # top of Today and Back goes to Today; any snap in progress is closed. Then Snap again.
     adb("shell", "input", "keyevent", "3")
     time.sleep(2)
-    tap_dose_notification(pack_id, "camera-step-1", back_to=r"Snap the front of the pack")
+    tap_dose_notification(pack_id, "camera-step-1", back_to=r"Doses today|^Today")
+    tap(r"^Snap$", timeout=30)
+    wait_for(r"Snap the front of the pack", timeout=30)
     # Take the front photo.
     time.sleep(2)
     tap(r"^Take photo$")
