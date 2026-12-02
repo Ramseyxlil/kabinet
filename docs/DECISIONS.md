@@ -193,6 +193,7 @@ Every Google piece lives in one Google Cloud project (named in the private opera
   - test phones: the app gives itself an `emulator-` id when our emulator runs set `kabinet_test_device`, or when Firebase Test Lab (Play's pre-launch report) runs it.
 
   After the fix, the 71 undone alerts were re-published through the maker-checker: 67 published, 4 general notices held in the queue, 0 households matched.
+- **Android 8 and 9, a notification tap while the photo picker is open:** Kabinet's one task comes forward with the picker still on top, and Back opens the dose screen. Before, it started a second copy of the app. Android cannot clear another app's picker from outside the task on these versions; Android 10 and later open the dose screen at once.
 - **One proxy hop.** The API trusts only Azure's front end for the client address. Before, a client could set X-Forwarded-For and slip past the per-IP limits.
 - **Load testing has no bypass.** It runs from 20 GitHub runners with 50 households each, so the per-IP limits apply as they would to real users.
 - **Ask Kabinet in Yoruba, Hausa and Igbo.** The question is also translated to English with Azure Translator to find the passage in the English leaflet. The answer is written in the person's language and quotes the leaflet word for word. It never answers part of a question.

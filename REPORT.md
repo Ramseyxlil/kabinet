@@ -12,7 +12,21 @@ Public build status of Kabinet. Setup-specific details (resource names, links, r
 | 3 | New features | Done (2 Dec 2026), see below |
 | 4 | Agent workforce | Done (2 Dec 2026), see below |
 | 5 | Mission control rebuild | Done (2 Dec 2026), see below |
-| 6 | Safety suite, tests and release | Next |
+| 6 | Safety suite, tests, hardening and release | In release (2 Dec 2026), see below |
+
+### Phase 6 and the hardening pass (2 Dec 2026)
+
+- **Safety suite:** 410 fixture packs covering every verdict path, plus emergency routing in five languages. It found five gaps, all closed by making verdicts stricter; see DECISIONS.
+- **Agents approve what they can verify (maker-checker).** SCOUT publishes a NAFDAC alert only when every name, number and batch is on NAFDAC's own page and CORE's live re-read agrees. Only five kinds of decision still need the owner, batched weekly unless urgent. See `docs/AUTONOMY.md`.
+- **PILOT:** bulk approval with one card and typed "APPROVE <count>", each item logged with Undo; one-sentence "I can't" replies with an alternative; no repeated replies; a brief whose first line is what needs the owner. 100 of 100 owner questions pass.
+- **Ingredient alerts:** a NAFDAC alert about every medicine with an ingredient (Levamisole, Public Alert 030/2026) matches packs by ingredient. Amber, NAFDAC's own advice sentence, "Talk to your pharmacist", never "fake".
+- **Test traffic is never real use.** The first PROBE rollback came from tests: green "rose from 40% to 73%" because the load test, the review account and emulator runs checked registered test packs while the day had no real checks. PROBE, analytics and the investor metrics now leave out the review account, its phones, and test devices (the app marks itself on our emulators and on Play's pre-launch devices). The 71 undone alerts were re-published through the maker-checker: 67 published, 4 general notices held, 0 households matched.
+- **Found by the emulator matrix and fixed:**
+  - Sign-in could wait forever for push registration on a phone without Play services.
+  - At the largest font the Snap buttons could be pushed off the screen, and a camera error from the gallery round trip could hide "Use this photo".
+  - Android 9 and older: a notification tap while the photo picker was open could start a second copy of the app.
+  - Test pushes used up the review household's daily room for real alerts.
+- **Clean-up:** load-test, e2e and live-ask data deleted from production; the review account's leftover test packs removed.
 
 ### Phase 5: Mission control rebuild (2 Dec 2026)
 

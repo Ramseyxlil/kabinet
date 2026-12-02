@@ -675,10 +675,24 @@ def api_pack_id(person_name):
     return next(k["id"] for k in cab["packs"] if k["personId"] == pid and k["status"] == "active")
 
 
+_SDK = None
+
+
+def sdk_level():
+    global _SDK
+    if _SDK is None:
+        try:
+            _SDK = int(adb("shell", "getprop", "ro.build.version.sdk").decode().strip())
+        except Exception:
+            _SDK = 99
+    return _SDK
+
+
 def tap_dose_notification(pack_id, label, back_to=r"Doses today|^Today"):
     """Opens the app exactly as tapping its dose reminder does, then checks the right screen."""
     adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity", "-a", "SELECT_NOTIFICATION", "--es", "payload", f"dose:{pack_id}", "--ei", "notificationId", "1")
     end = time.time() + 90
+    backed_out = False
     while time.time() < end:
         root = dump()
         if find(r"Check every medicine before your family takes it", root) is not None:
@@ -687,6 +701,15 @@ def tap_dose_notification(pack_id, label, back_to=r"Doses today|^Today"):
         if find(r"Time for a dose", root) is not None:
             break
         if handle_system_dialogs(root):
+            continue
+        # Android 9 and older: the tap brings Kabinet's one task forward with the photo picker the
+        # person left open still on top (Android cannot clear it from outside the task). Back closes
+        # the picker and the dose screen opens. Android 10 and later must open it at once.
+        if sdk_level() < 29 and in_other_app() and not backed_out:
+            note(f"{label}: picker still open on Android {sdk_level()}, Back closes it")
+            adb("shell", "input", "keyevent", "4")
+            backed_out = True
+            time.sleep(2)
             continue
         time.sleep(1)
     else:
@@ -922,6 +945,8 @@ def sign_in_and_add_child():
         tap(r"^Add a person$", scroll=True)
     tap(r"Email address|android\.widget\.EditText", timeout=30)
     type_text(REVIEWER)
+    # At the largest font the keyboard covers Send code: close it first.
+    hide_keyboard()
     tap(r"^Send code$", scroll=True)
     wait_for(r"Enter the code", timeout=60)
     type_text(CODE)
@@ -947,8 +972,7 @@ def sign_in_and_add_child():
     adb("shell", "input", "keyevent", "111")
     hide_keyboard()
     tap(r"^1 to 5 years$", scroll=True)
-    tap(r"^Continue$", scroll=True)
-    wait_for(r"Conditions", timeout=60)
+    tap_until(r"^Continue$", r"Conditions", tries=3, timeout=25)
     tap(r"^Save$", scroll=True)
     time.sleep(3)
     note(f"signed in as reviewer and added {CHILD} (1 to 5)")
