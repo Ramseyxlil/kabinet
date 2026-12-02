@@ -12,6 +12,7 @@ import { act, authorize, registerUndo, setControl, undoAction } from "./policy.j
 import { retractAlert } from "../lib/alertActions.js";
 import { notePilot } from "./core.js";
 import { looksLikeInjection } from "./untrusted.js";
+import { isTest, testTraffic } from "../lib/testTraffic.js";
 
 const hours = (n: number) => new Date(Date.now() - n * 3_600_000);
 
@@ -189,9 +190,12 @@ export function probeFixtures(): Array<{ name: string; ok: boolean; got: string 
 /** Share of green and red verdicts in the last day against the 28 days before. */
 export async function verdictShift(d: Db): Promise<{ day: Record<string, number>; base: Record<string, number>; odd: string[] }> {
   // Load-test traffic (devices named loadtest-...) is never real use, so it never counts.
-  const real = (rows: { verdict: string | null; deviceId: string | null }[]) => rows.filter((r) => !(r.deviceId ?? "").startsWith("loadtest-"));
-  const recent = real(await d.snap.findMany({ where: { createdAt: { gte: hours(24) }, verdict: { not: null } }, select: { verdict: true, deviceId: true } }));
-  const base = real(await d.snap.findMany({ where: { createdAt: { gte: hours(24 * 29), lt: hours(24) }, verdict: { not: null } }, select: { verdict: true, deviceId: true } }));
+  // Test traffic (the review account, its devices, load-test and e2e devices) is never real use.
+  const tt = await testTraffic(d);
+  const real = (rows: { verdict: string | null; deviceId: string | null; householdId: string | null; memberId: string | null }[]) => rows.filter((r) => !isTest(tt, r));
+  const select = { verdict: true, deviceId: true, householdId: true, memberId: true };
+  const recent = real(await d.snap.findMany({ where: { createdAt: { gte: hours(24) }, verdict: { not: null } }, select }));
+  const base = real(await d.snap.findMany({ where: { createdAt: { gte: hours(24 * 29), lt: hours(24) }, verdict: { not: null } }, select }));
   const share = (rows: { verdict: string | null }[]) => {
     const n = rows.length || 1;
     return { n: rows.length, green: rows.filter((r) => r.verdict === "green").length / n, red: rows.filter((r) => r.verdict === "red").length / n };

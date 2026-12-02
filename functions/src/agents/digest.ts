@@ -1,4 +1,5 @@
 import type { Db } from "../../../api/src/lib/db.js";
+import { isTest, testTraffic } from "../../../api/src/lib/testTraffic.js";
 import { emailHtml, mail, OWNER_EMAIL } from "../../../api/src/lib/mailer.js";
 import { topUnresolvedAmber } from "./amberResolver.js";
 import { monthToDateCost } from "./ops.js";
@@ -10,14 +11,17 @@ import { metricLines, ycMetrics } from "../../../api/src/services/metrics.js";
 const days = (n: number) => new Date(Date.now() - n * 86400_000);
 
 export async function weeklyMetrics(d: Db) {
+  // Test traffic (the review account, its devices, load-test and e2e devices) never counts.
+  const tt = await testTraffic(d);
   const [snaps7, events7, verdicts, shares, newHouseholds] = await Promise.all([
-    d.snap.findMany({ where: { createdAt: { gte: days(7) } }, select: { householdId: true, verdict: true } }),
+    d.snap.findMany({ where: { createdAt: { gte: days(7) } }, select: { householdId: true, verdict: true, deviceId: true, memberId: true } }).then((r) => r.filter((x) => !isTest(tt, x))),
     d.event.findMany({ where: { createdAt: { gte: days(7) }, householdId: { not: null } }, select: { householdId: true }, distinct: ["householdId"] }),
     d.snap.groupBy({ by: ["verdict"], where: { createdAt: { gte: days(7) }, status: "confirmed" }, _count: { _all: true } }),
     d.event.count({ where: { createdAt: { gte: days(7) }, type: "share" } }),
     d.household.count({ where: { createdAt: { gte: days(7) } } }),
   ]);
-  const wah = new Set([...snaps7.map((s) => s.householdId).filter(Boolean), ...events7.map((e) => e.householdId)]).size;
+  const realEvents = events7.filter((e) => !tt.households.has(e.householdId ?? ""));
+  const wah = new Set([...snaps7.map((s) => s.householdId).filter(Boolean), ...realEvents.map((e) => e.householdId)]).size;
   const cohort = await d.household.findMany({ where: { createdAt: { gte: days(35), lt: days(28) } }, select: { id: true } });
   let retention4w: number | null = null;
   if (cohort.length) {

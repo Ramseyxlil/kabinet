@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { markTestDevice } from "../lib/testTraffic.js";
 import { z } from "zod";
 import { getSecret } from "../lib/azure.js";
 import { fixedLimits } from "../lib/config.js";
@@ -104,7 +105,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post("/api/auth/otp/verify", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
     const body = Verify.parse(req.body);
     const { identity, idHash } = await checkOtp(body.channel, body.identity, body.code, "signin");
-    return signInIdentity(body.channel, identity, idHash, body.lang);
+    return signInIdentity(body.channel, identity, idHash, body.lang, req.deviceId);
   });
 
   /** "Continue with Google": a verified Google email signs in to the same account as email codes. */
@@ -113,7 +114,7 @@ export async function authRoutes(app: FastifyInstance) {
     const { email } = await verifyGoogleIdToken(body.idToken);
     const identity = normalizeIdentity("email", email);
     if (!identity) throw new HttpError(401, "google_email_unverified", "Your Google account has no usable email. Use your email instead.");
-    return signInIdentity("email", identity, await identityHash("email", identity), body.lang);
+    return signInIdentity("email", identity, await identityHash("email", identity), body.lang, req.deviceId);
   });
 
   app.post("/api/auth/refresh", async (req) => {
@@ -152,7 +153,7 @@ export async function authRoutes(app: FastifyInstance) {
 }
 
 /** Finds or creates the member for a verified identity and issues tokens. */
-async function signInIdentity(channel: Channel, identity: string, idHash: string, lang: string) {
+async function signInIdentity(channel: Channel, identity: string, idHash: string, lang: string, deviceId?: string | null) {
   const d = db();
   let m = await d.member.findUnique({ where: { identityHash: idHash } });
   if (m?.deletedAt) {
@@ -170,6 +171,8 @@ async function signInIdentity(channel: Channel, identity: string, idHash: string
   } else {
     await d.member.update({ where: { id: m.id }, data: { lastSeenAt: new Date() } });
   }
+  // A review account marks the phone it signs in on as a test device (its earlier guest checks too).
+  if (m.isReviewer) await markTestDevice(d, deviceId).catch(() => undefined);
   const tokens = await issueTokens(m);
   return { ...tokens, member: { id: m.id, householdId: m.householdId, role: m.role, lang: m.lang, channel: m.channel }, hasConsent: await hasConsent(d, m.householdId) };
 }

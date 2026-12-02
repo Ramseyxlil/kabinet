@@ -11,7 +11,7 @@ import { configureSenders } from "../../api/src/lib/senders.js";
 import { sendBroadcast } from "../../api/src/lib/broadcast.js";
 import { greenbookBackfill, greenbookSync } from "./jobs/greenbook.js";
 import { alertMatch, alertsPoll } from "./jobs/alerts.js";
-import { retriageBacklog, triageAlerts } from "./agents/alertTriage.js";
+import { republishUndone, retriageBacklog, triageAlerts } from "./agents/alertTriage.js";
 import { registerApprovalFlow, startPendingApprovals } from "./agents/approvalFlow.js";
 import { resolveAmbers } from "./agents/amberResolver.js";
 import { handleOutputReports } from "./agents/outputReports.js";
@@ -258,6 +258,7 @@ app.http("agent-trigger", {
     if (body.agent === "output-report") return { jsonBody: await handleOutputReports(d, modelClient()) };
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
     if (body.agent === "retriage-backlog") return { jsonBody: await retriageBacklog(d) };
+    if (body.agent === "republish-undone") return { jsonBody: await republishUndone(d) };
     if (body.agent === "play-tracks") {
       const { listTracks } = await import("../../api/src/lib/play.js");
       try {

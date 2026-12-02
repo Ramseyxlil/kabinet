@@ -198,3 +198,18 @@ export async function retriageBacklog(d: Db, opts: TriageOpts = {}): Promise<{ c
   const left = await d.approval.count({ where: { status: "pending" } });
   return { checked: pending.length, published, left };
 }
+
+/**
+ * Re-publishes alerts whose automatic approval was undone (PROBE's rollback), through the same
+ * evidence checks and CORE's independent re-read. Used after the owner found the rollback was caused
+ * by test traffic. Returns how many went out again and how many saved packs they matched.
+ */
+export async function republishUndone(d: Db, opts: TriageOpts = {}): Promise<{ found: number; published: number; matches: number; toOwner: number }> {
+  const undone = await d.alert.findMany({ where: { status: "retracted", retractReason: { contains: "automatic approval was reversed" } }, select: { id: true } });
+  for (const a of undone) await d.alert.update({ where: { id: a.id }, data: { status: "pending_review", triageDecision: null, retractedAt: null, retractReason: null } });
+  await triageAlerts(d, undone.map((a) => a.id), { ...opts, backlog: true });
+  const after = await d.alert.findMany({ where: { id: { in: undone.map((a) => a.id) } }, select: { id: true, status: true } });
+  const published = after.filter((a) => a.status === "approved");
+  const matches = await d.alertMatch.count({ where: { alertId: { in: published.map((a) => a.id) } } });
+  return { found: undone.length, published: published.length, matches, toOwner: after.length - published.length };
+}

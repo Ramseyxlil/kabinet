@@ -12,7 +12,7 @@ import { setCeilingCheck, setUsageHook, type ModelClient } from "../../api/src/l
 import { getState, setState } from "../../api/src/lib/agents.js";
 import { fakeDb } from "../../api/test/fakeDb.js";
 import { greenbookBackfill, greenbookSync, leafletQuality, pageAnomaly } from "../src/jobs/greenbook.js";
-import { alertEvidence, retriageBacklog, triageAlerts } from "../src/agents/alertTriage.js";
+import { alertEvidence, republishUndone, retriageBacklog, triageAlerts } from "../src/agents/alertTriage.js";
 import { probeAfterApprovals } from "../../api/src/agents/workers.js";
 import { getControl, setControl } from "../../api/src/agents/policy.js";
 import { opsTick, projectMonth, projectTokens, uptimeProbe } from "../src/agents/ops.js";
@@ -180,6 +180,14 @@ describe("alert triage agent", () => {
     expect(r).toEqual({ checked: 2, published: 1, left: 1 });
     expect((await d.approval.findMany({ where: { refId: good.id } }))[0]!.status).toBe("approved");
     expect((await d.approval.findMany({ where: { refId: bad.id } }))[0]!.summary).toMatch(/Batch QQ111: Not written on NAFDAC.s page/);
+  });
+
+  it("re-publishes alerts whose automatic approval was undone, through the same checks", async () => {
+    const a = await alert();
+    await d.alert.update({ where: { id: a.id }, data: { status: "retracted", retractReason: "Undone: the automatic approval was reversed", retractedAt: new Date() } });
+    const r = await republishUndone(d as never, { reread: agree });
+    expect(r).toMatchObject({ found: 1, published: 1, toOwner: 0 });
+    expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("approved");
   });
 
   it("PROBE does not roll back when only green rises or the checks come from a load test", async () => {
