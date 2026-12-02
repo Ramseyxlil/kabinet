@@ -21,6 +21,8 @@ jobs:
   bicep:
     name: bicep ${{ github.event_name == 'pull_request' && 'what-if' || inputs.mode }}
     runs-on: ubuntu-latest
+    env:
+      AZURE_RG: ${{ secrets.AZURE_RG }}
     environment: ${{ github.event_name == 'workflow_dispatch' && 'production' || '' }}
     concurrency:
       group: infra-${{ github.ref }}
@@ -42,14 +44,14 @@ jobs:
       - uses: azure/login@v3
         if: github.event_name == 'workflow_dispatch'
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: What-if
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'what-if'
         run: |
-          az deployment group what-if -g "${{ vars.AZURE_RG }}" -f infra/main.bicep -p infra/main.parameters.json --result-format ResourceIdOnly
+          az deployment group what-if -g "$AZURE_RG" -f infra/main.bicep -p infra/main.parameters.json --result-format ResourceIdOnly
       - name: Deploy
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'
         run: |
-          az deployment group create -g "${{ vars.AZURE_RG }}" -n "main-${{ github.run_number }}" -f infra/main.bicep -p infra/main.parameters.json --query properties.provisioningState -o tsv
+          az deployment group create -g "$AZURE_RG" -n "main-${{ github.run_number }}" -f infra/main.bicep -p infra/main.parameters.json --query properties.provisioningState -o tsv

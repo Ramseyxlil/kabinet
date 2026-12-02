@@ -18,6 +18,10 @@ jobs:
   emulator:
     name: release apk on emulator
     runs-on: ubuntu-latest
+    env:
+      KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
+      FUNC_URL: ${{ secrets.FUNC_URL }}
+      PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
     environment: production
     timeout-minutes: 45
     steps:
@@ -31,12 +35,12 @@ jobs:
           ls -la release
       - uses: azure/login@v3
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Read reviewer code from Key Vault
         run: |
-          kv="${{ vars.KEY_VAULT_NAME }}"
+          kv="$KEY_VAULT_NAME"
           code=$(az keyvault secret show --vault-name "$kv" -n reviewer-otp-code --query value -o tsv)
           echo "::add-mask::$code"
           echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
@@ -46,8 +50,7 @@ jobs:
           key=$(az keyvault secret show --vault-name "$kv" -n functions-key --query value -o tsv)
           echo "::add-mask::$key"
           echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
-          echo "FUNC_URL=${{ vars.FUNC_URL }}" >> "$GITHUB_ENV"
-          echo "API_BASE=${{ vars.PUBLIC_BASE_URL }}" >> "$GITHUB_ENV"
+          echo "API_BASE=$PUBLIC_BASE_URL" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

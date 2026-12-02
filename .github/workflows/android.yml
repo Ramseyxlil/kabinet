@@ -88,6 +88,8 @@ jobs:
     # Release builds only from tags whose commit is on main.
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    env:
+      PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
     environment: production
     timeout-minutes: 45
     defaults:
@@ -102,7 +104,7 @@ jobs:
         run: |
           git fetch --no-tags origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main; release builds come only from main"; exit 1; }
-          [ -n "${{ vars.PUBLIC_BASE_URL }}" ] || { echo "::error::set the PUBLIC_BASE_URL repository variable (the API address built into the app)"; exit 1; }
+          [ -n "$PUBLIC_BASE_URL" ] || { echo "::error::set the PUBLIC_BASE_URL repository secret (the API address built into the app)"; exit 1; }
       - name: Free disk space (the NDK and the Gradle cache need room)
         working-directory: .
         run: |
@@ -145,8 +147,8 @@ jobs:
           else
             VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)-check"
           fi
-          flutter build appbundle --release --dart-define=API_BASE=${{ vars.PUBLIC_BASE_URL }}
-          flutter build apk --release --dart-define=API_BASE=${{ vars.PUBLIC_BASE_URL }}
+          flutter build appbundle --release --dart-define=API_BASE=$PUBLIC_BASE_URL
+          flutter build apk --release --dart-define=API_BASE=$PUBLIC_BASE_URL
           mkdir -p ../release
           cp build/app/outputs/bundle/release/app-release.aab "../release/kabinet-$VERSION.aab"
           cp build/app/outputs/flutter-apk/app-release.apk "../release/kabinet-$VERSION-universal.apk"
@@ -168,8 +170,8 @@ jobs:
           fi
           echo "::warning::first build did not finish; building once more"
           ./android/gradlew --stop -p android || true
-          flutter build appbundle --release --dart-define=API_BASE=${{ vars.PUBLIC_BASE_URL }}
-          flutter build apk --release --dart-define=API_BASE=${{ vars.PUBLIC_BASE_URL }}
+          flutter build appbundle --release --dart-define=API_BASE=$PUBLIC_BASE_URL
+          flutter build apk --release --dart-define=API_BASE=$PUBLIC_BASE_URL
           mkdir -p ../release
           cp build/app/outputs/bundle/release/app-release.aab "../release/kabinet-$VERSION.aab"
           cp build/app/outputs/flutter-apk/app-release.apk "../release/kabinet-$VERSION-universal.apk"
@@ -215,6 +217,10 @@ jobs:
     needs: [build, plan]
     if: needs.plan.outputs.matrix != '[]'
     runs-on: ubuntu-latest
+    env:
+      KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
+      FUNC_URL: ${{ secrets.FUNC_URL }}
+      PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
     timeout-minutes: 45
     environment: production
     strategy:
@@ -238,12 +244,12 @@ jobs:
           echo "NEW_APK=$(ls release/*.apk)" >> "$GITHUB_ENV"
       - uses: azure/login@v3
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Read reviewer code and function key from Key Vault
         run: |
-          kv="${{ vars.KEY_VAULT_NAME }}"
+          kv="$KEY_VAULT_NAME"
           code=$(az keyvault secret show --vault-name "$kv" -n reviewer-otp-code --query value -o tsv)
           echo "::add-mask::$code"
           echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
@@ -253,8 +259,7 @@ jobs:
           key=$(az keyvault secret show --vault-name "$kv" -n functions-key --query value -o tsv)
           echo "::add-mask::$key"
           echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
-          echo "FUNC_URL=${{ vars.FUNC_URL }}" >> "$GITHUB_ENV"
-          echo "API_BASE=${{ vars.PUBLIC_BASE_URL }}" >> "$GITHUB_ENV"
+          echo "API_BASE=$PUBLIC_BASE_URL" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -320,6 +325,10 @@ jobs:
     needs: [build, plan]
     if: needs.plan.outputs.rest != '[]'
     runs-on: ubuntu-latest
+    env:
+      KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
+      FUNC_URL: ${{ secrets.FUNC_URL }}
+      PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
     timeout-minutes: 45
     environment: production
     strategy:
@@ -343,12 +352,12 @@ jobs:
           echo "NEW_APK=$(ls release/*.apk)" >> "$GITHUB_ENV"
       - uses: azure/login@v3
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Read reviewer code and function key from Key Vault
         run: |
-          kv="${{ vars.KEY_VAULT_NAME }}"
+          kv="$KEY_VAULT_NAME"
           code=$(az keyvault secret show --vault-name "$kv" -n reviewer-otp-code --query value -o tsv)
           echo "::add-mask::$code"
           echo "REVIEWER_CODE=$code" >> "$GITHUB_ENV"
@@ -358,8 +367,7 @@ jobs:
           key=$(az keyvault secret show --vault-name "$kv" -n functions-key --query value -o tsv)
           echo "::add-mask::$key"
           echo "FUNC_KEY=$key" >> "$GITHUB_ENV"
-          echo "FUNC_URL=${{ vars.FUNC_URL }}" >> "$GITHUB_ENV"
-          echo "API_BASE=${{ vars.PUBLIC_BASE_URL }}" >> "$GITHUB_ENV"
+          echo "API_BASE=$PUBLIC_BASE_URL" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

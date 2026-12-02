@@ -80,8 +80,12 @@ Created by [`infra/scripts/bootstrap-secrets.sh`](../infra/scripts/bootstrap-sec
 
 ## GitHub repository settings (for maintainers who deploy)
 
-Repository **variables**: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RG`, `KEY_VAULT_NAME`, `WEB_APP_NAME`, `FUNC_APP_NAME`, `PUBLIC_BASE_URL`, `FUNC_URL`, `SOURCE_URL`.
+Setup values are stored as secrets, not variables, so GitHub masks them in public logs. Workflows read them through `env:`, never inline in a script.
 
-**Secrets** in the `production` environment only (pull requests from forks cannot read them): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, `GOOGLE_SERVICES_JSON`, `INFRA_PARAMETERS_JSON` (base64 of your `infra/main.parameters.json`).
+Repository **variable**: `SOURCE_URL` (the public source link, not secret).
+
+Repository **secret**: `PUBLIC_BASE_URL` (the site build in the `api test` job needs it; forks get an empty value and build against localhost).
+
+**Secrets** in the `production` environment only (pull requests from forks cannot read them): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RG`, `KEY_VAULT_NAME`, `WEB_APP_NAME`, `FUNC_APP_NAME`, `FUNC_URL`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, `GOOGLE_SERVICES_JSON`, `INFRA_PARAMETERS_JSON` (base64 of your `infra/main.parameters.json`).
 
 `infra/main.parameters.json` is git-ignored. Start from [`infra/main.parameters.example.json`](../infra/main.parameters.example.json).
