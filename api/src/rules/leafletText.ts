@@ -46,6 +46,26 @@ export function findAgeLimit(text: string | null | undefined): AgeLimit | null {
 }
 
 /** True when the text gives dosing or use guidance for children of some age. */
+/**
+ * The youngest age the leaflet gives children a use or dose for ("children over 6 years",
+ * "children 2 to 5 years", "children aged 12 years and over"), in years, or null. A child younger
+ * than this has no stated use in the leaflet.
+ */
+export function lowestChildAge(text: string | null | undefined): number | null {
+  if (!text) return null;
+  const pats = [
+    /\b(?:children|child|adolescents)\s+(?:aged\s+)?(?:over|above|from|older\s+than)\s+(?:the\s+age\s+of\s+)?(\d{1,2})\s*(years?|yrs?|months?)/gi,
+    /\b(?:children|child|adolescents)\s+(?:aged\s+)?(\d{1,2})\s*(?:to|-|–)\s*\d{1,2}\s*(years?|yrs?|months?)/gi,
+    /\b(?:children|child|adolescents)\s+aged\s+(\d{1,2})\s*(years?|yrs?|months?)\s+(?:and|or)\s+(?:over|above|older)/gi,
+  ];
+  let low: number | null = null;
+  for (const re of pats) for (const m of text.matchAll(re)) {
+    const y = toYears(Number(m[1]), m[2]!);
+    if (low === null || y < low) low = y;
+  }
+  return low;
+}
+
 export function mentionsChildUse(text: string | null | undefined): boolean {
   if (!text) return false;
   return /\b(children|child|infants?|paediatric|pediatric)\b[^.]{0,80}\b(\d+(\.\d+)?\s*(mg|ml|tablet|teaspoon|spoon)|dose|years?)/i.test(text);

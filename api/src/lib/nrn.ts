@@ -29,7 +29,8 @@ export function normalizeBatch(input: string | null | undefined): string | null 
     .toUpperCase()
     .replace(/\b(BATCH|LOT)\s*(NO|NUMBER)?\.?|\bB\.\s*NO\.?/g, "")
     .replace(/[:#\s\-/.]/g, "");
-  return s.length ? s : null;
+  // "??" or "--" from a smudged label is not a batch.
+  return /[A-Z0-9]/.test(s) ? s : null;
 }
 
 /** Normalised product name for fuzzy matching. */

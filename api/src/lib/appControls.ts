@@ -10,7 +10,7 @@ export const FEATURES = [
   "fasting_mode", "monthly_sweep", "voice_first", "home_widget", "weekly_voice_digest", "pgx_checks",
   "antibiotic_course", "malaria_nudge", "discharge_mode", "bp_sugar_log", "pharmacy_check",
   // v2.0
-  "ask_kabinet", "health_profile", "immunisation", "home_products", "who_alerts", "pharmacy_finder", "leaflet_interactions",
+  "ask_kabinet", "health_profile", "immunisation", "home_products", "who_alerts", "pharmacy_finder", "leaflet_interactions", "family_duplicates",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 export type Lang2 = { en: string; pcm: string };
@@ -86,6 +86,8 @@ export const DEFAULT_CONTROLS: AppControls = {
     who_alerts: { on: true, message: offMsg("WHO alerts"), minAppVersion: "2.0.0" },
     pharmacy_finder: { on: true, message: offMsg("The pharmacy finder"), minAppVersion: "2.0.0" },
     leaflet_interactions: { on: false, message: offMsg("Leaflet interaction checks"), minAppVersion: "2.0.0" },
+    // Safety principle 6, a new rule: off until the owner approves it.
+    family_duplicates: { on: false, message: offMsg("Family-wide duplicate checks") },
   },
   minVersion: "1.0.0",
   latestVersion: "1.1.0",

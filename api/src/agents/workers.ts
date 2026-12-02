@@ -92,7 +92,7 @@ export function bestHelp(text: string): (typeof HELP_DOCS)[number] | null {
 
 const PRIVACY = /\b(delete|deletion|erase|export|my data|privacy|ndpa|consent|remove my account)\b/i;
 const ABUSE = /\b(harass|harassment|abuse|threat|spam|stalk|scam)\b/i;
-const MEDICAL = /\b(dose|dosage|how much|should i take|side effect|pregnan|symptom|pain|fever|sick)\b/i;
+const MEDICAL = /\b(doses?|dosage|how much|how many|should i take|can i take|side effects?|pregnan\w*|breast\s?feed\w*|symptoms?|pain|fever|sick|safe (?:for|in|during|with))\b/i;
 
 type Reply = { by: string; at: string; body: string; tag?: string };
 

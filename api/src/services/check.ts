@@ -2,7 +2,7 @@ import { parsePackDate } from "../lib/dates.js";
 import type { Db } from "../lib/db.js";
 import { lookupProduct } from "../lib/greenbook.js";
 import { pj } from "../lib/json.js";
-import { normalizeNrn } from "../lib/nrn.js";
+import { normalizeBatch, normalizeNrn } from "../lib/nrn.js";
 import { decideVerdict, DISCLAIMER, HEADLINES, type Reason, type Verdict } from "../lib/verdict.js";
 import { doseQuotes } from "../rules/leafletText.js";
 import { evaluateRules, type Lang, type RuleAlert, type RuleHit, type RulePack, type RulePerson } from "../rules/engine.js";
@@ -126,8 +126,51 @@ export async function runCheck(
     alerts,
     leafletText,
   });
+  // A NAFDAC recall that names some batches of this product, when the pack's batch was not read:
+  // the batch check is unknown, so it can never pass as green (safety principle 1).
+  if (!normalizeBatch(fields.batch)) {
+    for (const a of alerts) {
+      if (a.batches.some((b) => normalizeBatch(b)) && a.nrns.some((x) => normalizeNrn(x) === nrn)) {
+        hits.push({
+          ruleId: "ALERT_BATCH_UNREAD",
+          severity: "amber",
+          text: {
+            en: `NAFDAC has an alert for some batches of this product ("${a.title}"). We could not read the batch on your pack. Check the batch number on the pack, or ask your pharmacist before you take it.`,
+            pcm: `NAFDAC get alert for some batch of this product ("${a.title}"). We no fit read the batch for your pack. Check the batch number for the pack, or ask your pharmacist before you take am.`,
+          },
+          data: { alertId: a.id },
+        });
+        break;
+      }
+    }
+  }
   // WHO Medical Product Alerts: by name and batch, always amber.
   for (const r of await whoReasons(d, fields.name ?? product?.name ?? null, fields.batch ?? null)) hits.push(r);
+  // Family-wide duplicates (safety principle 6): the same ingredient in someone else's active pack in
+  // this household, so doses are not mixed up between people. Amber, behind its flag until approved.
+  if (ctx.householdId && ctx.person && ingredients.length) {
+    const controls = await getControls(d);
+    if (flagOn("family_duplicates", controls.features.family_duplicates, {})) {
+      const others = await d.pack.findMany({ where: { householdId: ctx.householdId, status: "active", deletedAt: null, personId: { not: ctx.person.id } } });
+      const mine = new Set(ingredients.map((i) => i.toLowerCase().trim()));
+      const seen = new Set<string>();
+      for (const o of others) {
+        const shared = pj<string[]>(o.ingredients, []).find((i) => mine.has(i.toLowerCase().trim()));
+        if (!shared || seen.has(o.id) || o.id === ctx.excludePackId) continue;
+        seen.add(o.id);
+        const owner = o.personId ? (await d.person.findFirst({ where: { id: o.personId } }))?.displayName ?? "someone else" : "someone else";
+        hits.push({
+          ruleId: "FAMILY_DUPLICATE",
+          severity: "amber",
+          text: {
+            en: `${owner} also has ${shared} (${o.name}). Keep the packs apart and check the label before each dose, so the medicines are not mixed up.`,
+            pcm: `${owner} sef get ${shared} (${o.name}). Keep the packs separate and check the label before every dose, make una no mix am up.`,
+          },
+          data: { otherPack: o.name, ingredient: shared },
+        });
+      }
+    }
+  }
   // Leaflet-stated interactions (safety principle 7): off until the owner switches them on.
   if (ctx.person && cabinet.length && leafletText) {
     const controls = await getControls(d);

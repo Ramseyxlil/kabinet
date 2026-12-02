@@ -160,3 +160,14 @@ Every Google piece lives in one Google Cloud project (named in the private opera
   - **Roll back:** the Function App was rolled back to the Phase 3 build. The first rollback zip had Windows path separators, so the functions were down for about 10 minutes until it was re-zipped.
   - **The fix:** the API's health check now reports the newest migration it has applied, and the Functions deploy waits for it. If the API is not deployed, the Functions are not deployed either.
   - **The test:** the SHIELD test that failed in CI found a real timing bug (activity in the same millisecond as a restriction counted as later activity); it is fixed.
+
+## v2.0 Phase 6 (2 Dec 2026)
+
+- **The safety suite found five gaps, all closed by making the verdict stricter.** None turned a check that is red today into anything milder.
+  1. **Unknown registration status:** a Greenbook entry with no status counted as registered (green). It is now amber.
+  2. **Unread batch on a batch recall:** when a NAFDAC alert names some batches and the pack's batch could not be read, no check fired. The check now gives amber ("we could not read the batch on your pack").
+  3. **Placeholder batch:** a batch of "??" from a smudged label counted as read. A batch with no letter or digit is now unread.
+  4. **Age:** a leaflet that gives children a use only from some age ("children over 6 years") left a younger child green. That child now gets the existing amber "not clear for this age" (R5B). This change to a launch rule's reading is in the pharmacist review list.
+  5. **ECHO's medical words:** ECHO missed some medical questions ("how many tablets", "pregnancy"). Its word list is wider, and those questions get the "ask your pharmacist" reply.
+- **Family-wide duplicates (safety principle 6) are a new amber check behind `family_duplicates`, off until approved.** The same ingredient in another person's active pack in the household gives an amber reason to keep the packs apart. It is new, so per principle 9 it waits for the owner's sign-off (it is in the rules list in Mission control).
+- **A NAFDAC number run together without a separator ("A41001") is not read as a number:** amber, never green. The confirm screen asks for it in the usual form.

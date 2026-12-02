@@ -52,7 +52,17 @@ export function decideVerdict(input: VerdictInput): { verdict: Verdict; reasons:
   } else {
     const status = (input.product.status ?? "").toLowerCase();
     const regLapsed = input.product.expiryDate && input.product.expiryDate.getTime() < now.getTime();
-    if (status && status !== "active") {
+    if (!status) {
+      // An unknown registration status is not a passed check (no false green).
+      reasons.push({
+        code: "REGISTRATION_UNKNOWN",
+        severity: "amber",
+        text: {
+          en: "The Greenbook does not say whether this registration is active. Ask your pharmacist to check it.",
+          pcm: "The Greenbook no talk whether this registration still dey active. Make your pharmacist check am.",
+        },
+      });
+    } else if (status !== "active") {
       reasons.push({
         code: "REGISTRATION_NOT_ACTIVE",
         severity: "amber",

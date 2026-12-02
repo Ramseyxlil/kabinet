@@ -1,6 +1,6 @@
 import rulesData from "./rules.v1.json" with { type: "json" };
 import { allergyTargets, classOf, splitIngredients } from "./ingredients.js";
-import { findAgeLimit, findPregnancyStatements, mentionsChildUse } from "./leafletText.js";
+import { findAgeLimit, findPregnancyStatements, lowestChildAge, mentionsChildUse } from "./leafletText.js";
 import { normalizeBatch, normalizeNrn } from "../lib/nrn.js";
 import { isExpired } from "../lib/dates.js";
 
@@ -131,6 +131,10 @@ export function evaluateRules(input: RuleInput): RuleHit[] {
         hits.push(hit("R5B_AGE_UNCLEAR_CHILD", { ageBand: band.label.en }, { pcm: { ageBand: band.label.pcm } }));
       } else if (isChild && !limit && !mentionsChildUse(input.leafletText)) {
         hits.push(hit("R5B_AGE_UNCLEAR_CHILD", { ageBand: band.label.en }, { pcm: { ageBand: band.label.pcm } }));
+      } else {
+        // The leaflet gives children a use only from some age, and this person may be younger: unclear, never green.
+        const youngest = lowestChildAge(input.leafletText);
+        if (youngest !== null && band.min < youngest && band.max < 18) hits.push(hit("R5B_AGE_UNCLEAR_CHILD", { ageBand: band.label.en }, { pcm: { ageBand: band.label.pcm } }));
       }
     }
 
