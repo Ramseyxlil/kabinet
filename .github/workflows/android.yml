@@ -28,10 +28,10 @@ permissions:
   id-token: write
   contents: write
 
-# Branch runs may cancel older branch runs. Tag (release) runs are never cancelled.
+# Branch runs may cancel older branch runs. Tag (release) runs and manual runs are never cancelled.
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' }}
 
 jobs:
   test:
