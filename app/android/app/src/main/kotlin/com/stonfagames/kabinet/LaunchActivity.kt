@@ -70,6 +70,15 @@ class LaunchActivity : Activity() {
             if (live != null && !live.isFinishing && !live.isDestroyed) live.deliver(target) else MainActivity.heldIntent = target
             existing.moveToFront()
             finishAndRemoveTask()
+        } else if (olderAndroidOtherTask() != null) {
+            // Android 9 and older: appTasks can leave out Kabinet's own task while the photo picker
+            // is on top and MainActivity was destroyed behind it (2 Dec 2026, API 26: a second
+            // MainActivity). The running-tasks list still has it: hold the intent for the
+            // MainActivity Android recreates there, and bring that task forward.
+            MainActivity.heldIntent = target
+            @Suppress("DEPRECATION")
+            getSystemService(ActivityManager::class.java)?.moveTaskToFront(olderAndroidOtherTask()!!, 0)
+            finishAndRemoveTask()
         } else {
             // No live MainActivity. If Android destroyed one in this task, CLEAR_TOP with SINGLE_TOP
             // reuses it (recreated, onNewIntent) instead of adding a second one.
@@ -80,5 +89,14 @@ class LaunchActivity : Activity() {
         // No animation for the hand-over: the user only sees MainActivity.
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
+    }
+
+    /** Android 9 and older: another live task of this app, from the running-tasks list (which
+     * still returns an app's own tasks). Null on Android 10 and later, where appTasks is complete. */
+    private fun olderAndroidOtherTask(): Int? {
+        if (android.os.Build.VERSION.SDK_INT >= 29) return null
+        @Suppress("DEPRECATION")
+        val running = runCatching { getSystemService(ActivityManager::class.java)?.getRunningTasks(10) }.getOrNull().orEmpty()
+        return running.firstOrNull { it.id != taskId && it.numActivities > 0 && it.baseActivity?.packageName == packageName }?.id
     }
 }
