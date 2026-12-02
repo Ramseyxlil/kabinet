@@ -958,8 +958,13 @@ def sign_in_and_add_child():
     time.sleep(5)
     screenshot("03-signed-in")
     if not v2:
-        # 1.x returns to Today shortly after signing in: let it settle, then reopen the form if gone.
+        # 1.x may return to Today shortly after signing in, and may ask for notifications first:
+        # answer any dialog, then reopen the form only if it is gone.
         time.sleep(4)
+        for _ in range(3):
+            if not handle_system_dialogs(dump()):
+                break
+        wait_for(r"^Age group$|Your health details|^Family", timeout=30)
     if v2 or find(r"^Age group$|Your health details", dump()) is None:
         tap(r"^Family", timeout=60)
         tap(r"^Add a person$", scroll=True)
