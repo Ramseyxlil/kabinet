@@ -64,7 +64,7 @@ void main() {
     Finder tab(String label) => find.descendant(of: find.byType(KabinetNavBar), matching: find.text(label));
     await binding.traceAction(() async {
       for (var i = 0; i < 20; i++) {
-        await t.tap(tab(['Cabinet', 'Alerts', 'Family', 'Today'][i % 4]));
+        await t.tap(tab(['Cabinet', 'Family', 'Me', 'Today'][i % 4]));
         await frames(t, 8);
       }
     }, reportKey: 'tab_switching');
@@ -73,7 +73,7 @@ void main() {
     final semantics = t.ensureSemantics();
     await binding.traceAction(() async {
       for (var i = 0; i < 20; i++) {
-        await t.tap(tab(['Cabinet', 'Alerts', 'Family', 'Today'][i % 4]));
+        await t.tap(tab(['Cabinet', 'Family', 'Me', 'Today'][i % 4]));
         await frames(t, 8);
       }
     }, reportKey: 'tab_switching_talkback');
