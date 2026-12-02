@@ -918,6 +918,40 @@ def icons_mode():
     return results
 
 
+def offline_sync_check():
+    """Mark a dose Taken with no network, reconnect, and check the server got it exactly once."""
+    api = reviewer_api()
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 120))
+    tap(r"^Today", timeout=30)
+    time.sleep(2)
+    if find(r"^Taken$", dump()) is None:
+        swipe_up()
+    if find(r"^Taken$", dump()) is None:
+        note("no dose card on Today at this time; offline dose sync not exercised")
+        return "no dose due"
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    note("airplane mode on")
+    time.sleep(3)
+    tap(r"^Taken$", timeout=20)
+    screenshot("21-dose-taken-offline")
+    time.sleep(3)
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    note("airplane mode off")
+    count = 0
+    for _ in range(12):
+        time.sleep(10)
+        doses = api("GET", f"/api/doses?since={since}").get("doses", [])
+        count = len([x for x in doses if x.get("status") == "taken"])
+        if count:
+            break
+    time.sleep(15)
+    doses = api("GET", f"/api/doses?since={since}").get("doses", [])
+    count = len([x for x in doses if x.get("status") == "taken"])
+    note(f"doses synced after reconnecting: {count}")
+    assert count == 1, f"the offline dose synced {count} times, expected exactly once"
+    return "synced once"
+
+
 def full_mode():
     adb("shell", "am", "start", "-n", f"{PKG}/.LaunchActivity")
     note("launched release app")
@@ -964,6 +998,7 @@ def full_mode():
     screenshot("07-verdict-red-reason")
 
     results["push_seconds"] = push_test() if os.environ.get("NOTIF") != "deny" and os.environ.get("PUSH") != "skip" else None
+    results["offline_dose"] = offline_sync_check()
     return results
 
 
