@@ -344,7 +344,8 @@ jobs:
       KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
       FUNC_URL: ${{ secrets.FUNC_URL }}
       PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
-    timeout-minutes: 45
+    # The 30 real-world photos take about two minutes each.
+    timeout-minutes: ${{ matrix.mode == 'photos' && 90 || 45 }}
     environment: production
     strategy:
       fail-fast: false
