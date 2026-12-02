@@ -413,7 +413,7 @@ export const keywordRouter: Router = async (raw) => {
   if (/^(what'?s|what is) (the )?status|how are things|all good\??$/.test(l)) return { tool: "status", args: {} };
   if (/what needs me|anything (for|need) me|waiting for me/.test(l)) return { tool: "needs_me", args: {} };
   if (/\b(metrics|kpis?|retention|growth|traction|investor|yc)\b/.test(l)) return { tool: "metrics", args: {} };
-  if (/how many (households|families|people|users).*(joined|signed up|new)/.test(l)) {
+  if (/how many (?:new )?(households|families|people|users).*(joined|signed up|new)/.test(l)) {
     const n = l.match(/last (\d+) days/)?.[1];
     return { tool: "signups", args: { days: n ? Number(n) : l.includes("month") ? 30 : l.includes("today") ? 1 : 7 } };
   }

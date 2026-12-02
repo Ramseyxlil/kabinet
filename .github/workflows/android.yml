@@ -18,6 +18,11 @@ on:
         description: "Run only emulator jobs whose name matches this regex (empty: the full matrix). Add 'performance' to include the performance job."
         required: false
         default: ""
+      release_build:
+        description: "On main: run the safety suite, build the signed AAB and APK and run the emulator jobs. Never publishes; the owner tags and publishes."
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   id-token: write
@@ -69,7 +74,7 @@ jobs:
 
   safety:
     name: safety suite
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_build && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -85,8 +90,8 @@ jobs:
   build:
     name: signed build
     needs: [test, crawl, safety]
-    # Release builds only from tags whose commit is on main.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Release builds only from tags whose commit is on main, or a manual release build on main.
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_build && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     env:
       PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
@@ -139,11 +144,14 @@ jobs:
           KABINET_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KABINET_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KABINET_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_BUILD: ${{ inputs.release_build }}
         run: |
           # Version name and code come from pubspec.yaml (for example 1.0.4+5). Bump them there for each release.
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             grep -q "^version: $VERSION+" pubspec.yaml || { echo "pubspec version does not match tag $GITHUB_REF_NAME"; exit 1; }
+          elif [[ "$RELEASE_BUILD" == "true" ]]; then
+            VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
           else
             VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)-check"
           fi
@@ -160,11 +168,14 @@ jobs:
           KABINET_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KABINET_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KABINET_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_BUILD: ${{ inputs.release_build }}
         run: |
           # Version name and code come from pubspec.yaml (for example 1.0.4+5). Bump them there for each release.
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             grep -q "^version: $VERSION+" pubspec.yaml || { echo "pubspec version does not match tag $GITHUB_REF_NAME"; exit 1; }
+          elif [[ "$RELEASE_BUILD" == "true" ]]; then
+            VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
           else
             VERSION="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)-check"
           fi
@@ -194,7 +205,7 @@ jobs:
       - id: p
         env:
           ONLY: ${{ inputs.only }}
-          ALL: '[{"name": "api26 phone", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api30 phone", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api33 phone", "api": 33, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api33 phone notifications denied", "api": 33, "target": "default", "profile": "pixel_6", "mode": "full", "notif": "deny"}, {"name": "api35 phone", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api30 low-RAM", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full", "ram": 1024, "heap": 128}, {"name": "api33 360x640dp phone", "api": 33, "target": "default", "push": "skip", "profile": "pixel_4", "mode": "full", "skin": "720x1280", "density": "320"}, {"name": "api34 7-inch tablet", "api": 34, "target": "google_apis", "profile": "Nexus 7 2013", "mode": "full"}, {"name": "api34 10-inch tablet", "api": 34, "target": "google_apis", "profile": "pixel_tablet", "mode": "full"}, {"name": "api33 200% font largest display landscape", "api": 33, "target": "default", "push": "skip", "profile": "pixel_6", "mode": "full", "font": "2.0", "wmdensity": "560", "rotate": "1"}, {"name": "api33 camera both photos", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera"}, {"name": "api33 camera with Don''t keep activities", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera", "dontkeep": "1"}, {"name": "api33 airplane mode", "api": 33, "target": "default", "profile": "pixel_6", "mode": "offline"}, {"name": "api26 launch paths", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api30 launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api33 launch paths", "api": 33, "target": "default", "profile": "pixel_6", "mode": "launch"}, {"name": "api35 launch paths", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "launch"}, {"name": "api30 low-RAM launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch", "ram": 1024, "heap": 128}, {"name": "api26 app icons", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api30 app icons", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api33 app icons", "api": 33, "target": "default", "profile": "pixel_6", "mode": "icons"}, {"name": "api35 app icons", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "icons"}]'
+          ALL: '[{"name": "api26 phone", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api30 phone", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full"}, {"name": "api33 phone", "api": 33, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api33 phone notifications denied", "api": 33, "target": "default", "profile": "pixel_6", "mode": "full", "notif": "deny"}, {"name": "api35 phone", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "full"}, {"name": "api30 low-RAM", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "full", "ram": 1024, "heap": 128}, {"name": "api33 360x640dp phone", "api": 33, "target": "default", "push": "skip", "profile": "pixel_4", "mode": "full", "skin": "720x1280", "density": "320"}, {"name": "api34 7-inch tablet", "api": 34, "target": "google_apis", "profile": "Nexus 7 2013", "mode": "full"}, {"name": "api34 10-inch tablet", "api": 34, "target": "google_apis", "profile": "pixel_tablet", "mode": "full"}, {"name": "api33 200% font largest display landscape", "api": 33, "target": "default", "push": "skip", "profile": "pixel_6", "mode": "full", "font": "2.0", "wmdensity": "560", "rotate": "1"}, {"name": "api33 camera both photos", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera"}, {"name": "api33 camera with Don''t keep activities", "api": 33, "target": "default", "profile": "pixel_6", "mode": "camera", "dontkeep": "1"}, {"name": "api33 airplane mode", "api": 33, "target": "default", "profile": "pixel_6", "mode": "offline"}, {"name": "api33 TalkBack labels", "api": 33, "target": "default", "profile": "pixel_6", "mode": "a11y"}, {"name": "api26 launch paths", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api30 launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch"}, {"name": "api33 launch paths", "api": 33, "target": "default", "profile": "pixel_6", "mode": "launch"}, {"name": "api35 launch paths", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "launch"}, {"name": "api30 low-RAM launch paths", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "launch", "ram": 1024, "heap": 128}, {"name": "api26 app icons", "api": 26, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api30 app icons", "api": 30, "target": "google_apis", "profile": "pixel_4", "mode": "icons"}, {"name": "api33 app icons", "api": 33, "target": "default", "profile": "pixel_6", "mode": "icons"}, {"name": "api35 app icons", "api": 35, "target": "google_apis", "profile": "pixel_6", "mode": "icons"}]'
         run: |
           python3 - <<'EOF'
           import json, os, re

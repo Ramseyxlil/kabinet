@@ -6,7 +6,7 @@
     "generate": "prisma generate",
     "build": "prisma generate && tsc --noEmit && node scripts/build.mjs",
     "test": "prisma generate && vitest run",
-    "test:safety": "prisma generate && vitest run test/rules.test.ts test/snap.integration.test.ts test/packs.integration.test.ts",
+    "test:safety": "prisma generate && vitest run test/safety.suite.test.ts test/pilot.suite.test.ts test/workforce.test.ts test/rules.test.ts test/snap.integration.test.ts test/packs.integration.test.ts test/ask.test.ts",
     "dev": "tsx watch src/server.ts",
     "migrate:diff": "node scripts/new-migration.mjs",
     "rules:doc": "tsx scripts/export-rules-doc.ts",

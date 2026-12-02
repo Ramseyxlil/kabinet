@@ -277,6 +277,45 @@ def pick_newest_photo():
             time.sleep(1)
 
 
+def tick_checked_fields():
+    """Ticks every "I checked this against the pack" box (fields read below 85% confidence)."""
+    for _ in range(4):
+        root = dump()
+        n = find(r"^I checked this against the pack$", root)
+        if n is None:
+            return
+        x, y = center(n)
+        adb("shell", "input", "tap", str(x), str(y))
+        note("ticked a low-confidence field as checked")
+        time.sleep(0.8)
+
+
+def a11y_mode():
+    """What a screen reader such as TalkBack reads: every control on the main screens has a name."""
+    onboarding()
+    unnamed = []
+    for tab in ["Today", "Cabinet", "Family", "Me"]:
+        try:
+            tap(rf"^{tab}$", timeout=30)
+        except TimeoutError:
+            unnamed.append(f"tab {tab} not found")
+            continue
+        time.sleep(1.5)
+        root = dump()
+        screenshot(f"a11y-{tab.lower()}")
+        for n in root.iter("node"):
+            if n.get("clickable") == "true" and n.get("enabled") == "true":
+                text = (n.get("text") or "").strip()
+                desc = (n.get("content-desc") or "").strip()
+                kids = " ".join((k.get("text") or "") + (k.get("content-desc") or "") for k in n.iter("node")).strip()
+                if not (text or desc or kids):
+                    unnamed.append(f"{tab}: {n.get('class')} at {n.get('bounds')}")
+    note(f"controls without a spoken name: {len(unnamed)}")
+    for u in unnamed:
+        note(f"  unnamed {u}")
+    return {"unnamed": len(unnamed)}
+
+
 def snap_from_gallery(photo, person=None):
     push_photo(photo)
     tap_snap()
@@ -286,6 +325,7 @@ def snap_from_gallery(photo, person=None):
     tap(r"^Use this photo$", timeout=30)
     tap(r"Skip, the front shows everything", timeout=30)
     wait_for(r"Check what we read", timeout=90)
+    tick_checked_fields()
     tap(r"^Looks right$", scroll=True)
     wait_for(r"Who is this medicine for")
     if person:
@@ -395,8 +435,12 @@ def onboarding():
         wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
     tap(r"^Continue$", scroll=True)
-    tap(r"^Not now$", scroll=True)
-    wait_for(r"Check your first medicine")
+    wait_for(r"What Kabinet does", timeout=30)
+    tap(r"^Continue$", scroll=True)
+    wait_for(r"Your health stays yours", timeout=30)
+    tap(r"^Start$", scroll=True)
+    wait_for(r"^Today$", timeout=60)
+    screenshot("01-today")
 
 
 def camera_mode():
@@ -701,6 +745,8 @@ def main():
         results = offline_mode()
     elif MODE == "icons":
         results = icons_mode()
+    elif MODE == "a11y":
+        results = a11y_mode()
     else:
         results = full_mode()
     bad = check_logcat()
@@ -710,6 +756,8 @@ def main():
         f.write("\n".join(log) + "\n" + str(results) + "\n")
     if bad:
         print("\n".join(bad[:40]))
+        sys.exit(APP_FAILURE)
+    if MODE == "a11y" and results.get("unnamed"):
         sys.exit(APP_FAILURE)
     if MODE == "full":
         verdicts = {k: results.get(k) for k in ("green", "amber", "red")}
@@ -808,8 +856,12 @@ def full_mode():
     wait_for(r"Check every medicine before your family takes it", timeout=90)
     screenshot("00-welcome")
     tap(r"^Continue$", scroll=True)
-    tap(r"^Not now$", scroll=True)
-    wait_for(r"Check your first medicine")
+    wait_for(r"What Kabinet does", timeout=30)
+    tap(r"^Continue$", scroll=True)
+    wait_for(r"Your health stays yours", timeout=30)
+    tap(r"^Start$", scroll=True)
+    wait_for(r"^Today$", timeout=60)
+    screenshot("01-today")
 
     v = snap_from_gallery("green-front.png")
     screenshot("01-verdict-green")

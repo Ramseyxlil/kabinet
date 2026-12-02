@@ -33,7 +33,7 @@ export async function pilotRoutes(app: FastifyInstance) {
 
   app.get("/api/admin/v2/pilot/brief", async (req) => brief(await ctxFor(req, randomUUID())));
 
-  app.post("/api/admin/v2/pilot/ask", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
+  app.post("/api/admin/v2/pilot/ask", { config: { rateLimit: { max: Number(process.env.PILOT_RATE_MAX ?? 30), timeWindow: "1 minute" } } }, async (req) => {
     const b = z.object({ text: z.string().trim().min(1).max(1000), conversationId: z.string().uuid().optional(), context: z.object({ page: z.string().max(40).optional(), agent: z.string().max(20).optional() }).optional() }).parse(req.body);
     const conversationId = b.conversationId ?? randomUUID();
     return { conversationId, answer: await ask(await ctxFor(req, conversationId), b.text, b.context) };
