@@ -6,7 +6,7 @@
 // and docs/AUTONOMY.md).
 import { normalizeBatch, normalizeNrn } from "../lib/nrn.js";
 import type { AlertExtraction } from "../lib/alerts.js";
-import type { Unclear } from "../lib/alertActions.js";
+import { realBatches, type Unclear } from "../lib/alertActions.js";
 
 export type AlertFields = { type: string; names: string[]; nrns: string[]; batches: string[] };
 
@@ -16,12 +16,15 @@ export function fieldsOf(x: Pick<AlertExtraction, "alertType" | "products">): Al
     type: x.alertType,
     names: products.map((p) => p.name).filter(Boolean),
     nrns: [...new Set(products.map((p) => normalizeNrn(p.nrn)).filter((n): n is string => !!n))].sort(),
-    batches: [...new Set(products.flatMap((p) => p.batches ?? []).map((b) => normalizeBatch(b)).filter((b): b is string => !!b))].sort(),
+    batches: [...new Set(realBatches(products.flatMap((p) => p.batches ?? [])).map((b) => normalizeBatch(b)).filter((b): b is string => !!b))].sort(),
   };
 }
 
 const tokens = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 1));
 function sameName(a: string, b: string): boolean {
+  // "Mabthera 500 mg/50 mL" and "Mabthera 500mg/50ml" are the same name.
+  const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (flat(a) === flat(b) || (flat(a).length >= 6 && flat(b).length >= 6 && (flat(a).includes(flat(b)) || flat(b).includes(flat(a))))) return true;
   const x = tokens(a);
   const y = tokens(b);
   if (!x.size || !y.size) return false;
@@ -49,19 +52,30 @@ export function compareFields(maker: AlertFields, checker: AlertFields): Unclear
 
 export type Reread = () => Promise<Pick<AlertExtraction, "alertType" | "products">>;
 
-/** CORE's independent read, retried once from the live page when it disagrees. */
-export async function alertMakerChecker(maker: Pick<AlertExtraction, "alertType" | "products">, reread: Reread): Promise<{ agree: boolean; conflicts: Unclear[]; attempts: number }> {
-  const m = fieldsOf(maker);
-  let conflicts: Unclear[] = [];
-  for (let attempt = 1; attempt <= 2; attempt++) {
+/**
+ * CORE's independent read. If it disagrees with SCOUT's stored read, both are taken again from the
+ * live page (SCOUT's stored read may be older or cut short) and compared once more. Only a conflict
+ * that survives that comes to the owner. `fresh` is the agreed read from the retry, when there was one.
+ */
+export async function alertMakerChecker(maker: Pick<AlertExtraction, "alertType" | "products">, reread: Reread): Promise<{ agree: boolean; conflicts: Unclear[]; attempts: number; fresh?: Pick<AlertExtraction, "alertType" | "products"> }> {
+  const tryCompare = async (m: Pick<AlertExtraction, "alertType" | "products">) => {
     try {
-      conflicts = compareFields(m, fieldsOf(await reread()));
+      return compareFields(fieldsOf(m), fieldsOf(await reread()));
     } catch (e) {
-      conflicts = [{ field: "Source page", value: "", why: `CORE could not re-read the page (${String(e).slice(0, 80)})` }];
+      return [{ field: "Source page", value: "", why: `CORE could not re-read the page (${String(e).slice(0, 80)})` }];
     }
-    if (!conflicts.length) return { agree: true, conflicts: [], attempts: attempt };
+  };
+  const first = await tryCompare(maker);
+  if (!first.length) return { agree: true, conflicts: [], attempts: 1 };
+  let fresh: Pick<AlertExtraction, "alertType" | "products"> | undefined;
+  try {
+    fresh = await reread();
+  } catch {
+    return { agree: false, conflicts: first, attempts: 2 };
   }
-  return { agree: false, conflicts, attempts: 2 };
+  const second = await tryCompare(fresh);
+  if (!second.length) return { agree: true, conflicts: [], attempts: 2, fresh };
+  return { agree: false, conflicts: second, attempts: 2 };
 }
 
 /** Generic maker-checker for agents whose work is a decision a second rule can re-derive. */

@@ -58,12 +58,13 @@ export function scheduleFromQuotes(quotes: string[]): CheckResult["schedule"] {
   return null;
 }
 
-export async function approvedAlertsFor(d: Db, nrn: string | null): Promise<RuleAlert[]> {
+export async function approvedAlertsFor(d: Db, nrn: string | null): Promise<Array<RuleAlert & { notice?: boolean }>> {
   if (!nrn) return [];
   // Alert NRN lists are small JSON arrays; LIKE narrows, the rules engine does the exact match.
   // NAFDAC alerts only: red authenticity comes only from an approved NAFDAC alert. WHO alerts are amber (whoReasons).
-  const rows = await d.alert.findMany({ where: { status: "approved", source: "nafdac", nrns: { contains: nrn } }, select: { id: true, title: true, nrns: true, batches: true } });
-  return rows.map((a) => ({ id: a.id, title: a.title, nrns: pj<string[]>(a.nrns, []), batches: pj<string[]>(a.batches, []) }));
+  const rows = await d.alert.findMany({ where: { status: "approved", source: "nafdac", nrns: { contains: nrn } }, select: { id: true, title: true, nrns: true, batches: true, alertType: true } });
+  // A NAFDAC notice (not a recall or counterfeit alert) only ever gives amber; see runCheck.
+  return rows.map((a) => ({ id: a.id, title: a.title, nrns: pj<string[]>(a.nrns, []), batches: pj<string[]>(a.batches, []), notice: a.alertType === "notice" }));
 }
 
 /** Amber reasons for WHO alerts naming this product (and batch, when the alert lists batches). */
@@ -160,6 +161,15 @@ export async function runCheck(
       }
     }
   }
+  // A NAFDAC notice (a discontinued registration, a poisoning warning) matched by number is amber, never red.
+  const notices = new Set(alerts.filter((x) => x.notice).map((x) => x.id));
+  for (const h of hits) {
+    if (h.ruleId === "R3_NAFDAC_ALERT" && notices.has(h.data.alertId!)) {
+      h.ruleId = "NAFDAC_NOTICE";
+      h.severity = "amber";
+      h.text = { en: `NAFDAC has a notice about this product ("${h.data.alertTitle}"). Ask your pharmacist about it before you take it.`, pcm: `NAFDAC get notice about this product ("${h.data.alertTitle}"). Ask your pharmacist before you take am.` };
+    }
+  }
   // WHO Medical Product Alerts: by name and batch, always amber.
   for (const r of await whoReasons(d, fields.name ?? product?.name ?? null, fields.batch ?? null)) hits.push(r);
   // Family-wide duplicates (safety principle 6): the same ingredient in someone else's active pack in
@@ -226,7 +236,7 @@ export async function runCheck(
     explanation,
     schedule: scheduleFromQuotes(quotes),
     courseType: courseTypeOf(ingredients, product?.atc ?? null),
-    alertIds: hits.filter((h) => h.ruleId === "R3_NAFDAC_ALERT" || h.ruleId === "NAFDAC_NAME_ALERT").map((h) => h.data.alertId!),
+    alertIds: hits.filter((h) => h.ruleId === "R3_NAFDAC_ALERT" || h.ruleId === "NAFDAC_NAME_ALERT" || h.ruleId === "NAFDAC_NOTICE").map((h) => h.data.alertId!),
     timings,
   };
 }

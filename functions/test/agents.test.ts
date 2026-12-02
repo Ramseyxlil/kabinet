@@ -149,12 +149,13 @@ describe("alert triage agent", () => {
         return { alertType: "counterfeit" as const, products: [{ name: "Artemether", nrn: "02-3457", batches: ["BP5208"], manufacturer: null }] };
       },
     });
-    expect(reads).toBe(2);
+    // CORE reads, then both are read again from the live page and compared once more.
+    expect(reads).toBe(3);
     expect(c.needs_approval).toBe(1);
     expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("pending_review");
     const ap = (await d.approval.findMany({}))[0]!;
-    expect(ap.summary).toMatch(/Batch BP5203: Only SCOUT read this/);
-    expect(ap.summary).toMatch(/Batch BP5208: Only CORE read this/);
+    // The retry agreed on BP5208, but that batch is not on NAFDAC's page, so nothing is published.
+    expect(ap.summary).toMatch(/Batch BP5208: Not written on NAFDAC.s page/);
   });
 
   it("maker-checker: a disagreement that clears on the retry is published", async () => {

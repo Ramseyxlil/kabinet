@@ -55,14 +55,17 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
     const pack = await d.pack.findUnique({ where: { id: m.packId } });
     if (!pack || pack.deletedAt) continue;
     const reasons = pj<(Reason & { alertId?: string })[]>(pack.verdictReasons, []);
-    // A name-only match (an unregistered or falsified product with no NAFDAC number) is amber, never red.
-    const nameOnly = m.matchedOn === "name";
+    // A name-only match, or an alert SCOUT published as a notice (alertType "notice"), is amber, never red.
+    const nameOnly = m.matchedOn === "name" || a.alertType === "notice";
     if (!reasons.some((x) => x.alertId === alertId)) {
       const reason = alertReason(alertId, a.title, { verdict: pack.verdict, reasons });
       if (nameOnly) {
         reason.severity = "amber";
-        reason.code = "NAFDAC_NAME_ALERT";
-        reason.text = { en: `NAFDAC has warned about a product with this name (${a.title}). Check the pack with your pharmacist before you take it.`, pcm: `NAFDAC don warn about product wey get this name (${a.title}). Make your pharmacist check the pack before you take am.` };
+        reason.code = a.alertType === "notice" ? "NAFDAC_NOTICE" : "NAFDAC_NAME_ALERT";
+        reason.text =
+          a.alertType === "notice"
+            ? { en: `NAFDAC has a notice about this product (${a.title}). Ask your pharmacist about it before you take it.`, pcm: `NAFDAC get notice about this product (${a.title}). Ask your pharmacist before you take am.` }
+            : { en: `NAFDAC has warned about a product with this name (${a.title}). Check the pack with your pharmacist before you take it.`, pcm: `NAFDAC don warn about product wey get this name (${a.title}). Make your pharmacist check the pack before you take am.` };
       }
       const next = [reason, ...reasons];
       const verdict = nameOnly ? (pack.verdict === "red" ? "red" : "amber") : "red";
@@ -158,7 +161,7 @@ export type TriageInput = {
 };
 
 export type Unclear = { field: string; value: string; why: string };
-export type TriageResult = { decision: "auto_approve" | "auto_skip" | "needs_approval"; reasons: string[]; confidence: number; unclear?: Unclear[] };
+export type TriageResult = { decision: "auto_approve" | "auto_skip" | "needs_approval"; reasons: string[]; confidence: number; unclear?: Unclear[]; /** The type after reading NAFDAC's title (the reader's "other" can become "recall"). */ type?: string };
 
 /** Words on the page that back up each alert type. The type the reader chose must be written there. */
 const TYPE_WORDS: Record<string, RegExp> = {
@@ -218,11 +221,14 @@ export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boo
   const fromTitle = /unregistered|not\s+registered/i.test(a.title) ? "unregistered" : /falsified|counterfeit|fake/i.test(a.title) ? "counterfeit" : /recall|withdraw|mop[\s-]*up/i.test(a.title) ? "recall" : null;
   const typeKey = a.alertType === "substandard" && /falsified|counterfeit|fake/i.test(text) ? "falsified" : a.alertType === "other" && fromTitle ? fromTitle : a.alertType;
   const typeWords = TYPE_WORDS[typeKey];
-  if (!typeWords) unclear.push({ field: "Alert type", value: a.alertType, why: "Not a recall, counterfeit, falsified or unregistered alert" });
-  else if (!typeWords.test(text)) unclear.push({ field: "Alert type", value: a.alertType, why: "The page does not use that word" });
+  // A notice that is not a recall, counterfeit or unregistered alert (a discontinued registration, a
+  // poisoning warning, a watchlist) is published as a notice: it can only ever give amber, never red.
+  const notice = typeKey === "other";
+  if (!typeWords && !notice) unclear.push({ field: "Alert type", value: a.alertType, why: "Not a recall, counterfeit, falsified, unregistered or notice alert" });
+  else if (typeWords && !typeWords.test(text)) unclear.push({ field: "Alert type", value: a.alertType, why: "The page does not use that word" });
 
-  const products = (a.products ?? []).filter((p) => p.name?.trim());
-  if (!products.length) unclear.push({ field: "Product name", value: "", why: "No product name was read" });
+  const products = (a.products ?? []).filter((p) => p.name?.trim()).map((p) => ({ ...p, batches: realBatches(p.batches ?? []) }));
+  if (!products.length && !notice) unclear.push({ field: "Product name", value: "", why: "No product name was read" });
   for (const p of products) if (!nameOnPage(text, p.name)) unclear.push({ field: "Product name", value: p.name, why: "Not written on NAFDAC's page" });
 
   const marked = MARKED.test(text);
@@ -235,19 +241,29 @@ export function triageAlert(a: TriageInput, nrnInGreenbook: (nrn: string) => boo
     if (!exact) unclear.push({ field: "NAFDAC number", value: n, why: "Not written exactly on NAFDAC's page" });
     else if (!nrnInGreenbook(norm!) && !marked) unclear.push({ field: "NAFDAC number", value: n, why: "Not in the Greenbook, and the page does not call the product unregistered or falsified" });
   }
-  const batches = [...new Set([...(a.batches ?? []), ...products.flatMap((p) => p.batches ?? [])])];
+  const batches = realBatches([...new Set([...(a.batches ?? []), ...products.flatMap((p) => p.batches ?? [])])]);
   // No NAFDAC number: a batch-only alert is fine (it matches a pack only on the exact batch); so is an
-  // unregistered or falsified product (it only ever gives amber or red with the alert's words).
-  if (!a.nrns.length && !batches.length && !marked && !products.some((p) => nameInGreenbook(p.name))) {
+  // unregistered or falsified product (it only ever gives amber or red with the alert's words), and a
+  // notice (amber only).
+  if (!a.nrns.length && !batches.length && !marked && !notice && !products.some((p) => nameInGreenbook(p.name))) {
     unclear.push({ field: "NAFDAC number", value: "", why: "No NAFDAC number or batch on the page, and the product is not marked unregistered or falsified" });
   }
   for (const b of batches) if (!batchOnPage(text, b)) unclear.push({ field: "Batch", value: b, why: "Not written on NAFDAC's page" });
 
   const reasons = unclear.map((u) => `${u.field}${u.value ? ` ${u.value}` : ""}: ${u.why}`);
-  if (unclear.length) return { decision: "needs_approval", reasons, confidence: conf, unclear };
+  if (unclear.length) return { decision: "needs_approval", reasons, confidence: conf, unclear, type: typeKey };
   return {
     decision: "auto_approve",
-    reasons: ["Read straight from NAFDAC's page: type, product names, NAFDAC numbers and batches all written there word for word; numbers in the Greenbook or the product marked unregistered or falsified"],
+    reasons: [notice ? "A NAFDAC notice read straight from its page; published as a notice, which only ever gives amber" : "Read straight from NAFDAC's page: type, product names, NAFDAC numbers and batches all written there; numbers in the Greenbook or the product marked unregistered or falsified"],
     confidence: conf,
+    type: typeKey,
   };
+}
+
+/** "All batches", "N/A" or an empty value is not a batch: the alert covers the whole product. */
+export function realBatches(values: string[]): string[] {
+  return values.filter((b) => {
+    const v = (b ?? "").trim();
+    return v.length >= 2 && /[0-9]/.test(v) && !/^(all\b|all[\s-]*batch|every|n\/?a$|none$|various|unknown)/i.test(v);
+  });
 }

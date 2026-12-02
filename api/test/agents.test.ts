@@ -78,9 +78,13 @@ describe("alert triage rules (code decides)", () => {
     expect(r.decision).toBe("needs_approval");
     expect(r.unclear).toEqual([{ field: "NAFDAC number", value: "02-9999", why: "Not written exactly on NAFDAC's page" }]);
   });
-  it("needs approval for an other type, a non-official source, or a field not on the page; the model's own confidence does not decide", () => {
+  it("publishes notices as amber only, and needs approval for a non-official source, or a field not on the page; the model's own confidence does not decide", () => {
     expect(triageAlert({ ...base, modelConfidence: 0.1 }, () => true).decision).toBe("auto_approve");
-    expect(triageAlert({ ...base, alertType: "other", title: "Public Alert No. 042/2026: notice on Artemether/Lumefantrine" }, () => true).decision).toBe("needs_approval");
+    // A notice that is not a recall or counterfeit alert is published as a notice (amber only).
+    const notice = triageAlert({ ...base, alertType: "other", title: "Public Alert No. 042/2026: notice on Artemether/Lumefantrine" }, () => true);
+    expect(notice.decision).toBe("auto_approve");
+    expect(notice.type).toBe("other");
+    expect(notice.reasons[0]).toMatch(/only ever gives amber/);
     // When the reader says "other" but NAFDAC's own title names the type, the title decides.
     expect(triageAlert({ ...base, alertType: "other" }, () => true).decision).toBe("auto_approve");
     expect(triageAlert({ ...base, sourceUrl: "https://example.org/x" }, () => true).decision).toBe("needs_approval");

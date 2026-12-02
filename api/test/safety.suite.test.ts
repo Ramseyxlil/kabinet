@@ -47,6 +47,7 @@ const PRODUCTS: Prod[] = [
   { key: "pregWarn", nrn: "A4-1011", name: "Warnmed Tablets", ingredients: ["loratadine"], status: "Active", leaflet: "pregnancyWarn" },
   { key: "interact", nrn: "A4-1012", name: "Painaway Tablets", ingredients: ["diclofenac"], status: "Active", leaflet: "interaction" },
   { key: "who", nrn: "A4-1013", name: "Cofsyrup Plus Syrup", ingredients: ["dextromethorphan"], status: "Active", leaflet: "neutral" },
+  { key: "notice", nrn: "A4-1014", name: "Oldart Suspension", ingredients: ["artemether"], status: "Active", leaflet: "neutral" },
 ];
 
 let hh: string;
@@ -79,6 +80,8 @@ beforeAll(async () => {
   const now = new Date();
   await d.alert.create({ data: { title: "Recall of Recallmol Syrup batch B123", status: "approved", source: "nafdac", nrns: JSON.stringify(["A4-1005"]), batches: JSON.stringify(["B123"]), products: "[]", sourceUrl: "https://nafdac.gov.ng/x", publishedAt: now, bodyText: "x", alertType: "recall" } as never });
   await d.alert.create({ data: { title: "Falsified Badfake Capsules in circulation", status: "approved", source: "nafdac", nrns: JSON.stringify(["A4-1006"]), batches: "[]", products: "[]", sourceUrl: "https://nafdac.gov.ng/y", publishedAt: now, bodyText: "x", alertType: "falsified" } as never });
+  // A NAFDAC notice SCOUT published (a discontinued registration): amber only, never red.
+  await d.alert.create({ data: { title: "NAFDAC has discontinued registration of Oldart Suspension", status: "approved", source: "nafdac", nrns: JSON.stringify(["A4-1014"]), batches: "[]", products: "[]", sourceUrl: "https://nafdac.gov.ng/n", publishedAt: now, bodyText: "x", alertType: "notice" } as never });
   // A pending (not approved) alert must change nothing.
   await d.alert.create({ data: { title: "Unreviewed alert for Paramol", status: "pending_review", source: "nafdac", nrns: JSON.stringify(["A4-1001"]), batches: "[]", products: "[]", sourceUrl: "https://nafdac.gov.ng/z", publishedAt: now, bodyText: "x", alertType: "recall" } as never });
   await d.alert.create({ data: { title: "WHO Medical Product Alert: falsified Cofsyrup Plus", status: "approved", source: "who", nrns: "[]", batches: "[]", products: JSON.stringify([{ name: "Cofsyrup Plus", batches: [], manufacturer: null }]), sourceUrl: "https://who.int/x", publishedAt: now, bodyText: "x", alertType: "falsified" } as never });
@@ -175,6 +178,8 @@ for (const exp of FUTURE) {
 }
 // 14. WHO-only alert: amber, never red.
 for (const exp of FUTURE) for (const person of [undefined, "adult"]) for (const batch of ["B1", null]) fx.push({ name: `WHO alert only (${exp}, ${person ?? "no person"}, batch ${batch})`, fields: fields(P.who!, { expiryDate: exp, batch }), person, expect: "amber" });
+// 14b. A NAFDAC notice: amber with the notice, never red.
+for (const exp of FUTURE) fx.push({ name: `NAFDAC notice (${exp})`, fields: fields(P.notice!, { expiryDate: exp }), expect: "amber" });
 // 15. Several problems at once: the worst wins.
 for (const exp of PAST) {
   fx.push({ name: `expired and not in Greenbook and unread number (${exp})`, fields: fields(null, { nrn: null, expiryDate: exp }), expect: "red" });

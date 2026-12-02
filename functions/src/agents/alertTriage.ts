@@ -91,12 +91,25 @@ export async function triageAlerts(d: Db, alertIds: string[], opts: TriageOpts =
     if (t0.decision === "auto_approve") {
       // Maker-checker: CORE re-reads the live page on its own; only an agreed alert is published.
       const reread = (opts.reread ?? liveReread)({ wpId: a.wpId, bodyText: a.bodyText });
-      const mc = await alertMakerChecker({ alertType: a.alertType as AlertExtraction["alertType"], products: extracted.products ?? [] }, reread);
-      if (!mc.agree) {
+      // SCOUT's type after reading NAFDAC's title ("other" can become "recall").
+      const makerType = (t0.type ?? a.alertType) as AlertExtraction["alertType"];
+      const mc = await alertMakerChecker({ alertType: makerType, products: extracted.products ?? [] }, reread);
+      // A fresh read from the retry must pass the same evidence checks against the page before it is used.
+      const freshCheck = mc.agree && mc.fresh
+        ? triageAlert({ sourceUrl: a.sourceUrl, title: a.title, bodyText: a.bodyText, alertType: mc.fresh.alertType, isMedicine: a.isMedicine, productCategory: a.productCategory, concernsNigeria: a.concernsNigeria, nrns: [...new Set(mc.fresh.products.map((p) => normalizeNrn(p.nrn)).filter((n): n is string => !!n))], modelConfidence: null, products: mc.fresh.products.map((p) => ({ name: p.name, batches: p.batches ?? [] })) }, (n) => greenbook.has(n), nameInGreenbook)
+        : null;
+      if (freshCheck && freshCheck.decision !== "auto_approve") {
+        t = { ...t, decision: "needs_approval", reasons: freshCheck.reasons, unclear: freshCheck.unclear };
+      } else if (!mc.agree) {
         t = { ...t, decision: "needs_approval", reasons: mc.conflicts.map((u) => `${u.field}${u.value ? ` ${u.value}` : ""}: ${u.why}`), unclear: mc.conflicts };
       } else {
         // Publishing is level 2: CORE's rules (rate and health) must agree too. Undo retracts the alert.
         const r = await act(d, { agent: "SCOUT", action: opts.backlog ? "alerts.backlog_approve" : "alerts.auto_approve", input: `alert ${a.id}`, reason: `${t0.reasons.join("; ")}; CORE re-read the page and agreed (${mc.attempts} read${mc.attempts > 1 ? "s" : ""})`.slice(0, 900) }, async () => {
+          // Publish what both agreed on: the fresh read from the retry, when there was one.
+          const agreed = mc.fresh ?? { alertType: makerType, products: extracted.products ?? [] };
+          const { realBatches } = await import("../../../api/src/lib/alertActions.js");
+          // A notice is stored as "notice", so only notices SCOUT published this way are amber-only.
+          await d.alert.update({ where: { id: a.id }, data: { alertType: agreed.alertType === "other" ? "notice" : agreed.alertType, ...(mc.fresh ? { products: JSON.stringify(agreed.products), nrns: JSON.stringify([...new Set(agreed.products.map((p) => normalizeNrn(p.nrn)).filter(Boolean))]), batches: JSON.stringify(realBatches(agreed.products.flatMap((p) => p.batches ?? []))) } : {}) } });
           const out = await approveAlert(d, a.id, "agent:SCOUT, checked by CORE");
           return { result: out, summary: `published "${a.title.slice(0, 80)}"; ${out.newMatches} packs matched, ${out.notified} households told`, undo: { kind: "alert_approve", alertId: a.id } };
         });
