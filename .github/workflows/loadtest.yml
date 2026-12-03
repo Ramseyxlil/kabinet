@@ -8,6 +8,9 @@ on:
       minutes:
         description: Minutes to run
         default: "30"
+      check_every:
+        description: Minutes between one household's checks (5 is the stress profile, 30 a busy hour)
+        default: "5"
 
 permissions:
   contents: read
@@ -33,6 +36,7 @@ jobs:
           BASE: ${{ secrets.PUBLIC_BASE_URL }}
           HOUSEHOLDS: "50"
           MINUTES: ${{ inputs.minutes }}
+          CHECK_EVERY_MIN: ${{ inputs.check_every }}
           SHARD: ${{ matrix.shard }}
         run: node --experimental-strip-types api/scripts/load-test.ts | tee result.txt
       - name: Result

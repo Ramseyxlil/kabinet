@@ -1,5 +1,6 @@
 // Load test: N simulated guest households for M minutes against a live deployment. Each household
-// opens the app (config), looks at recent alerts, and about every five minutes checks a medicine by
+// opens the app (config), looks at recent alerts, and every CHECK_EVERY_MIN minutes (5: stress, 30: a
+// busy hour) checks a medicine by
 // typing its details (the confirm pipeline: Greenbook, alerts, rules, verdict). Device ids start with
 // "loadtest-" so the data can be removed exactly afterwards (scripts/load-test-cleanup.ts).
 //   BASE=https://... HOUSEHOLDS=50 MINUTES=30 SHARD=0 tsx api/scripts/load-test.ts
@@ -9,6 +10,8 @@ const BASE = process.env.BASE!;
 
 const N = Number(process.env.HOUSEHOLDS ?? 1000);
 const MINUTES = Number(process.env.MINUTES ?? 30);
+/** Minutes between one household's checks: 5 is the stress profile, 30 a busy hour. */
+const EVERY = Math.max(1, Number(process.env.CHECK_EVERY_MIN ?? 5));
 const RUN = Date.now().toString(36);
 
 const PRODUCTS = [
@@ -52,7 +55,7 @@ async function household(i: number) {
     await call("alerts", "/api/alerts/recent?limit=20", device);
     const p = PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)]!;
     await call("check", "/api/snaps/manual", device, { lang: "en", fields: { name: p.name, nrn: p.nrn, expiryDate: p.expiryDate, activeIngredients: p.activeIngredients, batch: `LT${i}`, strength: null, form: null, manufactureDate: null } });
-    await sleep(4 * 60_000 + Math.random() * 120_000);
+    await sleep((EVERY - 1) * 60_000 + Math.random() * 120_000);
   }
 }
 
