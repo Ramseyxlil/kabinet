@@ -259,6 +259,20 @@ app.http("agent-trigger", {
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
     if (body.agent === "retriage-backlog") return { jsonBody: await retriageBacklog(d) };
     if (body.agent === "republish-undone") return { jsonBody: await republishUndone(d) };
+    if (body.agent.startsWith("play-generated:")) {
+      const { generatedApks, downloadGeneratedApk } = await import("../../api/src/lib/play.js");
+      const [, vc, download] = body.agent.split(":");
+      try {
+        const apks = await generatedApks(Number(vc));
+        if (download === "apk" && apks[0]?.universalDownloadId) {
+          const bytes = await downloadGeneratedApk(Number(vc), apks[0].universalDownloadId);
+          return { body: bytes, headers: { "content-type": "application/vnd.android.package-archive" } };
+        }
+        return { jsonBody: { apks } };
+      } catch (e) {
+        return { jsonBody: { error: String(e).slice(0, 600) } };
+      }
+    }
     if (body.agent === "play-listing") {
       const { readListing } = await import("../../api/src/lib/play.js");
       try {

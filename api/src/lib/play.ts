@@ -222,6 +222,20 @@ export async function readListing(): Promise<{ listings: unknown; details: unkno
   }
 }
 
+/** The APKs Play generated and signed for a version (read only): the signing certificate's SHA-256,
+ * and the universal APK's download id. Used to check "Continue with Google" against the Android
+ * OAuth client, which must carry the Play app signing certificate. */
+export async function generatedApks(versionCode: number): Promise<{ certificateSha256Hash?: string; universalDownloadId?: string }[]> {
+  const r = (await (await call(`/generatedApks/${versionCode}`)).json()) as { generatedApks?: Array<{ certificateSha256Hash?: string; generatedUniversalApk?: { downloadId?: string } }> };
+  return (r.generatedApks ?? []).map((g) => ({ certificateSha256Hash: g.certificateSha256Hash, universalDownloadId: g.generatedUniversalApk?.downloadId }));
+}
+
+/** Downloads a Play-signed universal APK (read only). */
+export async function downloadGeneratedApk(versionCode: number, downloadId: string): Promise<Uint8Array> {
+  const r = await call(`/generatedApks/${versionCode}/downloads/${encodeURIComponent(downloadId)}:download?alt=media`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
 /** The highest version code on any track, so a new build can be numbered above it. */
 export async function highestVersionCode(): Promise<number> {
   let max = 0;
