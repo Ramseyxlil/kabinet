@@ -210,3 +210,13 @@ Every Google piece lives in one Google Cloud project (named in the private opera
   4. Release the same build to production at 100%. Never staged, and never with a failing test.
 
   Releases go through the `play-release` function, which uses the same federated Google identity as billing. Production stays an owner approval (FORGE's `release.production` is level 3).
+- **API deploys swap in from a staging slot, with no downtime.** Before, every API deploy restarted the one B1 instance in place, so users saw errors and timeouts for about 10 minutes while it started (migrations, Key Vault, first SQL connections). Now:
+  1. The build goes to the `staging` slot.
+  2. The workflow waits for `/api/health` there, then warms config and recent alerts.
+  3. Then it swaps into production. Azure also waits for `/api/health` (`WEBSITE_SWAP_WARMUP_PING_PATH`) before switching traffic.
+  4. If staging never gets healthy, production is untouched.
+
+  Between deploys the slot is stopped. Slot identities do not swap, so the slot has its own identity with the same 10 roles and its own SQL user (`kabinet-2xsild-staging`, the same roles as the API, as it runs migrations).
+  - Slots need Premium v3. P0v3 is the smallest with slots and cheaper than S1 here: $0.0965 an hour, about $70.45 a month, against $17.74 for B1 (+$52.71 a month; S1 would be $101.47). The slot itself adds no cost, as it runs on the same plan.
+  - Test, 3 Dec: a deploy and swap (16:01 to 16:04 UTC) during the busy-hour load test. All 3,036 load-test requests returned 200. App Insights logged 3,802 API requests from 15:51 to 16:30 with no failures and no 5xx, p95 120 ms, slowest 1.65 s. A health probe every 2 seconds never failed.
+  - The Function App (Flex Consumption) does not have the problem. A probe every 2 seconds through a full deploy (15:10 to 15:35) got 494 answers out of 494, the slowest 4.2 s. Flex starts the new code on fresh instances before it drops the old ones, so it stays as it is, at no extra cost.
