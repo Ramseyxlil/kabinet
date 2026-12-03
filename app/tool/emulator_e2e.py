@@ -343,12 +343,15 @@ def pick_newest_photo():
 
 def tick_checked_fields():
     """Ticks every "I checked this against the pack" box (fields read below 85% confidence)."""
-    for _ in range(4):
+    # Only boxes that are not ticked yet: tapping a ticked one unticks it (the label stays on screen).
+    for _ in range(8):
         root = dump()
-        n = find(r"^I checked this against the pack$", root)
-        if n is None:
+        boxes = [n for n in root.iter("node") if n.get("checkable") == "true" and n.get("checked") == "false" and re.search(r"I checked this against the pack", " ".join(labels(n)))]
+        if not boxes:
+            boxes = [n for n in root.iter("node") if n.get("checkable") == "true" and n.get("checked") == "false" and any(re.search(r"I checked this against the pack", " ".join(labels(c))) for c in n.iter("node"))]
+        if not boxes:
             return
-        x, y = center(n)
+        x, y = center(boxes[0])
         adb("shell", "input", "tap", str(x), str(y))
         note("ticked a low-confidence field as checked")
         time.sleep(0.8)
