@@ -1,5 +1,6 @@
 param principalIds array
-param webPrincipalId string
+@description('The web app and its staging slot: each gets the same access (identities do not swap).')
+param webPrincipalIds array
 param functionPrincipalId string
 param secretOfficerObjectIds array
 param keyVaultName string
@@ -49,11 +50,11 @@ resource kvCrypto 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p 
 }]
 
 // The Web App writes runtime config (snap caps, token ceiling) back to Key Vault from admin.
-resource kvWebOfficer 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(kv.id, webPrincipalId, role.kvSecretsOfficer)
+resource kvWebOfficer 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for w in webPrincipalIds: {
+  name: guid(kv.id, w, role.kvSecretsOfficer)
   scope: kv
-  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.kvSecretsOfficer) }
-}
+  properties: { principalId: w, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.kvSecretsOfficer) }
+}]
 
 resource kvOfficers 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in secretOfficerObjectIds: {
   name: guid(kv.id, p, role.kvSecretsOfficer)
@@ -61,11 +62,11 @@ resource kvOfficers 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for 
   properties: { principalId: p, roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.kvSecretsOfficer) }
 }]
 
-resource blobWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(sa.id, webPrincipalId, role.blobContributor)
+resource blobWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for w in webPrincipalIds: {
+  name: guid(sa.id, w, role.blobContributor)
   scope: sa
-  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.blobContributor) }
-}
+  properties: { principalId: w, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.blobContributor) }
+}]
 
 // The Functions host needs blob owner, queue and table access on its storage account.
 resource blobFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -92,17 +93,17 @@ resource oaiUsers 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p 
   properties: { principalId: p, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.openAiUser) }
 }]
 
-resource speechWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(speech.id, webPrincipalId, role.speechUser)
+resource speechWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for w in webPrincipalIds: {
+  name: guid(speech.id, w, role.speechUser)
   scope: speech
-  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.speechUser) }
-}
+  properties: { principalId: w, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.speechUser) }
+}]
 
-resource acsWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(acs.id, webPrincipalId, role.contributor)
+resource acsWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for w in webPrincipalIds: {
+  name: guid(acs.id, w, role.contributor)
   scope: acs
-  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.contributor) }
-}
+  properties: { principalId: w, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.contributor) }
+}]
 
 // Agents on the Function App: email (ACS), runtime config writes (snap cap), logs and cost reads.
 resource acsFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -142,19 +143,19 @@ resource monFn 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 // The Web App checks Ask Kabinet questions and answers with Content Safety.
 resource cs 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = if (!empty(contentSafetyName)) { name: contentSafetyName }
-resource csWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(contentSafetyName)) {
-  name: guid(resourceGroup().id, webPrincipalId, role.cognitiveServicesUser, 'content-safety')
+resource csWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for w in webPrincipalIds: if (!empty(contentSafetyName)) {
+  name: guid(resourceGroup().id, w, role.cognitiveServicesUser, 'content-safety')
   scope: cs
-  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
-}
+  properties: { principalId: w, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
+}]
 
 // The Web App reads lab reports with Document Intelligence.
 resource di 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = if (!empty(docIntelName)) { name: docIntelName }
-resource diWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(docIntelName)) {
-  name: guid(resourceGroup().id, webPrincipalId, role.cognitiveServicesUser, 'doc-intel')
+resource diWeb 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for w in webPrincipalIds: if (!empty(docIntelName)) {
+  name: guid(resourceGroup().id, w, role.cognitiveServicesUser, 'doc-intel')
   scope: di
-  properties: { principalId: webPrincipalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
-}
+  properties: { principalId: w, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.cognitiveServicesUser) }
+}]
 
 // Both apps publish Mission control live updates and the Web App issues client tokens.
 var webPubSubOwner = '12cf5a90-567b-43ae-8102-96cf46c7d9b4'

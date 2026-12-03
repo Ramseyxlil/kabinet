@@ -243,10 +243,14 @@ module roles 'modules/roles.bicep' = {
   params: {
     principalIds: [
       web.outputs.principalId
+      web.outputs.stagingPrincipalId
       functions.outputs.principalId
     ]
     functionPrincipalId: functions.outputs.principalId
-    webPrincipalId: web.outputs.principalId
+    webPrincipalIds: [
+      web.outputs.principalId
+      web.outputs.stagingPrincipalId
+    ]
     secretOfficerObjectIds: secretOfficerObjectIds
     keyVaultName: keyVault.outputs.name
     storageAccountName: storage.outputs.name
@@ -274,4 +278,5 @@ output speechEndpoint string = ai.outputs.speechEndpoint
 output acsEndpoint string = comms.outputs.endpoint
 output acsSender string = comms.outputs.sender
 output webPrincipalId string = web.outputs.principalId
+output webStagingPrincipalId string = web.outputs.stagingPrincipalId
 output functionPrincipalId string = functions.outputs.principalId
