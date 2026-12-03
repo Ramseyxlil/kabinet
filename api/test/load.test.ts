@@ -8,6 +8,7 @@ import { setDb } from "../src/lib/db.js";
 import { LocalSigner, setSigner } from "../src/lib/jwt.js";
 import { ChecksPausedError, ensureTokenBudget, resetUsageCache } from "../src/lib/model.js";
 import { clearRecentAlertsCache } from "../src/routes/public.js";
+import { approvedNafdacAlerts } from "../src/lib/match.js";
 import { watDayKey } from "../src/lib/dates.js";
 import { fakeDb } from "./fakeDb.js";
 
@@ -16,7 +17,7 @@ let app: FastifyInstance;
 
 beforeAll(async () => {
   setSecretOverride("jwt-secret", "x".repeat(48));
-  setSigner(new LocalSigner("x".repeat(48)));
+  setSigner(new LocalSigner());
   d = fakeDb();
   setDb(d as never);
   app = await buildApp();
@@ -54,5 +55,20 @@ describe("reads that every app start makes", () => {
     await d.usageDay.create({ data: { day: watDayKey(), promptTokens: 900, completionTokens: 200 } as never });
     await expect(ensureTokenBudget()).rejects.toBeInstanceOf(ChecksPausedError);
     d.usageDay.findUnique = find as never;
+  });
+
+  it("checks read the approved alerts once, and again the moment one is approved or retracted anywhere", async () => {
+    let heavy = 0;
+    const findMany = d.alert.findMany.bind(d.alert);
+    d.alert.findMany = (async (a: { select?: { bodyText?: boolean } }) => (a?.select?.bodyText && heavy++, findMany(a as never))) as never;
+    for (let i = 0; i < 5; i++) await approvedNafdacAlerts(d as never);
+    expect(heavy).toBe(1);
+    // Published by the Functions app (another process): seen by the very next check.
+    const a = await d.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/new", title: "New recall", status: "approved", source: "nafdac", publishedAt: new Date(), bodyText: "x", reviewedAt: new Date() } });
+    expect((await approvedNafdacAlerts(d as never)).map((x) => x.title)).toContain("New recall");
+    await d.alert.update({ where: { id: a.id }, data: { status: "retracted", reviewedAt: new Date() } });
+    expect((await approvedNafdacAlerts(d as never)).map((x) => x.title)).not.toContain("New recall");
+    expect(heavy).toBe(3);
+    d.alert.findMany = findMany as never;
   });
 });

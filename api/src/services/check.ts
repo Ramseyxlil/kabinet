@@ -62,7 +62,10 @@ export async function approvedAlertsFor(d: Db, nrn: string | null): Promise<Arra
   if (!nrn) return [];
   // Alert NRN lists are small JSON arrays; LIKE narrows, the rules engine does the exact match.
   // NAFDAC alerts only: red authenticity comes only from an approved NAFDAC alert. WHO alerts are amber (whoReasons).
-  const rows = await d.alert.findMany({ where: { status: "approved", source: "nafdac", nrns: { contains: nrn } }, select: { id: true, title: true, nrns: true, batches: true, alertType: true } });
+  const { approvedNafdacAlerts } = await import("../lib/match.js");
+  // Alert NRN lists are small JSON arrays: a case-insensitive contains narrows (as SQL LIKE did), the
+  // rules engine does the exact match.
+  const rows = (await approvedNafdacAlerts(d)).filter((a) => a.nrns.toUpperCase().includes(nrn.toUpperCase()));
   // A NAFDAC notice (not a recall or counterfeit alert) only ever gives amber; see runCheck.
   return rows.map((a) => ({ id: a.id, title: a.title, nrns: pj<string[]>(a.nrns, []), batches: pj<string[]>(a.batches, []), notice: a.alertType === "notice" }));
 }
@@ -130,8 +133,8 @@ export async function runCheck(
   // NAFDAC alerts with no NAFDAC number: a batch-only alert matches on the exact batch (red); an
   // unregistered or falsified product with no number and no batch matches on its name (amber only).
   {
-    const { matchPacks, alertForMatching, ingredientOf, hasIngredient, ingredientAlertText } = await import("../lib/match.js");
-    const noNrn = await d.alert.findMany({ where: { status: "approved", source: "nafdac", nrns: "[]" }, select: { id: true, title: true, nrns: true, batches: true, products: true, alertType: true, bodyText: true }, take: 1000 });
+    const { matchPacks, alertForMatching, ingredientOf, hasIngredient, ingredientAlertText, approvedNafdacAlerts } = await import("../lib/match.js");
+    const noNrn = (await approvedNafdacAlerts(d)).filter((a) => a.nrns === "[]");
     const packName = fields.name ?? product?.name ?? null;
     for (const a of noNrn) {
       const [m] = matchPacks(alertForMatching(a), [{ id: "this", householdId: "", nrn: null, batch: fields.batch, name: packName, ingredients }]);

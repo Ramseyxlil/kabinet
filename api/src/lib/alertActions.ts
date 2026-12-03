@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import { js, pj } from "./json.js";
-import { ingredientAlertText, ingredientMatched, runAlertMatch } from "./match.js";
+import { clearApprovedAlertsCache, ingredientAlertText, ingredientMatched, runAlertMatch } from "./match.js";
 import { normalizeNrn } from "./nrn.js";
 import { notifyHousehold } from "./notify.js";
 import { sourceSentence } from "./approvals.js";
@@ -47,6 +47,7 @@ export function unwindAlerts(s: State, active: (alertId: string) => boolean): St
 /** Approves an alert, matches it to packs, turns those packs red and notifies each household (critical). */
 export async function approveAlert(d: Db, alertId: string, by: string): Promise<{ newMatches: number; notified: number }> {
   const a = await d.alert.update({ where: { id: alertId }, data: { status: "approved", reviewedBy: by, reviewedAt: new Date(), retractedAt: null, retractReason: null } });
+  clearApprovedAlertsCache();
   const before = new Set((await d.alertMatch.findMany({ where: { alertId }, select: { packId: true } })).map((m) => m.packId));
   const r = await runAlertMatch(d, [alertId]);
   const matches = await d.alertMatch.findMany({ where: { alertId } });
@@ -123,6 +124,7 @@ export async function approveAlert(d: Db, alertId: string, by: string): Promise<
 /** Retracts an alert: removes the red verdict it caused and tells each affected household. */
 export async function retractAlert(d: Db, alertId: string, by: string, reason: string): Promise<{ packs: number }> {
   await d.alert.update({ where: { id: alertId }, data: { status: "retracted", retractedAt: new Date(), retractReason: reason.slice(0, 500), reviewedBy: by, reviewedAt: new Date() } });
+  clearApprovedAlertsCache();
   const matches = await d.alertMatch.findMany({ where: { alertId } });
   let packs = 0;
   for (const m of matches) {
@@ -290,8 +292,8 @@ export const BATCH_MUST_CHECK = 0.5;
 export async function requireBatchCheck(d: Db, f: { nrn: { value: string | null }; batch: { value: string | null; confidence: number }; name?: { value: string | null } }): Promise<boolean> {
   if (!f.batch.value) return false;
   const nrn = normalizeNrn(f.nrn.value);
-  const alerts = await d.alert.findMany({ where: { status: "approved", source: "nafdac", batches: { not: "[]" } }, select: { nrns: true, batches: true, products: true } });
-  const { namesAgree } = await import("./match.js");
+  const { namesAgree, approvedNafdacAlerts } = await import("./match.js");
+  const alerts = (await approvedNafdacAlerts(d)).filter((a) => a.batches !== "[]");
   const relevant = alerts.some((a) => {
     if (!pj<string[]>(a.batches, []).some((b) => b && b.trim())) return false;
     const nrns = pj<string[]>(a.nrns, []).map(normalizeNrn).filter(Boolean);

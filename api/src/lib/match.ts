@@ -57,6 +57,25 @@ export function ingredientMatched(products: string, packIngredients: string): st
   return ings.find((i) => hasIngredient(pj<string[]>(packIngredients, []), i)) ?? null;
 }
 
+/** Approved NAFDAC alerts as every check needs them. Under load the per-check reads (with each
+ * alert's page text) kept SQL at 100%, so the list is kept in memory and read again only when it
+ * changed: each call asks for the count and the latest review time (one small query), so an alert
+ * approved or retracted anywhere, the Functions app included, counts at once. */
+export type ApprovedAlert = { id: string; title: string; nrns: string; batches: string; products: string; alertType: string; bodyText: string };
+let approvedCache: { key: string; rows: ApprovedAlert[] } | null = null;
+export async function approvedNafdacAlerts(d: Db): Promise<ApprovedAlert[]> {
+  const where = { status: "approved", source: "nafdac" };
+  const [n, last] = await Promise.all([d.alert.count({ where }), d.alert.findFirst({ where, orderBy: { reviewedAt: "desc" }, select: { reviewedAt: true, id: true } })]);
+  const key = `${n}|${last?.reviewedAt?.toISOString() ?? ""}|${last?.id ?? ""}`;
+  if (approvedCache?.key === key) return approvedCache.rows;
+  const rows = await d.alert.findMany({ where, select: { id: true, title: true, nrns: true, batches: true, products: true, alertType: true, bodyText: true } });
+  approvedCache = { key, rows: rows as ApprovedAlert[] };
+  return approvedCache.rows;
+}
+export function clearApprovedAlertsCache(): void {
+  approvedCache = null;
+}
+
 const words = (s: string | null | undefined) => new Set((s ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2));
 const GENERIC = new Set(["tablet", "tablets", "tab", "tabs", "capsule", "capsules", "syrup", "injection", "suspension", "cream", "drops", "nasal", "oral", "the", "and", "for", "drug", "medicine", "medicines", "containing"]);
 
