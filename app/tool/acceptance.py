@@ -497,16 +497,27 @@ def run(e):
     def _():
         e.tap(r"^Me$", timeout=20)
         time.sleep(1)
-        sw = e.wait_for(r"^Quiet hours\b", timeout=90, scroll=True)
-        # The times row shows only while quiet hours are on: read the switch itself, and switch it
-        # on only when it is off.
+        e.wait_for(r"^Quiet hours\b", timeout=90, scroll=True)
+        # The times row shows only while quiet hours are on. Let the list stop moving, then read the
+        # switch again before tapping it (a tap on a list still gliding lands on the wrong row), and
+        # check that it really turned on.
         switched = False
-        if sw.get("checked") != "true":
+        for _try in range(3):
+            time.sleep(1.5)
+            root = e.dump()
+            if e.find(r"^Quiet hours times", root) is not None:
+                break
+            sw = next((n for n in root.iter("node") if n.get("checkable") == "true" and any(re.match(r"Quiet hours\b", x) for x in e.labels(n) if x)), None)
+            sw = sw if sw is not None else e.find(r"^Quiet hours\b", root)
+            if sw is None:
+                e.wait_for(r"^Quiet hours\b", timeout=30, scroll=True)
+                continue
+            if sw.get("checked") == "true":
+                break
             x, y = e.center(sw)
             e.adb("shell", "input", "tap", str(x), str(y))
             e.note("switched quiet hours on")
             switched = True
-            time.sleep(2)
         # A row at the bottom edge sits under the tab bar: bring it to the middle before tapping.
         n = e.wait_for(r"^Quiet hours times", timeout=30, scroll=True)
         w, h = e.screen_size()
@@ -520,7 +531,12 @@ def run(e):
         e.adb("shell", "input", "keyevent", "4")
         time.sleep(1)
         if switched:
-            e.tap(r"^Quiet hours\b", timeout=30, scroll=True)
+            time.sleep(1)
+            off = e.wait_for(r"^Quiet hours\b", timeout=30, scroll=True)
+            time.sleep(1.5)
+            off = e.find(r"^Quiet hours\b") or off
+            x, y = e.center(off)
+            e.adb("shell", "input", "tap", str(x), str(y))
         home()
         return "quiet hours times opened from Me" + (" (switched on for this, then off again)" if switched else "")
 
