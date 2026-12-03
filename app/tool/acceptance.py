@@ -493,6 +493,19 @@ def run(e):
         home()
         return "opened " + ", ".join(opened)
 
+    def settled(pattern, timeout=20):
+        # The node once the list has stopped moving: the same bounds in two reads in a row. A tap on a
+        # list still gliding after a swipe lands on the row above or below.
+        end = time.time() + timeout
+        last = None
+        while time.time() < end:
+            n = e.find(pattern)
+            if n is not None and last is not None and n.get("bounds") == last:
+                return n
+            last = n.get("bounds") if n is not None else None
+            time.sleep(0.7)
+        return e.wait_for(pattern, timeout=5)
+
     @row("Z02", "Reminders", "Quiet hours: the times can be set from Me")
     def _():
         e.tap(r"^Me$", timeout=20)
@@ -503,7 +516,7 @@ def run(e):
         # check that it really turned on.
         switched = False
         for _try in range(3):
-            time.sleep(1.5)
+            settled(r"^Quiet hours\b")
             root = e.dump()
             if e.find(r"^Quiet hours times", root) is not None:
                 break
@@ -519,12 +532,12 @@ def run(e):
             e.note("switched quiet hours on")
             switched = True
         # A row at the bottom edge sits under the tab bar: bring it to the middle before tapping.
-        n = e.wait_for(r"^Quiet hours times", timeout=30, scroll=True)
+        e.wait_for(r"^Quiet hours times", timeout=30, scroll=True)
+        n = settled(r"^Quiet hours times")
         w, h = e.screen_size()
         if e.center(n)[1] > h * 0.7:
             e.adb("shell", "input", "swipe", str(w // 2), str(int(h * 0.7)), str(w // 2), str(int(h * 0.4)), "400")
-            time.sleep(1)
-            n = e.wait_for(r"^Quiet hours times", timeout=10)
+            n = settled(r"^Quiet hours times")
         x, y = e.center(n)
         e.adb("shell", "input", "tap", str(x), str(y))
         seen(r"Quiet from|Quiet until|OK|Cancel", timeout=20)
@@ -532,9 +545,8 @@ def run(e):
         time.sleep(1)
         if switched:
             time.sleep(1)
-            off = e.wait_for(r"^Quiet hours\b", timeout=30, scroll=True)
-            time.sleep(1.5)
-            off = e.find(r"^Quiet hours\b") or off
+            e.wait_for(r"^Quiet hours\b", timeout=30, scroll=True)
+            off = settled(r"^Quiet hours\b")
             x, y = e.center(off)
             e.adb("shell", "input", "tap", str(x), str(y))
         home()
