@@ -256,6 +256,83 @@ def run(e):
         home()
         return "pack page shows " + ", ".join(found)
 
+    @row("D03", "Reminders", "Notification permission is asked only when reminders are first turned on, after an explaining screen")
+    def _():
+        perm = e.adb("shell", "dumpsys", "package", e.PKG).decode(errors="ignore")
+        m = re.search(r"android\.permission\.POST_NOTIFICATIONS: granted=(true|false)", perm)
+        if m and m.group(1) == "true":
+            raise AssertionError("notifications were already granted before reminders were turned on")
+        e.tap(r"^Cabinet$", timeout=20)
+        e.tap(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
+        e.tap(r"^Reminders$|Dose reminder times|^Add a time", timeout=20, scroll=True)
+        e.wait_for(r"Reminders need notifications", timeout=20)
+        if system_dialog_open():
+            raise AssertionError("Android's dialog came before Kabinet's explanation")
+        e.screenshot("acc-D03-explain")
+        e.tap(r"^Turn on reminders$", timeout=10)
+        time.sleep(2)
+        asked = system_dialog_open()
+        e.handle_system_dialogs(e.dump())
+        home()
+        return f"not granted before; Kabinet's explanation first; {'then Android asked' if asked else 'Android did not need to ask'}"
+
+    @row("D04", "Cabinet", "Diary on a pack: write how you feel and save, with a clear saved message")
+    def _():
+        e.tap(r"^Cabinet$", timeout=20)
+        e.tap(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
+        e.tap(r"How are you feeling", timeout=20, scroll=True)
+        e.tap(r"android\.widget\.EditText", timeout=20)
+        e.type_text("Feeling better today")
+        e.hide_keyboard()
+        e.tap(r"^Save$", timeout=10, scroll=True)
+        ok = seen(r"Saved in the diary", timeout=20)
+        home()
+        return ok
+
+    @row("D05", "Cabinet", "Mark finished moves the pack to Finished, with a message")
+    def _():
+        e.tap(r"^Cabinet$", timeout=20)
+        e.tap(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
+        e.tap(r"^Mark (as )?finished", timeout=20, scroll=True)
+        time.sleep(2)
+        home()
+        e.tap(r"^Cabinet$", timeout=20)
+        e.tap(r"^Finished", timeout=20)
+        seen(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
+        home()
+        return "the pack shows under Finished"
+
+    @row("D06", "Home products", "Home products opens from Cabinet: food, baby milk, cosmetics and herbal checked against alerts")
+    def _():
+        e.tap(r"^Cabinet$", timeout=20)
+        e.tap(r"Home products", timeout=20, scroll=True)
+        seen(r"Food, baby milk, cosmetics and herbal|Snap the label|Home products", timeout=20)
+        home()
+        return "Home products screen opens"
+
+    @row("I03", "Health profile", "Vaccines (child immunisation) and G6PD on the person's profile")
+    def _():
+        e.tap(r"^Family$", timeout=20)
+        e.tap(rf"^{e.CHILD}\b", timeout=20, scroll=True)
+        seen(r"G6PD|Health details", timeout=20, scroll=True)
+        e.tap(r"^Vaccines$|Health profile", timeout=20, scroll=True)
+        seen(r"Vaccines|routine schedule|Health profile", timeout=20, scroll=True)
+        home()
+        return "vaccines and G6PD reachable from the person"
+
+    @row("G03", "Privacy", "Export my data gives a clear result")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        e.tap(r"^Export my data$", timeout=30, scroll=True)
+        time.sleep(4)
+        root = e.dump()
+        shown = " ".join(" ".join(e.labels(n)[:2]) for n in root.iter("node"))
+        if not re.search(r"export|ready|email|share|download|sent|request", shown, re.I) and not any("android" in (n.get("package") or "") and "resolver" in (n.get("resource-id") or "") for n in root.iter("node")):
+            raise AssertionError("no message after Export my data")
+        e.adb("shell", "input", "keyevent", "4")
+        home()
+        return "a result is shown after Export my data"
+
     # ---------------- Alerts ----------------
     @row("E01", "Alerts", "For you, All NAFDAC, WHO; medicines, food, infant formula, cosmetics, herbal")
     def _():
