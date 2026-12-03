@@ -377,6 +377,7 @@ class Strings {
     'errorCode': {'en': 'Code', 'pcm': 'Code'},
     'packSaved': {'en': 'Saved to your cabinet. Reminders are set.', 'pcm': 'We don save am for your cabinet. Reminder don set.'},
     'remindersSaved': {'en': 'Reminders saved.', 'pcm': 'We don save the reminders.'},
+    'remindersNoPermission': {'en': "Reminders saved, but Kabinet can't show notifications, so they won't ring. Turn them on in your phone's Settings, Apps, Kabinet, Notifications.", 'pcm': 'We don save the reminders, but Kabinet no fit show notification, so dem no go ring. Turn am on for your phone Settings, Apps, Kabinet, Notifications.'},
     'expiryOn': {'en': 'Expiry reminder on.', 'pcm': 'Expiry reminder don on.'},
     'expiryOff': {'en': 'Expiry reminder off.', 'pcm': 'Expiry reminder don off.'},
     'packFinished': {'en': 'Moved to finished. Its reminders have stopped.', 'pcm': 'E don move go finished. Reminder for am don stop.'},

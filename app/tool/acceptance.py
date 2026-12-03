@@ -52,13 +52,15 @@ def run(e):
     def bottom_field():
         """The text box at the bottom of a chat (answers with selectable text are EditTexts too)."""
         fields = [n for n in e.dump().iter("node") if "EditText" in (n.get("class") or "")]
-        if not fields:
+        # The input is empty or shows its hint; an answer's selectable quote is long text.
+        boxes = [n for n in fields if not (n.get("text") or "").strip() or re.search(r"Type your question", " ".join(e.labels(n)))]
+        if not boxes:
             raise AssertionError("no text box on screen")
-        x, y = e.center(max(fields, key=lambda n: e.center(n)[1]))
+        x, y = e.center(max(boxes, key=lambda n: e.center(n)[1]))
         e.adb("shell", "input", "tap", str(x), str(y))
         time.sleep(0.8)
 
-    def chip_row_find(pattern, row_anchor=r"^All$"):
+    def chip_row_find(pattern, row_anchor=r"^All$|^John$|^Tobi \d+"):
         """A chip at the end of a sideways-scrolling row (people, then Home products)."""
         for _ in range(4):
             n = e.find(pattern, e.dump())
@@ -476,7 +478,7 @@ def run(e):
     def _():
         e.tap(r"^Me$", timeout=20)
         time.sleep(1.5)
-        e.tap(r"^Sign out$", timeout=90, scroll=True)
+        e.tap(r"^Sign out\b", timeout=90, scroll=True)
         time.sleep(3)
         e.tap(r"Save your cabinet to an account|^Sign in$", timeout=20, scroll=True)
         e.tap(r"^Use my email$", timeout=20, scroll=True)

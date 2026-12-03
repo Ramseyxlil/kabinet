@@ -15,6 +15,7 @@ import 'care/insights.dart';
 import 'care/voice_mic.dart';
 import 'followups.dart';
 import 'health.dart';
+import 'ask_notifications.dart';
 import 'results.dart';
 import 'settings.dart';
 import 'ask.dart';
@@ -721,7 +722,13 @@ class _PackSettingsState extends State<PackSettings> {
     final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
     if (t == null || !mounted) return;
     final times = {...p.times.where((x) => x != old), _hhmm(t)}.toList()..sort();
+    // A reminder that can never ring is worse than none: the first time reminders are set here, the
+    // screen that explains why comes first, then Android's own prompt.
+    final s = appOf(context, listen: false);
+    final allowed = !s.notificationsOn || await ensureReminderPermission(context);
+    if (!mounted) return;
     await _setTimes(p, times);
+    if (!allowed && mounted) showSuccess(context, s.t('remindersNoPermission'));
   }
 
   Future<void> _remove(Pack p) async {

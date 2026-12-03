@@ -31,9 +31,9 @@ Future<void> loadFonts() async {
 }
 
 /// Builds an AppState over the fake API with sample data already loaded.
-Future<AppState> sampleState({String lang = 'en', bool signedIn = true, bool consent = true, bool familyCare = false, FakeApi? api}) async {
+Future<AppState> sampleState({String lang = 'en', bool signedIn = true, bool consent = true, bool familyCare = false, FakeApi? api, Notifier? notifier}) async {
   final a = api ?? FakeApi(signedIn: signedIn, consentGiven: consent);
-  final s = AppState(api: a, store: MemoryStore(), notifier: NoopNotifier(), cameraAvailable: false, queueDir: () async => Directory.systemTemp.createTempSync('kq'));
+  final s = AppState(api: a, store: MemoryStore(), notifier: notifier ?? NoopNotifier(), cameraAvailable: false, queueDir: () async => Directory.systemTemp.createTempSync('kq'));
   s.lang = lang;
   s.onboarded = true;
   s.signedIn = signedIn;
