@@ -257,7 +257,7 @@ export async function probeAfterApprovals(d: Db, warn: (subject: string, lines: 
     if (u.ok) undone++;
   }
   const lines = [`I paused SCOUT and undid ${undone} alerts it published in the last day, because ${why}.`, "Look at Approvals and the alerts queue, then resume SCOUT in Agents."];
-  await notePilot(d, "PROBE", lines[0]!);
+  await notePilot(d, "PROBE", lines[0]!, "SCOUT");
   await warn("Kabinet: SCOUT paused by PROBE", lines);
   return { undone, paused: true };
 }

@@ -42,12 +42,34 @@ export async function coreSecondCheck(d: Db, agent: AgentName, action: string, _
 }
 setSecondCheck(coreSecondCheck);
 
-export type PilotNote = { at: string; from: AgentName; text: string };
-export async function notePilot(d: Db, from: AgentName, text: string): Promise<void> {
+/** A note for the owner. `about` names the agent a pause note is about; `resolvedAt` is set once the
+ * matter is dealt with (the agent resumed), and PILOT stops repeating it. */
+export type PilotNote = { at: string; from: AgentName; text: string; about?: AgentName; resolvedAt?: string };
+export async function notePilot(d: Db, from: AgentName, text: string, about?: AgentName): Promise<void> {
   const notes = await getState<PilotNote[]>(d, "pilot-notes", []);
-  notes.unshift({ at: new Date().toISOString(), from, text });
+  notes.unshift({ at: new Date().toISOString(), from, text, ...(about ? { about } : {}) });
   await setState(d, "pilot-notes", notes.slice(0, 50));
   publishLive({ type: "pilot_note", from });
+}
+
+/** Notes still worth telling the owner. */
+export const openNotes = (notes: PilotNote[]): PilotNote[] => notes.filter((n) => !n.resolvedAt);
+
+/** The agent was resumed: the notes saying it was paused are dealt with. Older notes have no
+ * `about`, so their wording ("paused SCOUT") is matched too. Returns how many were resolved. */
+export async function resolvePauseNotes(d: Db, agent: AgentName): Promise<number> {
+  const notes = await getState<PilotNote[]>(d, "pilot-notes", []);
+  let n = 0;
+  const at = new Date().toISOString();
+  for (const x of notes) {
+    if (x.resolvedAt) continue;
+    if (x.about === agent || new RegExp(`\\bpaused ${agent}\\b`).test(x.text)) {
+      x.resolvedAt = at;
+      n++;
+    }
+  }
+  if (n) await setState(d, "pilot-notes", notes);
+  return n;
 }
 
 /** CORE's watch: pause an agent that keeps failing or keeps asking for things outside its tools. */
@@ -69,7 +91,7 @@ export async function coreWatch(d: Db): Promise<AgentName[]> {
     });
     if (r.status === "done") {
       paused.push(agent);
-      await notePilot(d, "CORE", `I paused ${agent} for 24 hours: ${why}. Resume it in Agents, or ask me to.`);
+      await notePilot(d, "CORE", `I paused ${agent} for 24 hours: ${why}. Resume it in Agents, or ask me to.`, agent);
     }
   }
   return paused;

@@ -179,6 +179,20 @@ describe("PILOT never repeats itself", () => {
     const c = await say("tell me a joke");
     const e = await say("tell me a joke");
     expect(e.text).not.toBe(c.text);
-    expect(e.text).toMatch(/^As before, i can't help with that/);
+    expect(e.text).toMatch(/^As before, I can't help with that/);
+  });
+});
+
+describe("PILOT only repeats notes that still matter", () => {
+  it("a pause note is dropped from the brief and from what needs you once the agent is resumed", async () => {
+    const { notePilot, resolvePauseNotes } = await import("../src/agents/core.js");
+    await notePilot(d as never, "PROBE", "I paused SCOUT and undid 3 alerts it published in the last day, because red rose.", "SCOUT");
+    expect((await say("what needs me?", true)).text).toMatch(/PROBE: I paused SCOUT/);
+    // An older note without `about` is matched by its wording.
+    await notePilot(d as never, "CORE", "I paused SCOUT for 24 hours: 3 failures. Resume it in Agents, or ask me to.");
+    expect(await resolvePauseNotes(d as never, "SCOUT")).toBe(2);
+    expect((await say("what needs me?", true)).text).not.toMatch(/paused SCOUT/);
+    const brief = (await h.app.inject({ method: "GET", url: "/api/admin/v2/pilot/brief", headers: headers() })).json().lines as string[];
+    expect(brief.join(" ")).not.toMatch(/paused SCOUT/);
   });
 });

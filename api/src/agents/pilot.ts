@@ -13,7 +13,7 @@ import { toPersonOut } from "../services/persons.js";
 import { triggerAgent } from "../lib/functionsClient.js";
 import { act, getControl, isPaused, registerUndo, setControl, spentThisMonth, undoAction, type ActResult } from "./policy.js";
 import { AGENTS, AGENT_NAMES, isAgentName, type AgentName, type Level } from "./registry.js";
-import type { PilotNote } from "./core.js";
+import { openNotes, resolvePauseNotes, type PilotNote } from "./core.js";
 import { metricLines, ycMetrics } from "../services/metrics.js";
 
 export type Owner = { name: string; email: string; appMemberId?: string | null };
@@ -90,7 +90,7 @@ export const TOOLS: Record<string, Tool> = {
       // Numbered, so "approve 2" or "reject 3" refer to these.
       const lines = approvals.map((x, i) => `${i + 1}. ${x.title}`);
       if (appeals) lines.push(`- ${appeals} appeals to review`);
-      for (const n of notes.slice(0, 3)) lines.push(`- ${n.from}: ${n.text}`);
+      for (const n of openNotes(notes).slice(0, 3)) lines.push(`- ${n.from}: ${n.text}`);
       return { text: lines.length ? `Waiting for you:\n${lines.join("\n")}` : "Nothing needs you right now.", source: src("Approvals, restrictions and agent notes", "/admin/#approvals") };
     },
   },
@@ -306,6 +306,7 @@ export const TOOLS: Record<string, Tool> = {
         delete c.paused[a.agent];
         return c;
       }, "pause");
+      await resolvePauseNotes(d, a.agent);
       return { summary: `${a.agent} resumed`, undo: { kind: "pause", agent: a.agent, before: before === undefined ? "none" : before } };
     },
   },
@@ -642,7 +643,7 @@ export async function ask(c: Ctx, text: string, context?: PageContext): Promise<
   const same = recent.find((r) => r.text === answer.text);
   if (same && !answer.card) {
     const at = new Date(same.createdAt).toISOString().slice(11, 16);
-    answer = { ...answer, text: answer.source ? `Nothing has changed since my last answer at ${at} UTC.` : `As before, ${answer.text.charAt(0).toLowerCase()}${answer.text.slice(1)}` };
+    answer = { ...answer, text: answer.source ? `Nothing has changed since my last answer at ${at} UTC.` : `As before, ${/^I\b/.test(answer.text) ? answer.text : answer.text.charAt(0).toLowerCase() + answer.text.slice(1)}` };
     // Still the same as an earlier rephrasing: say it differently once more.
     if (recent.some((r) => r.text === answer.text)) answer = { ...answer, text: `${answer.text} (asked again)` };
   }
@@ -743,6 +744,7 @@ export async function brief(c: Ctx): Promise<{ lines: [string, string, string]; 
   // The first line says whether anything needs the owner; never "All fine" with items waiting.
   const first = approvals + appeals ? `Needs you: ${plural(approvals, "approval")} and ${plural(appeals, "appeal")}.` : status.text.split(". ")[0]!.replace(/\.$/, "") + ".";
   const needs = approvals + appeals ? `Say "approve all" to approve them on one card, or open Approvals to review them.` : "Nothing needs you.";
-  const worth = notes[0] && Date.now() - new Date(notes[0].at).getTime() < 3 * 86_400_000 ? `${notes[0].from}: ${notes[0].text}` : `${joined} households joined this week.`;
+  const note = openNotes(notes)[0];
+  const worth = note && Date.now() - new Date(note.at).getTime() < 3 * 86_400_000 ? `${note.from}: ${note.text}` : `${joined} households joined this week.`;
   return { lines: [first, needs, worth], source: src("Agent controls, approvals, appeals and households", "/admin/#home") };
 }

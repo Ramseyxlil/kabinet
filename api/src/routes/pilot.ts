@@ -1,6 +1,7 @@
 // Mission control's agent API: PILOT (ask, cards, brief), the roster with ID cards, the action log
 // with Undo, pause per agent, the kill switch and permissions. Owner only: Pharmacist and Support
 // roles have no access here (adminRoles). Agents cannot reach these routes at all.
+import { resolvePauseNotes } from "../agents/core.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -99,6 +100,7 @@ export async function pilotRoutes(app: FastifyInstance) {
       return c;
     }, "pause");
     await d.auditLog.create({ data: { actor: owner(req), action: b.paused ? "agent.pause" : "agent.resume", target: name, reason: b.until ?? null } });
+    if (!b.paused) await resolvePauseNotes(d, name);
     return { ok: true };
   });
 
