@@ -1136,15 +1136,33 @@ def offline_sync_check():
         time.sleep(1.5)
     tap(r"^Today", timeout=30)
     time.sleep(2)
-    if find(r"^Taken$", dump()) is None:
+    # Both states of the button read "Taken" in English; the row's label ends in ", Taken" only
+    # once the dose is taken. Runs share the review account, so an earlier run may have taken this
+    # slot already, and tapping that row would undo it. Pick a row not taken yet.
+    def open_dose_button():
+        root = dump()
+        rows = [n for n in root.iter("node") if any(re.match(r"^\d\d:\d\d ", x) and not re.search(r", Taken$", x) for x in labels(n)[:2] if x)]
+        for row in rows:
+            a1, b1, c1, d1 = map(int, re.findall(r"\d+", row.get("bounds")))
+            for n in root.iter("node"):
+                if n is not row and any(re.match(r"^Taken$", x) for x in labels(n) if x):
+                    cx, cy = center(n)
+                    if a1 <= cx <= c1 and b1 <= cy <= d1:
+                        return n
+        return None
+
+    if open_dose_button() is None:
         swipe_up()
-    if find(r"^Taken$", dump()) is None:
-        note("no dose card on Today at this time; offline dose sync not exercised")
+    btn = open_dose_button()
+    if btn is None:
+        note("no dose on Today still to take at this time; offline dose sync not exercised")
         return "no dose due"
     adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
     note("airplane mode on")
     time.sleep(3)
-    tap(r"^Taken$", timeout=20)
+    btn = open_dose_button() or btn
+    x, y = center(btn)
+    adb("shell", "input", "tap", str(x), str(y))
     screenshot("21-dose-taken-offline")
     time.sleep(3)
     adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
