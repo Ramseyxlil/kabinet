@@ -50,4 +50,30 @@ void main() {
     await t.pump(const Duration(milliseconds: 50));
     expect(find.textContaining("I can't find that in the leaflet"), findsOneWidget);
   });
+
+  testWidgets('after a long answer, the emergency card for the next question is on screen without scrolling', (t) async {
+    final long = List.filled(14, 'Green means every check passed and nothing was flagged for the person it is for.').join(' ');
+    final api = FakeApi()
+      ..nextAsk = {
+        'kind': 'answer',
+        'answer': long,
+        'citations': [
+          {'n': 1, 'source': 'help', 'title': 'What green, amber and red mean', 'section': 'Help', 'quote': long},
+        ],
+      };
+    final s = await sampleState(api: api);
+    await pumpScreen(t, s, const AskScreen());
+    await t.enterText(find.byType(TextField), 'What do green amber and red mean');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    api.nextAsk = {'kind': 'emergency', 'card': {'en': 'Go to a clinic or pharmacist now.'}, 'groups': ['breathing']};
+    await t.enterText(find.byType(TextField), 'my child is not breathing');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(EmergencyCard).hitTestable(), findsOneWidget);
+  });
 }

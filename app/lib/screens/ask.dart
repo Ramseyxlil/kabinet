@@ -14,6 +14,9 @@ class _Turn {
   final String question;
   Json? answer;
   UserError? error;
+
+  /// Marks the question on screen, so a new question and its answer are brought into view.
+  final key = GlobalKey();
   _Turn(this.question);
 }
 
@@ -31,12 +34,14 @@ class AskScreen extends StatefulWidget {
 
 class _AskScreenState extends State<AskScreen> {
   final _c = TextEditingController();
+  final _scroll = ScrollController();
   final _turns = <_Turn>[];
   bool _busy = false;
 
   @override
   void dispose() {
     _c.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -56,6 +61,7 @@ class _AskScreenState extends State<AskScreen> {
       _busy = true;
       _c.clear();
     });
+    _show(turn);
     try {
       turn.answer = await s.api.ask(q, s.lang, _productIds());
       final a = turn.answer!;
@@ -64,7 +70,24 @@ class _AskScreenState extends State<AskScreen> {
       turn.error = s.fail(e, UserAction.load, screen: 'ask');
     } finally {
       if (mounted) setState(() => _busy = false);
+      _show(turn);
     }
+  }
+
+  /// Brings the newest question to the top of the view, so its answer (or the emergency card)
+  /// starts on screen. Before, a new question and its answer were added below a long answer, out
+  /// of view.
+  void _show(_Turn turn) {
+    // The list builds lazily: go to its end first so the newest question is built, then put the
+    // question at the top so its answer starts on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = turn.key.currentContext;
+        if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, alignment: 0);
+      });
+    });
   }
 
   @override
@@ -76,7 +99,7 @@ class _AskScreenState extends State<AskScreen> {
       body: SafeArea(
         child: Column(children: [
           Expanded(
-            child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), children: [
+            child: ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), children: [
               if (_turns.isEmpty) ...[
                 const Center(child: Doodle(DoodleKind.phoneSearch, size: 110)),
                 const SizedBox(height: 12),
@@ -90,6 +113,7 @@ class _AskScreenState extends State<AskScreen> {
               ],
               for (final t in _turns) ...[
                 Align(
+                  key: t.key,
                   alignment: Alignment.centerRight,
                   child: Container(
                     margin: const EdgeInsets.only(top: 12, bottom: 8, left: 40),
