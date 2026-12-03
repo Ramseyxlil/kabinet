@@ -147,6 +147,9 @@ param playPackage string = 'com.stonfagames.kabinet'
 @description('Web OAuth client ids for "Continue with Google", comma separated. Empty hides the button.')
 param googleOauthClientIds string = ''
 
+@description('Public source code link shown in the app (AGPL: users of the service are offered the source).')
+param sourceUrl string = 'https://github.com/Ramseyxlil/kabinet'
+
 var playSettings = {
   GOOGLE_WIF_PROVIDER: googleWifProvider
   GOOGLE_PLAY_SA: googlePlayServiceAccount
@@ -165,6 +168,7 @@ module web 'modules/web.bicep' = {
     appSettings: union({
       APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.appInsightsConnectionString
       GOOGLE_OAUTH_CLIENT_IDS: googleOauthClientIds
+      SOURCE_URL: sourceUrl
       KEY_VAULT_URL: keyVault.outputs.uri
       SQL_SERVER: sql.outputs.serverFqdn
       SQL_DATABASE: sql.outputs.databaseName

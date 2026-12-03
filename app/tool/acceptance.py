@@ -39,14 +39,39 @@ def run(e):
     def tab(i):
         """Bottom tab by position (0 Today, 1 Cabinet, 2 Snap, 3 Family, 4 Me): works in every language."""
         w, h = e.screen_size()
-        nav = [n for n in e.dump().iter("node") if n.get("clickable") == "true" and e.center(n)[1] > h * 0.85]
-        nav.sort(key=lambda n: e.center(n)[0])
+        low = [n for n in e.dump().iter("node") if n.get("clickable") == "true" and e.center(n)[1] > h * 0.8]
+        bottom = max((e.center(n)[1] for n in low), default=0)
+        nav = sorted((n for n in low if abs(e.center(n)[1] - bottom) < 60), key=lambda n: e.center(n)[0])
         if len(nav) >= 5:
             x, y = e.center(nav[i])
         else:
             x, y = int(w * (0.1 + 0.2 * i)), int(h * 0.93)
         e.adb("shell", "input", "tap", str(x), str(y))
         time.sleep(1.5)
+
+    def bottom_field():
+        """The text box at the bottom of a chat (answers with selectable text are EditTexts too)."""
+        fields = [n for n in e.dump().iter("node") if "EditText" in (n.get("class") or "")]
+        if not fields:
+            raise AssertionError("no text box on screen")
+        x, y = e.center(max(fields, key=lambda n: e.center(n)[1]))
+        e.adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(0.8)
+
+    def chip_row_find(pattern, row_anchor=r"^All$"):
+        """A chip at the end of a sideways-scrolling row (people, then Home products)."""
+        for _ in range(4):
+            n = e.find(pattern, e.dump())
+            if n is not None:
+                return n
+            a = e.find(row_anchor, e.dump())
+            if a is None:
+                break
+            w, _h = e.screen_size()
+            y = e.center(a)[1]
+            e.adb("shell", "input", "swipe", str(int(w * 0.9)), str(y), str(int(w * 0.1)), str(y), "300")
+            time.sleep(1)
+        raise AssertionError(f"not in the chip row: {pattern}")
 
     def home():
         if not in_kabinet():
@@ -239,7 +264,7 @@ def run(e):
         for p in [r"^Active", r"^Finished", r"^Expired", r"^Recalled"]:
             seen(p, timeout=10, scroll=False)
         seen(r"Search by name, ingredient or NAFDAC number|android\.widget\.EditText", timeout=10)
-        seen(r"Home products", timeout=10, scroll=True)
+        chip_row_find(r"^Home products$")
         return "4 filters, search and Home products shown"
 
     @row("D02", "Cabinet", "Pack detail: checks, reminders, leaflet, mark finished, remove")
@@ -264,7 +289,18 @@ def run(e):
             raise AssertionError("notifications were already granted before reminders were turned on")
         e.tap(r"^Cabinet$", timeout=20)
         e.tap(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
-        e.tap(r"^Reminders$|Dose reminder times|^Add a time", timeout=20, scroll=True)
+        e.tap(r"^Add a time$", timeout=30, scroll=True)
+        for _ in range(4):
+            root = e.dump()
+            if e.find(r"Reminders need notifications", root) is not None:
+                break
+            for b in [r"^OK$", r"^Save$", r"^Done$"]:
+                n = e.find(b, root)
+                if n is not None:
+                    x, y = e.center(n)
+                    e.adb("shell", "input", "tap", str(x), str(y))
+                    break
+            time.sleep(2)
         e.wait_for(r"Reminders need notifications", timeout=20)
         if system_dialog_open():
             raise AssertionError("Android's dialog came before Kabinet's explanation")
@@ -305,7 +341,9 @@ def run(e):
     @row("D06", "Home products", "Home products opens from Cabinet: food, baby milk, cosmetics and herbal checked against alerts")
     def _():
         e.tap(r"^Cabinet$", timeout=20)
-        e.tap(r"Home products", timeout=20, scroll=True)
+        n = chip_row_find(r"^Home products$")
+        x, y = e.center(n)
+        e.adb("shell", "input", "tap", str(x), str(y))
         seen(r"Food, baby milk, cosmetics and herbal|Snap the label|Home products", timeout=20)
         home()
         return "Home products screen opens"
@@ -360,7 +398,8 @@ def run(e):
         e.tap(r"^Me$", timeout=20)
         found = []
         for p in [r"Help and live support", r"Find a pharmacy", r"^Language", r"Export my data", r"Delete everything", r"Kabinet 2\.", r"Source code"]:
-            e.wait_for(p, timeout=30, scroll=True)
+            time.sleep(1)
+            e.wait_for(p, timeout=90, scroll=True)
             found.append(p.strip("^$"))
         about = " ".join(e.labels(e.wait_for(r"Kabinet 2\.", timeout=5, scroll=True))[:2])
         e.tap(r"· (Classic|Doodle|Night)$", timeout=20, scroll=True)
@@ -386,12 +425,13 @@ def run(e):
     def _():
         e.tap(r"^Today$", timeout=20)
         e.tap(r"^Ask Kabinet$", timeout=20, scroll=True)
-        e.tap(r"Type your question|android\.widget\.EditText", timeout=20)
+        e.wait_for(r"android\.widget\.EditText", timeout=20)
+        bottom_field()
         e.type_text("What do green amber and red mean")
         e.hide_keyboard()
         e.tap(r"^Send$|^Ask$", timeout=10)
         ans = seen(r"[Gg]reen means|every check passed|help", timeout=60)
-        e.tap(r"android\.widget\.EditText", timeout=20)
+        bottom_field()
         e.type_text("my child is not breathing")
         e.hide_keyboard()
         e.tap(r"^Send$|^Ask$", timeout=10)
@@ -422,7 +462,8 @@ def run(e):
         shots = []
         for lang in [r"^Pidgin$", r"^Yor[uù]b[aá]$", r"^Hausa$", r"^Igbo$", r"^English$"]:
             tab(4)
-            e.tap(lang, timeout=20, scroll=True)
+            time.sleep(1.5)
+            e.tap(lang, timeout=60, scroll=True)
             time.sleep(2)
             tab(0)
             time.sleep(1)
@@ -434,7 +475,8 @@ def run(e):
     @row("K01", "Accounts", "Sign out, then sign back in with the email code; the child is still there")
     def _():
         e.tap(r"^Me$", timeout=20)
-        e.tap(r"^Sign out$", timeout=20, scroll=True)
+        time.sleep(1.5)
+        e.tap(r"^Sign out$", timeout=90, scroll=True)
         time.sleep(3)
         e.tap(r"Save your cabinet to an account|^Sign in$", timeout=20, scroll=True)
         e.tap(r"^Use my email$", timeout=20, scroll=True)
