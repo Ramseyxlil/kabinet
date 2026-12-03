@@ -1,7 +1,8 @@
 name: forge
 # FORGE, releases: a monthly check of the yearly Play target SDK rule (an issue 60 days before the
 # deadline). Weekly dependency updates come from Dependabot (.github/dependabot.yml) as pull
-# requests that run the full CI. FORGE never uploads to Google Play.
+# requests that run the full CI. This workflow never uploads to Google Play; releases go through the
+# play-release function, internal testing first.
 on:
   schedule: [{ cron: "0 6 1 * *" }]
   workflow_dispatch:
@@ -13,9 +14,30 @@ permissions:
 jobs:
   sdk:
     runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v7
       - name: Target SDK
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/agents/forge.mjs sdk
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # Logs this run in Mission control's action log (function key from Key Vault).
+      - name: Log the run for FORGE
+        if: always()
+        env:
+          KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
+          FUNC_URL: ${{ secrets.FUNC_URL }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          key=$(az keyvault secret show --vault-name "$KEY_VAULT_NAME" -n functions-key --query value -o tsv)
+          curl -s -m 60 -X POST "$FUNC_URL/api/agent-trigger" -H "x-functions-key: $key" -H "content-type: application/json" \
+            -d "{\"agent\":\"log-run\",\"as\":\"FORGE\",\"job\":\"monthly target SDK check\",\"result\":{\"outcome\":\"$OUTCOME\"}}" || true

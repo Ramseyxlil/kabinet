@@ -52,6 +52,37 @@ export async function notePilot(d: Db, from: AgentName, text: string, about?: Ag
   publishLive({ type: "pilot_note", from });
 }
 
+/** True when a job's result says it did something (a non-zero count, a non-empty list, true). */
+export function didWork(r: unknown): boolean {
+  if (r === null || r === undefined || r === false) return false;
+  if (typeof r === "number") return r > 0;
+  if (typeof r === "boolean") return r;
+  if (Array.isArray(r)) return r.length > 0;
+  if (typeof r === "object") return Object.values(r as Record<string, unknown>).some(didWork);
+  return true;
+}
+
+/**
+ * Logs one run of an agent's scheduled job in the action log Mission control shows (action
+ * "agent.run"), with what it checked and found. A run that did something is always logged; a
+ * quiet run at most every six hours per job, so the feed is not flooded.
+ */
+export async function logRun(d: Db, agent: AgentName, job: string, result: unknown): Promise<void> {
+  const worked = didWork(result);
+  const key = `run-log:${agent}:${job}`;
+  const last = await getState<string | null>(d, key, null);
+  if (!worked && last && Date.now() - new Date(last).getTime() < 6 * 3600_000) return;
+  const summary = (() => {
+    try {
+      return JSON.stringify(result ?? null).slice(0, 900);
+    } catch {
+      return String(result).slice(0, 900);
+    }
+  })();
+  await d.agentAction.create({ data: { agent, action: "agent.run", level: 0, status: "done", inputSummary: job.slice(0, 1000), reason: worked ? "scheduled run, acted" : "scheduled run, nothing to do", result: summary } });
+  await setState(d, key, new Date().toISOString());
+}
+
 /** Notes still worth telling the owner. */
 export const openNotes = (notes: PilotNote[]): PilotNote[] => notes.filter((n) => !n.resolvedAt);
 

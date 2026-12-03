@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { harness } from "./support/harness.js";
 import { act, addSpend, authorize, getControl, PolicyError, setControl, undoAction, registerUndo } from "../src/agents/policy.js";
-import { coreWatch, FAILURE_LIMIT, HOURLY_CAP } from "../src/agents/core.js";
+import { coreWatch, didWork, FAILURE_LIMIT, HOURLY_CAP, logRun } from "../src/agents/core.js";
 import { AGENTS, AGENT_NAMES, OWNER_ONLY } from "../src/agents/registry.js";
 import { asData, looksLikeInjection, DATA_RULE } from "../src/agents/untrusted.js";
 import { getState } from "../src/lib/agents.js";
@@ -130,6 +130,27 @@ describe("CORE", () => {
     const notes = await getState<Array<{ from: string; text: string }>>(d, "pilot-notes", []);
     expect(notes[0]).toMatchObject({ from: "CORE" });
     expect(notes[0]!.text).toMatch(/paused LENS/);
+  });
+});
+
+describe("every agent's runs are logged", () => {
+  it("a run that did something is always logged; a quiet run at most every six hours", async () => {
+    const runs = async () => (await d.agentAction.findMany({ where: { agent: "VAULT", action: "agent.run" } })).length;
+    const before = await runs();
+    await logRun(d, "VAULT", "privacy-tick", { exports: 0, deletions: 0 });
+    await logRun(d, "VAULT", "privacy-tick", { exports: 0, deletions: 0 });
+    expect(await runs()).toBe(before + 1);
+    await logRun(d, "VAULT", "privacy-tick", { exports: 1, deletions: 0 });
+    expect(await runs()).toBe(before + 2);
+    const last = (await d.agentAction.findMany({ where: { agent: "VAULT", action: "agent.run" } })).at(-1)!;
+    expect(last.reason).toBe("scheduled run, acted");
+    expect(last.result).toContain('"exports":1');
+  });
+  it("knows when a result means work was done", () => {
+    expect(didWork({ a: 0, b: [] })).toBe(false);
+    expect(didWork({ a: 0, b: [1] })).toBe(true);
+    expect(didWork(["LENS"])).toBe(true);
+    expect(didWork(null)).toBe(false);
   });
 });
 

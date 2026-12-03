@@ -27,7 +27,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { runDue, type JobName } from "./scheduler.js";
 import { knowledgeIndex, sqlPendingLeaflets } from "./jobs/knowledge.js";
 import { whoPoll } from "./jobs/who.js";
-import { coreWatch } from "../../api/src/agents/core.js";
+import { coreWatch, logRun } from "../../api/src/agents/core.js";
 import { coinTick, creditsCheck, echoTick, probeAfterApprovals, probeNightly, shieldAppeals, shieldTick } from "../../api/src/agents/workers.js";
 import type { AgentName } from "../../api/src/agents/registry.js";
 
@@ -42,7 +42,14 @@ configureSenders();
 registerApprovalFlow();
 
 // --- Greenbook health agent (wraps the sync) and leaflet agent (inside the backfill) ---
-app.timer("greenbook-sync", { schedule: "0 0 1 * * *", handler: async (_t, ctx) => void (await greenbookSync(db(), modelClient(), logger(ctx), 50)) }); // 02:00 WAT
+/** Runs an agent's job and logs the run in the action log Mission control shows (see logRun). */
+async function logged<T>(agent: AgentName, job: string, run: () => Promise<T>): Promise<T> {
+  const r = await run();
+  await logRun(db(), agent, job, r).catch(() => undefined);
+  return r;
+}
+
+app.timer("greenbook-sync", { schedule: "0 0 1 * * *", handler: async (_t, ctx) => void (await logged("LEDGER", "greenbook-sync", () => greenbookSync(db(), modelClient(), logger(ctx), 50))) }); // 02:00 WAT
 app.timer("greenbook-backfill", { schedule: "0 20 * * * *", handler: async (_t, ctx) => void (await greenbookBackfill(db(), modelClient(), logger(ctx), 35)) }); // hourly at :20, off once complete
 
 // --- Alerts poll (hourly) and the alert triage agent ---
@@ -51,7 +58,7 @@ app.timer("alerts-poll", {
   handler: async (_t, ctx) => {
     const d = db();
     const log = logger(ctx);
-    await alertsPoll(d, modelClient(), log, 40, Infinity, async (ids) => void (await triageAlerts(d, ids)));
+    await logged("SCOUT", "alerts-poll", () => alertsPoll(d, modelClient(), log, 40, Infinity, async (ids) => void (await triageAlerts(d, ids))));
     // One-time: triage the backlog that existed before the agents. Remaining ones are listed in admin, with one summary email.
     if (!(await getState<boolean>(d, "triage-backlog-done", false))) {
       const backlog = await d.alert.findMany({ where: { status: "pending_review", triageDecision: null }, select: { id: true } });
@@ -65,7 +72,7 @@ app.timer("alerts-poll", {
   },
 });
 // --- WHO Medical Product Alerts (daily 03:15 WAT): a second source, amber only ---
-app.timer("who-alerts", { schedule: "0 15 2 * * *", handler: async (_t, ctx) => logger(ctx)("who alerts", await whoPoll(db(), modelClient())) });
+app.timer("who-alerts", { schedule: "0 15 2 * * *", handler: async (_t, ctx) => logger(ctx)("who alerts", await logged("SCOUT", "who-alerts", () => whoPoll(db(), modelClient()))) });
 app.timer("alert-match", { schedule: "0 30 1 * * *", handler: async (_t, ctx) => void (await alertMatch(db(), logger(ctx))) }); // nightly safety run 02:30 WAT
 
 
@@ -94,7 +101,7 @@ df.app.activity("runJob", {
 
 
 // --- Weekly digest: Monday 08:00 WAT ---
-app.timer("weekly-digest", { schedule: "0 0 7 * * 1", handler: async () => void (await sendWeeklyDigest(db())) });
+app.timer("weekly-digest", { schedule: "0 0 7 * * 1", handler: async () => void (await logged("HERALD", "weekly-digest", () => sendWeeklyDigest(db()))) });
 
 // --- v1.1.0 care agents ---
 app.timer("refill-reminders", { schedule: "0 0 8 * * *", handler: async () => void (await refillReminders(db())) }); // 09:00 WAT
@@ -117,19 +124,19 @@ df.app.client.timer("scheduler", {
       },
       "uptime-probe": () => uptimeProbe(db(), env.publicBaseUrl),
       "output-reports": () => handleOutputReports(db(), modelClient()),
-      "missed-dose-chain": () => missedDoseChain(db()),
+      "missed-dose-chain": () => logged("PULSE", "missed-dose-chain", () => missedDoseChain(db())),
       "ops-agent": async () => {
-        const r = await opsTick(db(), async (kind) => void (await client.startNew("rerunJob", { input: kind })));
+        const r = await logged("PATCH", "ops-tick", () => opsTick(db(), async (kind) => void (await client.startNew("rerunJob", { input: kind }))));
         await flushDeferredPushes(db());
         const t = await telemetryCheck(db()).catch((e) => ({ status: "error", detail: [String(e)] }));
         log("ops tick", { ...r, telemetry: t.status });
       },
       "fasting-revert": () => fastingTick(db()),
-      "privacy-agent": () => privacyTick(db(), log),
-      "knowledge-index": async () => log("knowledge index", await knowledgeIndex(db(), sqlPendingLeaflets(db()), 15)),
-      "core-watch": async () => log("core watch", { paused: await coreWatch(db()), probe: await probeAfterApprovals(db(), warnOwner) }),
-      echo: async () => log("echo", await echoTick(db())),
-      shield: async () => log("shield", await shieldTick(db())),
+      "privacy-agent": () => logged("VAULT", "privacy-tick", () => privacyTick(db(), log)),
+      "knowledge-index": async () => log("knowledge index", await logged("LEDGER", "knowledge-index", () => knowledgeIndex(db(), sqlPendingLeaflets(db()), 15))),
+      "core-watch": async () => log("core watch", { paused: await logged("CORE", "core-watch", () => coreWatch(db())), probe: await probeAfterApprovals(db(), warnOwner) }),
+      echo: async () => log("echo", await logged("ECHO", "echo-tick", () => echoTick(db()))),
+      shield: async () => log("shield", await logged("SHIELD", "shield-tick", () => shieldTick(db()))),
       "shield-appeals": async () => log("shield appeals", await shieldAppeals(db())),
     };
     const out = await runDue(new Date().getUTCMinutes(), (name) => jobs[name]());
@@ -187,9 +194,9 @@ app.timer("agents-daily", {
   handler: async (_t, ctx) => {
     const d = db();
     const log = logger(ctx);
-    log("probe", await probeNightly(d, warnOwner));
-    log("coin", await coinTick(d, warnOwner));
-    log("credits", { daysLeft: await creditsCheck(d, process.env.AZURE_CREDITS_END, warnOwner) });
+    log("probe", await logged("PROBE", "nightly-self-test", () => probeNightly(d, warnOwner)));
+    log("coin", await logged("COIN", "billing-reconcile", () => coinTick(d, warnOwner)));
+    log("credits", { daysLeft: await logged("PATCH", "credits-check", () => creditsCheck(d, process.env.AZURE_CREDITS_END, warnOwner)) });
   },
 });
 
@@ -227,7 +234,7 @@ app.http("play-release", {
       if (track === "internal") {
         const aab = new Uint8Array(await req.arrayBuffer());
         if (aab.length < 1_000_000) return { status: 400, jsonBody: { error: "that is not an app bundle" } };
-        return { jsonBody: { track, ...(await releaseBundle(aab, "internal", name, notes)) } };
+        return { jsonBody: { track, ...(await logged("FORGE", `release ${name} to internal`, () => releaseBundle(aab, "internal", name, notes))) } };
       }
       if (track === "production") {
         const versionCode = Number(req.query.get("versionCode"));
@@ -253,7 +260,14 @@ app.http("agent-trigger", {
     if (body.agent.startsWith("run:")) {
       const run = RUN_NOW[body.agent.slice(4) as AgentName];
       if (!run) return { status: 400, jsonBody: { error: "that agent cannot be run on demand" } };
-      return { jsonBody: { ok: true, result: await run() } };
+      return { jsonBody: { ok: true, result: await logged(body.agent.slice(4) as AgentName, "run-now", run) } };
+    }
+    if (body.agent === "log-run") {
+      // LENS, KEEPER and FORGE run on GitHub: each run is logged here (function key only).
+      const b = body as unknown as { as?: string; job?: string; result?: unknown };
+      if (!b.as || !["LENS", "KEEPER", "FORGE"].includes(b.as)) return { status: 400, jsonBody: { error: "log-run is for LENS, KEEPER and FORGE" } };
+      await logRun(d, b.as as AgentName, String(b.job ?? "run").slice(0, 200), b.result ?? null);
+      return { jsonBody: { ok: true } };
     }
     if (body.agent === "output-report") return { jsonBody: await handleOutputReports(d, modelClient()) };
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };

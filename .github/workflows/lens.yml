@@ -32,3 +32,14 @@ jobs:
           node -e "const t=require('./raw.json');const c=t.columns.map(x=>x.name);require('fs').writeFileSync('rows.json',JSON.stringify(t.rows.map(r=>Object.fromEntries(c.map((n,i)=>[n,r[i]])))))"
       - name: Open or update issues
         run: node scripts/agents/lens.mjs rows.json
+      # Logs this run in Mission control's action log (function key from Key Vault).
+      - name: Log the run for LENS
+        if: always()
+        env:
+          KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
+          FUNC_URL: ${{ secrets.FUNC_URL }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          key=$(az keyvault secret show --vault-name "$KEY_VAULT_NAME" -n functions-key --query value -o tsv)
+          curl -s -m 60 -X POST "$FUNC_URL/api/agent-trigger" -H "x-functions-key: $key" -H "content-type: application/json" \
+            -d "{\"agent\":\"log-run\",\"as\":\"LENS\",\"job\":\"production exceptions to issues\",\"result\":{\"outcome\":\"$OUTCOME\"}}" || true
