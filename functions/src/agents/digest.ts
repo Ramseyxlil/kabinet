@@ -13,13 +13,17 @@ const days = (n: number) => new Date(Date.now() - n * 86400_000);
 export async function weeklyMetrics(d: Db) {
   // Test traffic (the review account, its devices, load-test and e2e devices) never counts.
   const tt = await testTraffic(d);
-  const [snaps7, events7, verdicts, shares, newHouseholds] = await Promise.all([
-    d.snap.findMany({ where: { createdAt: { gte: days(7) } }, select: { householdId: true, verdict: true, deviceId: true, memberId: true } }).then((r) => r.filter((x) => !isTest(tt, x))),
+  const [snaps7, events7, shareRows, newRows] = await Promise.all([
+    d.snap.findMany({ where: { createdAt: { gte: days(7) } }, select: { householdId: true, verdict: true, status: true, deviceId: true, memberId: true } }).then((r) => r.filter((x) => !isTest(tt, x))),
     d.event.findMany({ where: { createdAt: { gte: days(7) }, householdId: { not: null } }, select: { householdId: true }, distinct: ["householdId"] }),
-    d.snap.groupBy({ by: ["verdict"], where: { createdAt: { gte: days(7) }, status: "confirmed" }, _count: { _all: true } }),
-    d.event.count({ where: { createdAt: { gte: days(7) }, type: "share" } }),
-    d.household.count({ where: { createdAt: { gte: days(7) } } }),
+    d.event.findMany({ where: { createdAt: { gte: days(7) }, type: "share" }, select: { householdId: true, deviceId: true } }),
+    d.household.findMany({ where: { createdAt: { gte: days(7) } }, select: { id: true } }),
   ]);
+  // Every count below leaves test traffic out, the verdict split and shares included.
+  const verdicts: Record<string, number> = {};
+  for (const s of snaps7) if (s.status === "confirmed") verdicts[s.verdict ?? "none"] = (verdicts[s.verdict ?? "none"] ?? 0) + 1;
+  const shares = shareRows.filter((x) => !isTest(tt, x)).length;
+  const newHouseholds = newRows.filter((h) => !tt.households.has(h.id)).length;
   const realEvents = events7.filter((e) => !tt.households.has(e.householdId ?? ""));
   const wah = new Set([...snaps7.map((s) => s.householdId).filter(Boolean), ...realEvents.map((e) => e.householdId)]).size;
   const cohort = await d.household.findMany({ where: { createdAt: { gte: days(35), lt: days(28) } }, select: { id: true } });
@@ -32,7 +36,7 @@ export async function weeklyMetrics(d: Db) {
     weeklyActiveHouseholds: wah,
     newHouseholds,
     snaps: snaps7.length,
-    verdicts: Object.fromEntries(verdicts.map((v) => [v.verdict ?? "none", v._count._all])),
+    verdicts,
     shares,
     retention4w,
   };
