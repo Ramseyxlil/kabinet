@@ -976,6 +976,11 @@ def main():
         results = a11y_mode()
     elif MODE == "photos":
         results = photos_mode()
+    elif MODE == "acceptance":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import acceptance
+
+        results = acceptance.run(sys.modules[__name__])
     else:
         results = full_mode()
     bad = check_logcat()

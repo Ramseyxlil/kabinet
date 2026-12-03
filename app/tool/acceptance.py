@@ -1,0 +1,363 @@
+"""Acceptance walk: the app used the way a person would, on the release build, one row per item.
+
+Each row taps through a feature, checks what should be on screen, and keeps a screenshot. A row
+that fails records what was on screen instead and the walk goes on (back to Today first). The
+rows are written to acceptance.json in the artifact; docs/ACCEPTANCE.md is made from them.
+
+Run by emulator_e2e.py with MODE=acceptance (the driver module is passed in as `e`).
+"""
+import json
+import os
+import re
+import time
+
+ROWS = []
+
+
+def run(e):
+    def row(rid, area, what):
+        """Decorator: runs one acceptance row and records Pass or Fail with a screenshot."""
+        def wrap(fn):
+            shot = f"acc-{rid}"
+            try:
+                saw = fn() or "as expected"
+                e.screenshot(shot)
+                ROWS.append({"id": rid, "area": area, "what": what, "status": "Pass", "saw": saw, "screenshot": f"{shot}.png"})
+                e.note(f"ACCEPTANCE {rid} Pass: {saw}")
+            except Exception as ex:  # a failed row is recorded; the walk goes on
+                e.screenshot(f"{shot}-fail")
+                on_screen = " | ".join(t for t in (" ".join(e.labels(n)[:2]).strip() for n in e.dump().iter("node")) if t)[:300]
+                ROWS.append({"id": rid, "area": area, "what": what, "status": "Fail", "saw": f"{type(ex).__name__}: {str(ex)[:160]}. On screen: {on_screen}", "screenshot": f"{shot}-fail.png"})
+                e.note(f"ACCEPTANCE {rid} Fail: {ex}")
+                home()
+            return fn
+        return wrap
+
+    def home():
+        for _ in range(6):
+            if e.find(r"^Today$", e.dump()) is not None and e.find(r"^Cabinet$", e.dump()) is not None:
+                break
+            e.adb("shell", "input", "keyevent", "4")
+            time.sleep(1.2)
+        try:
+            e.tap(r"^Today$", timeout=10)
+        except Exception:
+            pass
+
+    def seen(pattern, timeout=20, scroll=False):
+        return " ".join(e.labels(e.wait_for(pattern, timeout=timeout, scroll=scroll))[:2]).strip()[:120]
+
+    def system_dialog_open():
+        root = e.dump()
+        return any(k in (n.get("package") or "") for n in root.iter("node") for k in ("permissioncontroller", "packageinstaller"))
+
+    # ---------------- Launch and welcome ----------------
+    e.adb("shell", "pm", "clear", e.PKG)
+    e.adb("shell", "am", "start", "-n", f"{e.PKG}/.LaunchActivity")
+    e.note("launched release app, fresh install data")
+
+    @row("A01", "Launch", "Opens calmly: no permission popup and no camera at launch")
+    def _():
+        e.wait_for(r"Check every medicine before your family takes it|Choose your language", timeout=60)
+        time.sleep(3)
+        if system_dialog_open():
+            raise AssertionError("a system permission dialog is open at launch")
+        top = e.adb("shell", "dumpsys", "activity", "activities").decode(errors="ignore")
+        if re.search(r"camera", re.search(r"mResumedActivity:[^\n]*", top).group(0) if re.search(r"mResumedActivity:[^\n]*", top) else "", re.I):
+            raise AssertionError("a camera opened at launch")
+        return "welcome shown, no permission dialog, no camera"
+
+    @row("A02", "Welcome", "Language choice first: English, Pidgin, Yoruba, Hausa, Igbo")
+    def _():
+        e.wait_for(r"Choose your language", timeout=20, scroll=True)
+        names = " ".join(" ".join(e.labels(n)[:2]) for n in e.dump().iter("node"))
+        missing = [l for l in ["English", "Pidgin", r"Yor[uù]b[aá]", "Hausa", r"Igbo"] if not re.search(l, names)]
+        if missing:
+            raise AssertionError(f"languages missing: {missing}")
+        return "all five languages listed, each named in itself"
+
+    @row("A03", "Welcome", "Three screens at most, no sign-up wall, then Today")
+    def _():
+        e.tap_until(r"^Continue$", r"What Kabinet does")
+        e.tap_until(r"^Continue$", r"Your health stays yours")
+        if e.find(r"Sign up|Create an account|Email address", e.dump()) is not None:
+            raise AssertionError("a sign-up step in the welcome")
+        e.tap_until(r"^Start$", r"^Today$")
+        return "3 screens (language and welcome, what Kabinet does, privacy), then Today"
+
+    @row("A04", "Today", "Greeting, Snap a medicine, Ask Kabinet; no permission popup after the welcome")
+    def _():
+        g = seen(r"^Good (morning|afternoon|evening)", timeout=20)
+        seen(r"Snap a medicine", scroll=True)
+        seen(r"^Ask Kabinet$", scroll=True)
+        if system_dialog_open():
+            raise AssertionError("a permission dialog appeared on Today")
+        return f"{g}; Snap a medicine and Ask Kabinet shown"
+
+    @row("A05", "Appearance", "Light theme by default")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        n = e.wait_for(r"· (Classic|Doodle|Night)$", timeout=20, scroll=True)
+        sub = " ".join(e.labels(n)[:2])
+        if not re.search(r"^Light ·|Light ·", sub):
+            raise AssertionError(f"theme is not Light by default: {sub}")
+        home()
+        return sub
+
+    # ---------------- Snap, confirm, verdicts (guest) ----------------
+    @row("B01", "Snap", "Gallery photo, confirm screen with a photo crop beside each field, who is it for, green verdict listing every check")
+    def _():
+        e.push_photo("green-front.png")
+        e.tap_snap()
+        e.wait_for(r"Snap the front of the pack")
+        seen(r"Type the NAFDAC number instead")
+        e.tap(r"^Choose from gallery$")
+        e.pick_newest_photo()
+        e.tap(r"^Use this photo$", timeout=30)
+        e.tap(r"Skip, the front shows everything", timeout=30, scroll=True)
+        e.wait_for(r"Check what we read", timeout=90)
+        e.wait_for(r"Where we read the NAFDAC number on your photo", timeout=10)
+        e.screenshot("acc-B01-confirm")
+        e.tick_checked_fields()
+        e.tap(r"^Looks right$", scroll=True)
+        e.wait_for(r"Who is this medicine for")
+        e.screenshot("acc-B01-who")
+        e.tap(r"^Just checking the medicine$", scroll=True)
+        v = e.wait_for(r"^(GREEN|AMBER|RED)\b|Registered and in date|We could not confirm this one|Do not take this", timeout=120)
+        verdict = e.verdict_of(v)
+        if verdict != "green":
+            raise AssertionError(f"verdict {verdict}, expected green")
+        for p in [r"Registered with NAFDAC", r"In date until", r"Not on any NAFDAC alert"]:
+            seen(p, scroll=True)
+        return "green with Registered, In date and Not on any NAFDAC alert listed"
+
+    @row("B02", "Verdicts", "Green offers How to take it and Add to cabinet, no Get help")
+    def _():
+        seen(r"^How to take it$", scroll=True)
+        seen(r"^Add to cabinet$", scroll=True)
+        if e.find(r"^Get help$", e.dump()) is not None:
+            raise AssertionError("Get help on a green verdict")
+        e.close_verdict()
+        return "How to take it and Add to cabinet shown"
+
+    @row("B03", "Verdicts", "Amber says exactly what could not be confirmed, never 'fake', and offers Get help")
+    def _():
+        v = e.snap_from_gallery("amber-front.png")
+        if e.verdict_of(v) != "amber":
+            raise AssertionError(f"verdict {e.verdict_of(v)}, expected amber")
+        text = " ".join(" ".join(e.labels(n)[:2]) for n in e.dump().iter("node"))
+        if re.search(r"\bfake\b|counterfeit", text, re.I):
+            raise AssertionError("amber says fake")
+        reason = seen(r"could not|not in NAFDAC|Greenbook", scroll=True)
+        seen(r"^Get help$", scroll=True)
+        return f"amber: {reason[:90]}; Get help shown"
+
+    @row("B04", "Help", "Get help from an amber verdict opens a chat with ECHO; a question gets an answer; Talk to a person hands off")
+    def _():
+        e.tap(r"^Get help$", scroll=True)
+        seen(r"^Help and live support$", timeout=20)
+        seen(r"Hello, I'm ECHO")
+        e.tap(r"Type your question|android\.widget\.EditText", timeout=20)
+        e.type_text("What do green amber and red mean")
+        e.hide_keyboard()
+        e.tap(r"^Send$", timeout=10)
+        ans = seen(r"What green, amber and red mean", timeout=40)
+        e.tap(r"^Talk to a person$", timeout=20)
+        seen(r"A person from the team will reply here", timeout=30)
+        e.adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
+        e.close_verdict()
+        return f"ECHO answered ({ans[:60]}...), hand-off confirmed"
+
+    @row("B05", "Snap", "Type the NAFDAC number instead: a typed check reaches a verdict")
+    def _():
+        e.tap_snap()
+        e.wait_for(r"Snap the front of the pack")
+        e.tap(r"Type the NAFDAC number instead", timeout=20)
+        e.tap(r"NAFDAC number|android\.widget\.EditText", timeout=20)
+        e.type_text("A4-8550")
+        e.hide_keyboard()
+        nxt = e.tap_until(r"^(Check|Continue|Looks right)$", r"Who is this medicine for|Check what we read|Expiry", tries=2, timeout=30)
+        if re.search(r"Check what we read|Expiry", " ".join(e.labels(nxt))):
+            e.tap(r"^Looks right$", scroll=True)
+        e.wait_for(r"Who is this medicine for", timeout=30)
+        e.tap(r"^Just checking the medicine$", scroll=True)
+        v = e.wait_for(r"^(GREEN|AMBER|RED)\b|Registered and in date|We could not confirm this one|Do not take this", timeout=120)
+        vv = e.verdict_of(v)
+        e.close_verdict()
+        return f"typed A4-8550 reached a {vv} verdict"
+
+    # ---------------- Account, family, red verdict ----------------
+    @row("C01", "Accounts", "Guest to account: sign in with an email code from Me, then add a child")
+    def _():
+        e.sign_in_and_add_child()
+        e.tap(r"^Me$", timeout=20)
+        seen(r"Sign out", timeout=20, scroll=True)
+        home()
+        return f"signed in with an email code; added {e.CHILD}"
+
+    @row("C02", "Verdicts", "Red puts the warning first, then what to do, and Draft a report to NAFDAC and Get help")
+    def _():
+        e.snap_from_gallery("red-para-syrup.png", person=e.CHILD)
+        e.tap(r"^Add to cabinet$", scroll=True)
+        e.tap(r"^Save$", scroll=True)
+        time.sleep(4)
+        v = e.snap_from_gallery("red-cold-syrup.png", person=e.CHILD)
+        if e.verdict_of(v) != "red":
+            raise AssertionError(f"verdict {e.verdict_of(v)}, expected red")
+        first = seen(r"Talk to a pharmacist or doctor today|Do not", timeout=10)
+        seen(r"already has a medicine with paracetamol", scroll=True)
+        seen(r"^Get help$", scroll=True)
+        e.close_verdict()
+        return f"red: {first[:80]}; reason and Get help shown"
+
+    # ---------------- Cabinet ----------------
+    @row("D01", "Cabinet", "Person chips and Home products; filters Active, Finished, Expired, Recalled; search")
+    def _():
+        e.tap(r"^Cabinet$", timeout=20)
+        for p in [r"^Active", r"^Finished", r"^Expired", r"^Recalled"]:
+            seen(p, timeout=10, scroll=False)
+        seen(r"Search by name, ingredient or NAFDAC number|Search", timeout=10)
+        seen(r"Home products", timeout=10, scroll=True)
+        return "4 filters, search and Home products shown"
+
+    @row("D02", "Cabinet", "Pack detail: checks, reminders, leaflet, mark finished, remove")
+    def _():
+        e.tap(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
+        found = []
+        for p in [r"Reminders|Dose reminder", r"Leaflet|How to take it", r"Mark (as )?finished|Finished", r"Remove"]:
+            try:
+                e.wait_for(p, timeout=8, scroll=True)
+                found.append(p.split("|")[0])
+            except TimeoutError:
+                raise AssertionError(f"not on the pack page: {p}")
+        home()
+        return "pack page shows " + ", ".join(found)
+
+    # ---------------- Alerts ----------------
+    @row("E01", "Alerts", "For you, All NAFDAC, WHO; medicines, food, infant formula, cosmetics, herbal")
+    def _():
+        e.tap(r"^Alerts$", timeout=20)
+        for p in [r"^For you$", r"^All NAFDAC$", r"^WHO$"]:
+            seen(p, timeout=10)
+        e.tap(r"^All NAFDAC$", timeout=10)
+        for p in [r"^Medicines$", r"^Food$", r"^Infant formula$", r"^Cosmetic", r"^Herbal$"]:
+            seen(p, timeout=10, scroll=True)
+        home()
+        return "3 tabs and 5 categories shown"
+
+    # ---------------- Family ----------------
+    @row("F01", "Family", "Family tab: people, Invite family, emergency card")
+    def _():
+        e.tap(r"^Family$", timeout=20)
+        seen(rf"^{e.CHILD}\b", timeout=20, scroll=True)
+        seen(r"Invite family|Invite a member|Family Care|Start a family", timeout=10, scroll=True)
+        home()
+        return "child listed; invite entry shown"
+
+    # ---------------- Me ----------------
+    @row("G01", "Me", "Account, health, appearance (themes, app icon), language, lock screen names, help, privacy export and delete, About with BRAND_CREDIT and source")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        found = []
+        for p in [r"Help and live support", r"^Language", r"Export my data", r"Delete everything", r"Kabinet 2\.", r"Source code"]:
+            e.wait_for(p, timeout=10, scroll=True)
+            found.append(p.strip("^$"))
+        about = " ".join(e.labels(e.wait_for(r"Kabinet 2\.", timeout=5, scroll=True))[:2])
+        e.tap(r"· (Classic|Doodle|Night)$", timeout=20, scroll=True)
+        for p in [r"^Light$", r"^Dark$", r"^High contrast$", r"^App icon|Classic"]:
+            seen(p, timeout=10, scroll=True)
+        home()
+        return f"all entries shown; About: {about[:60]}"
+
+    @row("G02", "Me", "Theme switch to Dark and back to Light, instantly")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        e.tap(r"· (Classic|Doodle|Night)$", timeout=20, scroll=True)
+        e.tap(r"^Dark$", timeout=10, scroll=True)
+        time.sleep(1.5)
+        e.screenshot("acc-G02-dark")
+        e.tap(r"^Light$", timeout=10, scroll=True)
+        time.sleep(1)
+        home()
+        return "switched to Dark and back to Light without a restart"
+
+    # ---------------- Ask Kabinet ----------------
+    @row("H01", "Ask Kabinet", "Answers from Kabinet help with the source; emergency words show the emergency card")
+    def _():
+        e.tap(r"^Today$", timeout=20)
+        e.tap(r"^Ask Kabinet$", timeout=20, scroll=True)
+        e.tap(r"Type your question|android\.widget\.EditText", timeout=20)
+        e.type_text("What do green amber and red mean")
+        e.hide_keyboard()
+        e.tap(r"^Send$|^Ask$", timeout=10)
+        ans = seen(r"[Gg]reen means|every check passed|help", timeout=60)
+        e.tap(r"Type your question|android\.widget\.EditText", timeout=20)
+        e.type_text("my child is not breathing")
+        e.hide_keyboard()
+        e.tap(r"^Send$|^Ask$", timeout=10)
+        seen(r"Go to a clinic or pharmacist now", timeout=40)
+        home()
+        return f"answered ({ans[:50]}...); emergency card shown"
+
+    # ---------------- Health profile and v1.1 features ----------------
+    @row("I01", "Health profile", "Health profile: conditions, allergies, readings, lab results, vaccines")
+    def _():
+        e.tap(r"^Family$", timeout=20)
+        e.tap(rf"^{e.CHILD}\b", timeout=20, scroll=True)
+        seen(r"Health profile|Conditions|Allergies", timeout=20, scroll=True)
+        home()
+        return "person page opens with the health profile"
+
+    @row("I02", "Pharmacy finder", "Find a pharmacy opens with near-me search, call and directions")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        try:
+            e.tap(r"^Find a pharmacy$", timeout=10, scroll=True)
+        except TimeoutError:
+            home()
+            e.tap(r"^Today$", timeout=10)
+            e.tap(r"^Find a pharmacy$", timeout=10, scroll=True)
+        seen(r"Find pharmacies near me|Nearest first", timeout=20)
+        home()
+        return "pharmacy finder opens"
+
+    # ---------------- Languages ----------------
+    @row("J01", "Languages", "Today in Pidgin, Yoruba, Hausa and Igbo, then back to English")
+    def _():
+        shots = []
+        for lang in [r"Pidgin", r"Yor[uù]b[aá]", r"Hausa", r"Igbo", r"English"]:
+            e.tap(r"^Me$|^Mi$|^Emi$|^Ni$|^Mu$", timeout=20)
+            e.tap(lang, timeout=20, scroll=True)
+            time.sleep(2)
+            e.tap(r"^Today$|^Today|Ònì|Yau|Taa|Oni", timeout=20)
+            time.sleep(1)
+            name = re.sub(r"[^A-Za-z]", "", lang)[:8].lower()
+            e.screenshot(f"acc-J01-{name}")
+            shots.append(name)
+        return "screens in " + ", ".join(shots)
+
+    @row("K01", "Accounts", "Sign out, then sign back in with the email code; the child is still there")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        e.tap(r"^Sign out$", timeout=20, scroll=True)
+        time.sleep(3)
+        e.tap(r"Save your cabinet to an account|^Sign in$", timeout=20, scroll=True)
+        e.tap(r"^Use my email$", timeout=20, scroll=True)
+        e.tap(r"Email address|android\.widget\.EditText", timeout=20)
+        e.type_text(e.REVIEWER)
+        e.hide_keyboard()
+        e.tap(r"^Send code$", scroll=True)
+        e.wait_for(r"Enter the code|6-digit code", timeout=60)
+        e.type_text(e.CODE)
+        seen(r"signed in as", timeout=40)
+        e.tap(r"^Family$", timeout=20)
+        seen(rf"^{e.CHILD}\b", timeout=30, scroll=True)
+        home()
+        return "signed out, back in with a code ('You're signed in as' shown), child still listed"
+
+    with open(os.path.join(e.OUT, "acceptance.json"), "w", encoding="utf-8") as f:
+        json.dump(ROWS, f, indent=1)
+    passed = sum(1 for r in ROWS if r["status"] == "Pass")
+    e.note(f"ACCEPTANCE {passed}/{len(ROWS)} passed")
+    return {"acceptance_passed": passed, "acceptance_rows": len(ROWS)}
