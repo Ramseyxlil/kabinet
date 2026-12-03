@@ -1,3 +1,4 @@
+import { requireBatchCheck } from "../lib/alertActions.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -100,6 +101,8 @@ export async function snapRoutes(app: FastifyInstance) {
     const t1 = Date.now();
     const { fields: extracted, usage } = await readPack(modelClient(), images.slice(0, 2).map((i) => `data:${i.type};base64,${i.buf.toString("base64")}`));
     const tVision = Date.now() - t1;
+    // When a NAFDAC alert lists batches for this product, the batch is always checked by the person.
+    await requireBatchCheck(db(), extracted);
     const personId = fields.personId && /^[0-9a-f-]{36}$/i.test(fields.personId) ? fields.personId : null;
     await db().snap.create({
       data: {

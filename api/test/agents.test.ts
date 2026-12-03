@@ -4,7 +4,7 @@ import { buildApp } from "../src/app.js";
 import { setSecretOverride } from "../src/lib/azure.js";
 import { setDb } from "../src/lib/db.js";
 import { MemoryMailer, setMailer } from "../src/lib/mailer.js";
-import { approveAlert, retractAlert, triageAlert } from "../src/lib/alertActions.js";
+import { approveAlert, BATCH_MUST_CHECK, requireBatchCheck, retractAlert, triageAlert } from "../src/lib/alertActions.js";
 import { readToken, requestApproval, signToken, sourceSentence } from "../src/lib/approvals.js";
 import { decide } from "../src/lib/approvalEffects.js";
 import { inQuietHours, nextAllowed, notifyHousehold, sendDeferredPush, setPushSender } from "../src/lib/notify.js";
@@ -185,6 +185,21 @@ describe("approve and retract an alert", () => {
     const back = await d.pack.findUnique({ where: { id: lev.id } });
     expect(back!.verdict).toBe("green");
     expect(JSON.parse(String(back!.verdictReasons))).toEqual(greenReasons);
+  });
+
+  it("a batch that could match a recall is always checked by the person, however sure the reading", async () => {
+    await d.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/b", title: "Recall of Nectadine batch NC25551", status: "approved", publishedAt: new Date(), bodyText: "x", nrns: '["A4-7933"]', batches: '["NC25551"]' } });
+    await d.alert.create({ data: { sourceUrl: "https://nafdac.gov.ng/b2", title: "Falsified Fakeol", status: "approved", publishedAt: new Date(), bodyText: "x", nrns: "[]", batches: '["FK1"]', products: '[{"name":"Fakeol Syrup"}]' } });
+    const read = (nrn: string | null, batch: string | null, name: string) => ({ nrn: { value: nrn, confidence: 0.99 }, batch: { value: batch, confidence: 0.97 }, name: { value: name, confidence: 0.99 } });
+    const misread = read("A4-7933", "NC2555", "Nectadine Tablets");
+    expect(await requireBatchCheck(d as never, misread)).toBe(true);
+    expect(misread.batch.confidence).toBe(BATCH_MUST_CHECK);
+    const byName = read(null, "FK2", "Fakeol Syrup 100ml");
+    expect(await requireBatchCheck(d as never, byName)).toBe(true);
+    // No alert lists batches for this product: the batch cannot change the verdict, the reading stands.
+    const other = read("A4-8550", "ZN25118", "Zonagin 500 mg Tablets");
+    expect(await requireBatchCheck(d as never, other)).toBe(false);
+    expect(other.batch.confidence).toBe(0.97);
   });
 
   it("reads the ingredient from the usual NAFDAC wordings, and only as a whole word", async () => {

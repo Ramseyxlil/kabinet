@@ -275,3 +275,29 @@ export function realBatches(values: string[]): string[] {
     return v.length >= 2 && /[0-9]/.test(v) && !/^(all\b|all[\s-]*batch|every|n\/?a$|none$|various|unknown)/i.test(v);
   });
 }
+
+
+/** Confidence the batch is capped at when it decides the verdict: below the app's 0.85 line, so the
+ * person always ticks "I checked this against the pack" or corrects it. */
+export const BATCH_MUST_CHECK = 0.5;
+
+/**
+ * A batch number decides the verdict only when an approved NAFDAC alert lists batches for this
+ * product. Then a confident misread could hide a recall (the 2 Dec 2026 photo run read a worn
+ * "NC25551" as "NC2555"), so the person always checks the batch against the pack, however sure the
+ * reading is. Returns true when the batch was marked for checking.
+ */
+export async function requireBatchCheck(d: Db, f: { nrn: { value: string | null }; batch: { value: string | null; confidence: number }; name?: { value: string | null } }): Promise<boolean> {
+  if (!f.batch.value) return false;
+  const nrn = normalizeNrn(f.nrn.value);
+  const alerts = await d.alert.findMany({ where: { status: "approved", source: "nafdac", batches: { not: "[]" } }, select: { nrns: true, batches: true, products: true } });
+  const { namesAgree } = await import("./match.js");
+  const relevant = alerts.some((a) => {
+    if (!pj<string[]>(a.batches, []).some((b) => b && b.trim())) return false;
+    const nrns = pj<string[]>(a.nrns, []).map(normalizeNrn).filter(Boolean);
+    if (nrn && nrns.includes(nrn)) return true;
+    return !nrns.length && pj<Array<{ name: string }>>(a.products, []).some((p) => namesAgree(f.name?.value ?? null, p.name ?? ""));
+  });
+  if (relevant && f.batch.confidence > BATCH_MUST_CHECK) f.batch.confidence = BATCH_MUST_CHECK;
+  return relevant;
+}
