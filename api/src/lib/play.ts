@@ -210,6 +210,18 @@ export async function listTracks(): Promise<Array<{ track: string; releases: Tra
   }
 }
 
+/** The store listing and contact details as Play has them (read only, checked before a release). */
+export async function readListing(): Promise<{ listings: unknown; details: unknown }> {
+  const edit = (await (await call(`/edits`, { method: "POST", body: "{}" })).json()) as { id: string };
+  try {
+    const listings = await (await call(`/edits/${edit.id}/listings`)).json();
+    const details = await (await call(`/edits/${edit.id}/details`)).json();
+    return { listings, details };
+  } finally {
+    await call(`/edits/${edit.id}`, { method: "DELETE" }).catch(() => undefined);
+  }
+}
+
 /** The highest version code on any track, so a new build can be numbered above it. */
 export async function highestVersionCode(): Promise<number> {
   let max = 0;

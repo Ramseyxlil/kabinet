@@ -259,6 +259,14 @@ app.http("agent-trigger", {
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
     if (body.agent === "retriage-backlog") return { jsonBody: await retriageBacklog(d) };
     if (body.agent === "republish-undone") return { jsonBody: await republishUndone(d) };
+    if (body.agent === "play-listing") {
+      const { readListing } = await import("../../api/src/lib/play.js");
+      try {
+        return { jsonBody: await readListing() };
+      } catch (e) {
+        return { jsonBody: { error: String(e).slice(0, 600) } };
+      }
+    }
     if (body.agent === "play-tracks") {
       const { listTracks } = await import("../../api/src/lib/play.js");
       try {
