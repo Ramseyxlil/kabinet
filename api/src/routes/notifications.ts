@@ -1,3 +1,4 @@
+import type { Db } from "../lib/db.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { encryptField, hmac } from "../lib/crypto.js";
@@ -11,6 +12,19 @@ type InstallationApi = { upsertInstallation(id: string, token: string, tags: str
 let installations: () => InstallationApi = hubs;
 export function setInstallations(f: () => InstallationApi): void {
   installations = f;
+}
+
+/** How many push devices the review account keeps (the newest); the rest leave the hub. */
+export const REVIEW_DEVICES_KEPT = 5;
+
+export async function pruneReviewDevices(d: Db, hub: InstallationApi, memberId: string, keep = REVIEW_DEVICES_KEPT): Promise<number> {
+  const devices = await d.pushDevice.findMany({ where: { memberId, disabledAt: null }, orderBy: { lastSeenAt: "desc" }, select: { id: true, installationId: true } });
+  const old = devices.slice(keep);
+  for (const dev of old) {
+    if (dev.installationId) await hub.deleteInstallation(dev.installationId).catch(() => undefined);
+    await d.pushDevice.update({ where: { id: dev.id }, data: { disabledAt: new Date() } });
+  }
+  return old.length;
 }
 
 export async function notificationRoutes(app: FastifyInstance) {
@@ -45,6 +59,10 @@ export async function notificationRoutes(app: FastifyInstance) {
     if (existing) await d.pushDevice.update({ where: { id: existing.id }, data: { memberId: c.sub, householdId: c.hh, tokenHash, installationId: b.installationId, appVersion: b.appVersion ?? null, lastSeenAt: new Date(), disabledAt: null } });
     else await d.pushDevice.create({ data: { memberId: c.sub, householdId: c.hh, platform: b.platform, tokenHash, installationId: b.installationId, appVersion: b.appVersion ?? null } });
     if (b.appVersion) await d.member.update({ where: { id: c.sub }, data: { appVersion: b.appVersion } });
+    // The review account signs in on a fresh emulator every test run: it keeps only its newest
+    // phones, so test devices never use up the push hub's device limit (500 on the Free tier).
+    const m = await d.member.findUnique({ where: { id: c.sub }, select: { isReviewer: true } });
+    if (m?.isReviewer) await pruneReviewDevices(d, installations(), c.sub);
     return { ok: true };
   });
 

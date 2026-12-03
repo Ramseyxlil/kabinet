@@ -78,4 +78,15 @@ describe("reads that every app start makes", () => {
     const bad = await app.inject({ method: "POST", url: "/api/client-errors", headers: { "x-device-id": "3f2b7c1e-0d4a-4b8e-9a51-6c2d8e4f1a07" }, payload: { code: "K-CRASH-APP", screen: "Patient Ada took 2 tablets", action: "CRASH" } });
     expect(bad.statusCode).toBe(400);
   });
+
+  it("the review account keeps only its newest push devices, so test runs never fill the hub's device limit", async () => {
+    const { pruneReviewDevices } = await import("../src/routes/notifications.js");
+    const deleted: string[] = [];
+    const hub = { upsertInstallation: async () => undefined, deleteInstallation: async (id: string) => void deleted.push(id) };
+    const m = "6a1b2c3d-0000-4000-8000-000000000001";
+    for (let i = 0; i < 8; i++) await d.pushDevice.create({ data: { memberId: m, householdId: null, platform: "android", tokenHash: `t${i}`, installationId: `inst-${i}`, lastSeenAt: new Date(Date.now() - i * 60_000) } as never });
+    expect(await pruneReviewDevices(d as never, hub, m)).toBe(3);
+    expect(deleted.sort()).toEqual(["inst-5", "inst-6", "inst-7"]);
+    expect(await d.pushDevice.count({ where: { memberId: m, disabledAt: null } })).toBe(5);
+  });
 });
