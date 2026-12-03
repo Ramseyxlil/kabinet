@@ -127,6 +127,29 @@ void main() {
     expect(api.serverPacks.where((p) => p.id == 'k-roundtrip'), hasLength(1));
   });
 
+  test('a dose taken offline is sent once the connection is back, with the app still open', () async {
+    // Found by the emulator run on 3 Dec 2026: the app said "We'll save this when you're back
+    // online", but the queue was only sent on the next open or resume, so the dose never arrived.
+    final s = await phone.open();
+    const offline = ApiException(0, 'offline', 'offline');
+    final p = s.pack('k-para')!;
+    api.failAll = offline;
+    final u = await s.markDose(p, '15:00', 'taken');
+    expect(u?.messageKey, 'errOfflineSaved');
+    expect(await s.hasQueued(), isTrue);
+    // Still offline at the next minute's check: nothing is sent, nothing is lost.
+    await s.refreshConfig();
+    expect(api.calls.where((c) => c == 'markDose:k-para:taken'), isEmpty);
+    expect(await s.hasQueued(), isTrue);
+    // Back online, no reopen: the next check sends it, exactly once.
+    api.failAll = null;
+    await s.refreshConfig();
+    expect(api.calls.where((c) => c == 'markDose:k-para:taken'), hasLength(1));
+    expect(await s.hasQueued(), isFalse);
+    await s.refreshConfig();
+    expect(api.calls.where((c) => c == 'markDose:k-para:taken'), hasLength(1));
+  });
+
   test('server error on save keeps the entry; a sign-in error asks to sign in; bad input is not kept', () async {
     final s = await phone.open();
     roundTripDraft(s);

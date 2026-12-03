@@ -156,6 +156,7 @@ class AppState extends ChangeNotifier with CareState {
   }
 
   Future<void> refreshConfig() async {
+    final wasOffline = offline;
     try {
       final c = await api.config();
       _applyConfig(c);
@@ -164,7 +165,42 @@ class AppState extends ChangeNotifier with CareState {
       offline = e.offline;
     } catch (_) {}
     notifyListeners();
+    // Back online with the app still open: send what was saved offline now, not at the next open.
+    if (!offline && (wasOffline || await hasQueued())) await flushPending();
   }
+
+  /// Anything saved while offline and not yet on the server: doses, packs or snaps.
+  Future<bool> hasQueued() async {
+    if (_queuedDoseKeys.isNotEmpty) return true;
+    try {
+      final d = await store.readJson('doseQueue') ?? {};
+      final p = await store.readJson('packQueue') ?? {};
+      final q = await store.readJson('queue') ?? {};
+      return ((d['doses'] as List?) ?? []).isNotEmpty || ((p['packs'] as List?) ?? []).isNotEmpty || ((q['snaps'] as List?) ?? []).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void>? _flushingPending;
+
+  /// Sends everything saved while offline, in the order the app start does. Overlapping calls share
+  /// one run.
+  Future<void> flushPending() => _flushingPending ??= () async {
+        try {
+          await flushQueue();
+          await _flushPackQueue();
+          await _flushDoseQueue();
+          if (signedIn) {
+            await flushWidgetQueue();
+            await refreshDoses();
+          }
+        } catch (_) {
+          // Still offline or the server is busy: everything stays queued for the next check.
+        } finally {
+          notifyListeners();
+        }
+      }().whenComplete(() => _flushingPending = null);
 
   void _applyConfig(Json c) {
     checksPaused = c['checksPaused'] == true;
@@ -1121,7 +1157,11 @@ class AppState extends ChangeNotifier with CareState {
         _queuedDoseKeys.remove(doseKey(e['packId'] as String, slot));
       } catch (err) {
         final u = describeError(err, UserAction.dose, saving: true);
-        if (u.kept || u.needsSignIn) left.add(e);
+        if (u.kept || u.needsSignIn) {
+          left.add(e);
+        } else {
+          _queuedDoseKeys.remove(doseKey(e['packId'] as String, slot));
+        }
       }
     }
     await store.writeJson('doseQueue', {'doses': left});
