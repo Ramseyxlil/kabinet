@@ -124,10 +124,13 @@ module comms 'modules/comms.bicep' = {
   }
 }
 
+@description('Region for Notification Hubs: one without availability zones, as zone redundancy is billed separately and forced on where zones exist (see modules/notifications.bicep).')
+param notificationsLocation string = 'ukwest'
+
 module notifications 'modules/notifications.bicep' = {
   name: 'notifications'
   params: {
-    location: location
+    location: notificationsLocation
     suffix: suffix
     keyVaultName: keyVault.outputs.name
     sku: notificationHubSku

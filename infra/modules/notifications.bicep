@@ -6,12 +6,15 @@ param keyVaultName string
 param sku string = 'Free'
 param tags object
 
-// Zone redundancy is off on purpose. Azure turns it on by default for new namespaces in regions
-// with availability zones and bills it as a separate meter (about $350 a month, even on Free).
-// It can only be chosen when a namespace is created, which is why this is nh2: the first
-// namespace was created with it on and was replaced on 2 Dec 2026.
+// Not in South Africa North on purpose. Azure turns zone redundancy on for new Notification Hubs
+// namespaces in regions with availability zones and bills it as a separate meter ($11.29 a day,
+// about $350 a month, even on Free). In South Africa North it is forced on whatever the template
+// says, and it can never be turned off afterwards. So the namespace lives in a region without zones
+// (UK West, the nearest that offers Notification Hubs). It holds only FCM tokens and push text that
+// never names a medicine or a person. History: nh (zones on) was replaced by nh2 on 2 Dec 2026
+// (still zones on), and nh2 by nh3 in UK West on 3 Dec 2026.
 resource ns 'Microsoft.NotificationHubs/namespaces@2023-10-01-preview' = {
-  name: 'nh2-kabinet-${suffix}'
+  name: 'nh3-kabinet-${suffix}'
   location: location
   tags: tags
   sku: { name: sku }
