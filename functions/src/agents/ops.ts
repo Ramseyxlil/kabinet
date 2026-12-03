@@ -129,8 +129,15 @@ export async function opsTick(d: Db, rerun: Rerun): Promise<Record<string, unkno
   }
   out.stuck = stuck.length;
 
-  // Azure spend against the budget.
-  const mtd = await monthToDateCost().catch(() => null);
+  // Azure spend against the budget: Cost Management allows only a few queries a minute, so the
+  // month-to-date total is read at most once an hour (kept in SystemState between ticks).
+  const costState = await getState<{ at: string; mtd: number } | null>(d, "cost-mtd", null);
+  let mtd: number | null = costState && Date.now() - new Date(costState.at).getTime() < 3600_000 ? costState.mtd : null;
+  if (mtd === null) {
+    mtd = await monthToDateCost().catch(() => null);
+    if (mtd !== null) await setState(d, "cost-mtd", { at: new Date().toISOString(), mtd });
+    else mtd = costState?.mtd ?? null;
+  }
   if (mtd !== null) {
     const proj = projectMonth(mtd);
     out.cost = { mtd, projected: Math.round(proj * 100) / 100, budget: MONTHLY_BUDGET_USD };

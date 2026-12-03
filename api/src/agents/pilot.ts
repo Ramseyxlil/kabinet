@@ -149,6 +149,87 @@ export const TOOLS: Record<string, Tool> = {
       return { text: `${rows.length} ${a.status === "any" ? "" : `${a.status} `}appeals in the last ${a.days} days:\n${rows.map((r) => `- ${r.kind}: ${r.reason} (${r.appealStatus}${r.appealDecidedBy ? ` by ${r.appealDecidedBy}` : ""})`).join("\n")}`, source: src("Restriction table", "/admin/#shield") };
     },
   },
+  prices: {
+    kind: "read",
+    describe: "Family Care prices in Google Play: monthly and yearly, by region, and the free trial",
+    args: z.object({ region: z.string().length(2).optional() }),
+    run: async (_c, a: { region?: string }) => {
+      const { getControls } = await import("../lib/appControls.js");
+      const { play } = await import("../lib/play.js");
+      const c = await getControls(undefined, 0);
+      const prices = await play().getPrices(c.billing.productId);
+      const region = (a.region ?? "NG").toUpperCase();
+      const here = prices.filter((p) => p.regionCode === region);
+      const fmt = (p: { basePlanId: string; currencyCode: string; amount: number }) => `${p.basePlanId} ${p.currencyCode} ${p.amount.toLocaleString("en-NG")}`;
+      const text = here.length
+        ? `Family Care in ${region}: ${here.map(fmt).join(", ")}, with a one-month free trial for new subscribers. ${prices.length} regional prices in all. The paywall is ${c.features.paywall_family_care?.on ? "on" : "off"}.`
+        : `There is no Family Care price for ${region}. ${prices.length} regional prices are set.`;
+      return { text, source: src("Google Play, subscription family_care", "/admin/#settings") };
+    },
+  },
+  crash_free: {
+    kind: "read",
+    describe: "Crash-free rate: the share of active households with no app crash in the last 7 days",
+    args: z.object({}),
+    run: async ({ d }) => {
+      const { crashFreeRate } = await import("../services/metrics.js");
+      const r = await crashFreeRate(d);
+      const crashes = await d.clientError.count({ where: { code: "K-CRASH-APP", createdAt: { gte: days(7) } } });
+      return {
+        text: r === null ? `No real household used the app in the last 7 days, so there is no crash-free rate yet. Crash reports this week: ${crashes}.` : `Crash-free households this week: ${Math.round(r * 1000) / 10}%. Crash reports this week: ${crashes}.`,
+        source: src("App crash reports (K-CRASH-APP) and active households, test traffic left out", "/admin/#home"),
+      };
+    },
+  },
+  admins: {
+    kind: "read",
+    describe: "Who can sign in to Mission control: the owners, pharmacists and support staff",
+    args: z.object({}),
+    run: async ({ d }) => {
+      const { getSecret } = await import("../lib/azure.js");
+      const owners = (await getSecret("admin-emails").catch(() => "")).split(",").map((x) => x.trim()).filter(Boolean);
+      const roles = await d.adminRole.findMany({ select: { email: true, role: true } }).catch(() => [] as Array<{ email: string; role: string }>);
+      const of = (r: string) => roles.filter((x) => x.role === r).map((x) => x.email);
+      const list = (xs: string[]) => (xs.length ? xs.join(", ") : "none");
+      return { text: `Owners: ${list(owners)}. Pharmacists (rules only): ${list(of("pharmacist"))}. Support (no health data): ${list(of("support"))}.`, source: src("Admin owner list and roles", "/admin/#settings") };
+    },
+  },
+  support_open: {
+    kind: "read",
+    describe: "Open support tickets and live chats waiting for a person",
+    args: z.object({}),
+    run: async ({ d }) => {
+      const open = await d.supportTicket.findMany({ where: { status: "open" }, select: { kind: true, createdAt: true }, orderBy: { createdAt: "asc" } });
+      const chats = open.filter((t) => t.kind === "chat").length;
+      const oldest = open[0] ? Math.round((Date.now() - open[0].createdAt.getTime()) / 3_600_000) : null;
+      return {
+        text: open.length ? `${plural(open.length, "ticket")} waiting for a person (${chats} from the live chat). The oldest has waited ${oldest} hours.` : "No support ticket is waiting for a person.",
+        source: src("Support tickets with status open", "/admin/#people"),
+      };
+    },
+  },
+  changes: {
+    kind: "read",
+    describe: "What changed in the last day: alerts published, approvals decided, agent actions, new households and checks",
+    args: z.object({}),
+    run: async ({ d }) => {
+      const since = days(1);
+      const [published, decided, actions, households, snaps] = await Promise.all([
+        d.alert.count({ where: { status: "approved", reviewedAt: { gte: since } } }),
+        d.approval.count({ where: { status: { in: ["approved", "rejected"] }, decidedAt: { gte: since } } }).catch(() => 0),
+        d.agentAction.findMany({ where: { createdAt: { gte: since }, action: { not: "agent.run" } }, select: { agent: true } }),
+        d.household.count({ where: { createdAt: { gte: since }, deletedAt: null } }),
+        d.snap.count({ where: { createdAt: { gte: since } } }),
+      ]);
+      const by: Record<string, number> = {};
+      for (const a of actions) by[a.agent] = (by[a.agent] ?? 0) + 1;
+      const top = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([a, n]) => `${a} ${n}`).join(", ");
+      return {
+        text: `In the last day: ${plural(published, "alert")} published, ${plural(decided, "approval")} decided, ${plural(actions.length, "agent action")}${top ? ` (${top})` : ""}, ${plural(households, "new household")} and ${plural(snaps, "check")} (test checks included).`,
+        source: src("Alerts, approvals, the agent action log, households and snaps", "/admin/#home"),
+      };
+    },
+  },
   last_rtdn: {
     kind: "read",
     describe: "Whether the last Google Play notification (RTDN) arrived and when",
@@ -559,6 +640,11 @@ export const keywordRouter: Router = async (raw) => {
     if (/\bapprove (?:all|every)(?:thing)?(?: the| of the)? alerts?\b/.test(l)) return { tool: "approve_items", args: { scope: "alerts" } };
     if (/\b(approve|clear|accept|ok|okay) (?:them |these |those )?(?:all|everything|every one|the lot|the queue|all of them|all approvals)\b|\bapprove (?:them|these|those)(?: all)?\b|^approve all\b/.test(l)) return { tool: "approve_items", args: { scope: "all" } };
   }
+  if (/(price|cost) of family care|family care (price|cost)|how much (is|does|for) family care|subscription price|what do we charge/.test(l)) return { tool: "prices", args: {} };
+  if (/crash[- ]?free|crash rate|how many crash/.test(l)) return { tool: "crash_free", args: {} };
+  if (/who are (the )?admins|(list|show) (the )?admins|admin (list|roles)|who (has|can get) (access|in)|who can sign in/.test(l)) return { tool: "admins", args: {} };
+  if (/support tickets?|tickets? (are )?(open|waiting)|open tickets|live chats? waiting/.test(l)) return { tool: "support_open", args: {} };
+  if (/what changed|since yesterday|what happened (today|overnight|since)|changes? since|(last|past) (24 hours|day)\b/.test(l)) return { tool: "changes", args: {} };
   if (/^(what'?s|what is) (the )?status|how are things|all good\??$|^status\??$|give me (the )?status|is (everything|all|it all) (ok|okay|fine|alright|good)|any (problems|issues|fires)|how'?s (it|everything) going|how is (it|everything) going/.test(l)) return { tool: "status", args: {} };
   if (/what needs me|anything (for|need) me|waiting for me|what do i (need|have) to do|what'?s waiting|^whats waiting|(show|list) (me )?(the |my )?approvals|(in|on) my (queue|plate)/.test(l)) return { tool: "needs_me", args: {} };
   if (/\b(metrics|kpis?|retention|growth|traction|investor|yc)\b/.test(l)) return { tool: "metrics", args: {} };

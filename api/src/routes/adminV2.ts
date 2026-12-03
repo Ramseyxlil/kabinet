@@ -43,7 +43,25 @@ export async function monthToDateCost(): Promise<number | null> {
   return (j.properties?.rows ?? []).reduce((s, row) => s + Number(row[0] ?? 0), 0);
 }
 
+/**
+ * Azure cost this month by service. Cost Management allows only a few queries a minute (it answered
+ * 429 to PILOT while the ops agent was also asking), so the last answer is kept for two hours and
+ * used, with its age, when a live query is refused.
+ */
 export async function costByService(): Promise<Array<{ service: string; usd: number }> | null> {
+  const { getState, setState } = await import("../lib/agents.js");
+  const d = db();
+  const cached = await getState<{ at: string; rows: Array<{ service: string; usd: number }> } | null>(d, "cost-by-service", null).catch(() => null);
+  if (cached && Date.now() - new Date(cached.at).getTime() < 2 * 3600_000) return cached.rows;
+  const live = await costByServiceLive();
+  if (live) {
+    await setState(d, "cost-by-service", { at: new Date().toISOString(), rows: live }).catch(() => undefined);
+    return live;
+  }
+  return cached?.rows ?? null;
+}
+
+async function costByServiceLive(): Promise<Array<{ service: string; usd: number }> | null> {
   const sub = process.env.AZURE_SUBSCRIPTION_ID;
   if (!sub) return null;
   const rg = process.env.AZURE_RESOURCE_GROUP;

@@ -196,3 +196,27 @@ describe("PILOT only repeats notes that still matter", () => {
     expect(brief.join(" ")).not.toMatch(/paused SCOUT/);
   });
 });
+
+describe("questions the live check found PILOT could not answer", () => {
+  it("prices, crash-free rate, admins, open tickets and what changed each get their own answer", async () => {
+    const { setPlayClient } = await import("../src/lib/play.js");
+    setPlayClient({ getPrices: async () => [{ basePlanId: "monthly", regionCode: "NG", currencyCode: "NGN", amount: 1500 }, { basePlanId: "yearly", regionCode: "NG", currencyCode: "NGN", amount: 15000 }] } as never);
+    setSecretOverride("admin-emails", "owner@example.org");
+    await d.supportTicket.create({ data: { kind: "chat", subject: "help", status: "open" } as never });
+    const price = await say("what is the price of Family Care?", true);
+    expect(price.tool).toBe("prices");
+    expect(price.text).toMatch(/Family Care in NG: monthly NGN 1,500, yearly NGN 15,000, with a one-month free trial/);
+    const crash = await say("what is the crash-free rate?", true);
+    expect(crash.tool).toBe("crash_free");
+    expect(crash.text).toMatch(/crash/i);
+    const admins = await say("who are the admins?", true);
+    expect(admins.tool).toBe("admins");
+    expect(admins.text).toMatch(/^Owners: owner@example\.org\./);
+    const tickets = await say("how many support tickets are open?", true);
+    expect(tickets.tool).toBe("support_open");
+    expect(tickets.text).toMatch(/waiting for a person \(1 from the live chat\)/);
+    const changes = await say("what changed since yesterday?", true);
+    expect(changes.tool).toBe("changes");
+    expect(changes.text).toMatch(/^In the last day: /);
+  });
+});
