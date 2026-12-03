@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app.dart' show messengerKey;
+import '../app.dart' show messengerKey, navigatorKey;
+import '../screens/care/support_chat.dart';
 import '../errors.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -376,14 +377,20 @@ class ErrorPanel extends StatelessWidget {
           ]),
           Row(children: [
             const SizedBox(width: 30),
-            Text('${s.t('errorCode')} ${error.code}', style: TextStyle(color: K.muted, fontSize: 12)),
+            Flexible(child: Text('${s.t('errorCode')} ${error.code}', style: TextStyle(color: K.muted, fontSize: 12))),
             const Spacer(),
+            TextButton(onPressed: () => openHelp(error.code), child: Text(s.t('getHelp'))),
             if (onRetry != null && error.retry) TextButton(onPressed: onRetry, child: Text(s.t('retry'))),
           ]),
         ]),
       ),
     );
   }
+}
+
+/// Opens Help and live support with an error code (or "amber" / "red" for a verdict) attached.
+void openHelp(String? errorCode, {String? from}) {
+  navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => SupportChatScreen(errorCode: errorCode, context: from)));
 }
 
 /// Shows a [UserError] as a snackbar with the code and, when it helps, a retry action.
@@ -404,7 +411,18 @@ void showUserErrorWith(ScaffoldMessengerState? m, AppState s, UserError e, {Void
     content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(s.t(e.messageKey)),
       const SizedBox(height: 2),
-      Text('${s.t('errorCode')} ${e.code}', style: const TextStyle(fontSize: 12, color: Color(0xFFC9D2CC))),
+      Row(children: [
+        Expanded(child: Text('${s.t('errorCode')} ${e.code}', style: const TextStyle(fontSize: 12, color: Color(0xFFC9D2CC)))),
+        // Every error offers a way to a person: the chat opens with this code attached.
+        TextButton(
+          onPressed: () {
+            m?.hideCurrentSnackBar();
+            openHelp(e.code);
+          },
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFB8E2CC), padding: EdgeInsets.zero, minimumSize: const Size(48, 36)),
+          child: Text(s.t('getHelp')),
+        ),
+      ]),
     ]),
     action: onRetry != null && e.retry ? SnackBarAction(label: s.t('retry'), onPressed: onRetry) : null,
   ));

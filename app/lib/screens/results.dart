@@ -133,6 +133,11 @@ class VerdictScreen extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           if (v != 'red') SecondaryButton(s.t('addToCabinet'), icon: Icons.inventory_2_outlined, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddToCabinetScreen()))),
+          // Amber and red: a person is one tap away (about the app; medical questions go to the pharmacist).
+          if (v == 'amber' || v == 'red') ...[
+            const SizedBox(height: 10),
+            SecondaryButton(s.t('getHelp'), icon: Icons.support_agent, onPressed: () => openHelp(null, from: v)),
+          ],
           const SizedBox(height: 16),
           const Disclaimer(),
         ]),

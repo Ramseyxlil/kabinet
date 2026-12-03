@@ -55,10 +55,27 @@ class FakeCare {
 
   List<Json> restrictions = [];
   final List<String> appeals = [];
+  Json? chat;
+  final List<Map<String, dynamic>> chatOpenedWith = [];
   Json handle(String method, String path, Map<String, dynamic> b, String? actFor) {
     final seg = path.split('/');
     final key = '$method $path';
     if (actFor != null) actForLog.add('$key as $actFor');
+    // Live support chat: ECHO answers how-to questions, "talk to a person" hands off.
+    if (path == '/api/support/chats/latest') return {'chat': chat};
+    if (path == '/api/support/chat' && method == 'POST') {
+      final text = b['text'] as String;
+      final msgs = [...((chat?['messages'] as List?) ?? []), {'by': 'you', 'body': text}];
+      final person = RegExp(r'person', caseSensitive: false).hasMatch(text);
+      msgs.add({'by': 'ECHO', 'body': person ? 'A person from the team will reply here, usually within one working day.' : 'What green, amber and red mean: Green means every check passed.'});
+      chatOpenedWith.add({'errorCode': b['errorCode'], 'context': b['context']});
+      chat = {'chatId': 'c-1', 'status': person ? 'open' : 'answered', 'handedOff': person, 'messages': msgs};
+      return chat!;
+    }
+    if (path == '/api/support/chat/c-1/handoff') {
+      chat = {...chat!, 'handedOff': true, 'status': 'open', 'messages': [...(chat!['messages'] as List), {'by': 'ECHO', 'body': 'A person from the team will reply here, usually within one working day.'}]};
+      return {...chat!, 'message': 'A person from the team will reply here.'};
+    }
     if (path == '/api/account/restrictions') return {'restrictions': restrictions};
     if (path.startsWith('/api/account/restrictions/') && path.endsWith('/appeal')) {
       appeals.add(b['text'] as String);

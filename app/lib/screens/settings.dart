@@ -17,6 +17,7 @@ import '../widgets/restriction_notice.dart';
 import 'account.dart';
 import 'account_sheet.dart';
 import 'ask_notifications.dart';
+import 'care/support_chat.dart';
 import 'care/appearance.dart';
 import 'care/feedback.dart';
 
@@ -98,6 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           group([
             tile(Icons.palette_outlined, s.t('appearance'), subtitle: '${s.t(switch (s.themeId) { 'light' => 'themeLight', 'dark' => 'themeDark', 'contrast' => 'themeContrast', _ => 'themeSystem' })} · ${s.t('icon${s.iconId[0].toUpperCase()}${s.iconId.substring(1)}')}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppearanceScreen()))),
             tile(Icons.tune, s.t('features'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FeaturesScreen()))),
+            tile(Icons.support_agent, s.t('helpSupport'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SupportChatScreen()))),
             tile(Icons.feedback_outlined, s.t('feedback'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FeedbackScreen()))),
           ]),
           SectionTitle(s.t('notifications')),
