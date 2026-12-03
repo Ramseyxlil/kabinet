@@ -497,15 +497,21 @@ def run(e):
     def _():
         e.tap(r"^Me$", timeout=20)
         time.sleep(1)
-        e.tap(r"^Quiet hours\b", timeout=90, scroll=True)
-        time.sleep(1.5)
+        e.wait_for(r"^Quiet hours\b", timeout=90, scroll=True)
+        # The times row shows only while quiet hours are on: switch them on only if it is missing.
+        switched = False
+        if e.find(r"^Quiet hours times", e.dump()) is None:
+            e.tap(r"^Quiet hours\b", timeout=10)
+            switched = True
+            time.sleep(1.5)
         e.tap(r"^Quiet hours times", timeout=30, scroll=True)
         seen(r"Quiet from|Quiet until|OK|Cancel", timeout=20)
         e.adb("shell", "input", "keyevent", "4")
         time.sleep(1)
-        e.tap(r"^Quiet hours\b", timeout=30, scroll=True)
+        if switched:
+            e.tap(r"^Quiet hours\b", timeout=30, scroll=True)
         home()
-        return "quiet hours switched on, times opened, switched off again"
+        return "quiet hours times opened from Me" + (" (switched on for this, then off again)" if switched else "")
 
     @row("Z07", "Me", "Voice-first mode and the lock screen names switch")
     def _():
