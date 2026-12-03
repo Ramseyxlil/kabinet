@@ -49,13 +49,15 @@ const end = Date.now() + MINUTES * 60_000;
 
 async function household(i: number) {
   const device = `loadtest-${RUN}-${process.env.SHARD ?? "0"}-${String(i).padStart(4, "0")}`;
-  await sleep(Math.random() * 60_000);
+  // Households start spread over one check interval (a busy hour has no single opening burst).
+  await sleep(Math.random() * Math.min(EVERY, MINUTES) * 60_000);
   while (Date.now() < end) {
     await call("config", "/api/config", device);
     await call("alerts", "/api/alerts/recent?limit=20", device);
     const p = PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)]!;
     await call("check", "/api/snaps/manual", device, { lang: "en", fields: { name: p.name, nrn: p.nrn, expiryDate: p.expiryDate, activeIngredients: p.activeIngredients, batch: `LT${i}`, strength: null, form: null, manufactureDate: null } });
-    await sleep((EVERY - 1) * 60_000 + Math.random() * 120_000);
+    // Never sleep past the end: the run must finish (and report) inside its time.
+    await sleep(Math.min((EVERY - 1) * 60_000 + Math.random() * 120_000, Math.max(0, end - Date.now())));
   }
 }
 
