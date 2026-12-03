@@ -469,16 +469,15 @@ def run(e):
             return "a due dose with Taken and In 30 min"
         return f"no dose due at this hour ({label.strip()[:40]})"
 
-    @row("Z03", "Health profile and v1.1 features", "From a person: health profile (export PDF and FHIR, vaccines), diary, BP and sugar, doctor visit card (PDF, clinic QR), fasting mode, hospital discharge sheet")
+    @row("Z03", "Health profile and v1.1 features", "From a person: health profile, diary, BP and sugar, doctor visit card, hospital discharge sheet (fasting, vaccines and clinic QR are off by their flags)")
     def _():
         opened = []
         cards = [
-            (r"^Health profile$", r"Save as PDF|Export for a clinic|Timeline|Health profile"),
+            (r"^Health profile\b", r"Save as PDF|Export for a clinic|Timeline|Health profile"),
             (r"^How are you feeling", r"How are you feeling|Write how you feel"),
-            (r"^BP and sugar$", r"BP and sugar|Sugar reading|reading"),
-            (r"^Doctor visit card$", r"Doctor visit card|Save as PDF|QR code"),
-            (r"^Fasting mode$", r"Fasting mode|eating hours"),
-            (r"^Hospital discharge sheet$", r"discharge|Snap the sheet|Take photo|Choose from gallery"),
+            (r"^BP and sugar\b", r"BP and sugar|Sugar reading|reading"),
+            (r"^Doctor visit card\b", r"Doctor visit card|Save as PDF|QR code"),
+            (r"^Hospital discharge sheet\b", r"discharge|Snap the sheet|Take photo|Choose from gallery"),
         ]
         for card, expect in cards:
             home()
@@ -498,16 +497,21 @@ def run(e):
     def _():
         e.tap(r"^Me$", timeout=20)
         time.sleep(1)
-        e.tap(r"^Quiet hours times", timeout=90, scroll=True)
+        e.tap(r"^Quiet hours\b", timeout=90, scroll=True)
+        time.sleep(1.5)
+        e.tap(r"^Quiet hours times", timeout=30, scroll=True)
         seen(r"Quiet from|Quiet until|OK|Cancel", timeout=20)
         e.adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
+        e.tap(r"^Quiet hours\b", timeout=30, scroll=True)
         home()
-        return "quiet hours times open from Me"
+        return "quiet hours switched on, times opened, switched off again"
 
     @row("Z07", "Me", "Voice-first mode and the lock screen names switch")
     def _():
         e.tap(r"^Me$", timeout=20)
-        e.tap(r"· (Classic|Doodle|Night)$", timeout=60, scroll=True)
+        time.sleep(1)
+        e.tap(r"^Features\b", timeout=90, scroll=True)
         seen(r"Show medicine names on the lock screen", timeout=20, scroll=True)
         try:
             seen(r"Voice-first mode", timeout=15, scroll=True)
