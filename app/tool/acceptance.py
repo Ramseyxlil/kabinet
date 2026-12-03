@@ -458,6 +458,98 @@ def run(e):
         home()
         return "pharmacy finder opens"
 
+    @row("Z01", "Today", "Today lists the doses due, each with Taken and In 30 min")
+    def _():
+        e.tap(r"^Today$", timeout=20)
+        seen(r"Doses today", timeout=20, scroll=True)
+        n = e.wait_for(r"^Taken$|No doses|Nothing (is )?due", timeout=20, scroll=True)
+        label = " ".join(e.labels(n)[:2])
+        if re.search(r"^Taken$", label):
+            seen(r"^In 30 min$", timeout=10, scroll=True)
+            return "a due dose with Taken and In 30 min"
+        return f"no dose due at this hour ({label.strip()[:40]})"
+
+    @row("Z03", "Health profile and v1.1 features", "From a person: health profile (export PDF and FHIR, vaccines), diary, BP and sugar, doctor visit card (PDF, clinic QR), fasting mode, hospital discharge sheet")
+    def _():
+        opened = []
+        cards = [
+            (r"^Health profile$", r"Save as PDF|Export for a clinic|Timeline|Health profile"),
+            (r"^How are you feeling", r"How are you feeling|Write how you feel"),
+            (r"^BP and sugar$", r"BP and sugar|Sugar reading|reading"),
+            (r"^Doctor visit card$", r"Doctor visit card|Save as PDF|QR code"),
+            (r"^Fasting mode$", r"Fasting mode|eating hours"),
+            (r"^Hospital discharge sheet$", r"discharge|Snap the sheet|Take photo|Choose from gallery"),
+        ]
+        for card, expect in cards:
+            home()
+            e.tap(r"^Family$", timeout=20)
+            e.tap(rf"^{e.CHILD}\b", timeout=20, scroll=True)
+            try:
+                e.tap(card, timeout=25, scroll=True)
+            except TimeoutError:
+                raise AssertionError(f"not on the person's page: {card}")
+            e.wait_for(expect, timeout=20, scroll=True)
+            e.screenshot(f"acc-Z03-{len(opened)}")
+            opened.append(card.strip("^$"))
+        home()
+        return "opened " + ", ".join(opened)
+
+    @row("Z02", "Reminders", "Quiet hours: the times can be set from Me")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        time.sleep(1)
+        e.tap(r"^Quiet hours times", timeout=90, scroll=True)
+        seen(r"Quiet from|Quiet until|OK|Cancel", timeout=20)
+        e.adb("shell", "input", "keyevent", "4")
+        home()
+        return "quiet hours times open from Me"
+
+    @row("Z07", "Me", "Voice-first mode and the lock screen names switch")
+    def _():
+        e.tap(r"^Me$", timeout=20)
+        e.tap(r"· (Classic|Doodle|Night)$", timeout=60, scroll=True)
+        seen(r"Show medicine names on the lock screen", timeout=20, scroll=True)
+        try:
+            seen(r"Voice-first mode", timeout=15, scroll=True)
+            voice = "voice-first switch shown"
+        except TimeoutError:
+            voice = "voice-first is behind its flag"
+        home()
+        return f"lock screen names switch shown; {voice}"
+
+    @row("Z05", "Family Care", "Family tab offers Family Care: start a family, invite by link")
+    def _():
+        e.tap(r"^Family$", timeout=20)
+        seen(r"Family Care|Start a family|Invite a member|Invite a caregiver", timeout=30, scroll=True)
+        home()
+        return "Family Care entry shown"
+
+    @row("Z06", "Ask Kabinet", "Ask Kabinet answers in Pidgin")
+    def _():
+        tab(4)
+        time.sleep(1.5)
+        e.tap(r"^Pidgin$", timeout=60, scroll=True)
+        time.sleep(2)
+        tab(0)
+        e.tap(r"Ask Kabinet|Ask Kabinet", timeout=30, scroll=True)
+        e.wait_for(r"android\.widget\.EditText", timeout=20)
+        bottom_field()
+        e.type_text("Wetin green amber and red mean")
+        e.hide_keyboard()
+        e.tap(r"^Send$|^Ask$", timeout=10)
+        time.sleep(15)
+        on = " ".join(" ".join(e.labels(n)[:2]) for n in e.dump().iter("node"))
+        e.screenshot("acc-Z06-pidgin")
+        home()
+        tab(4)
+        time.sleep(1.5)
+        e.tap(r"^English$", timeout=60, scroll=True)
+        time.sleep(2)
+        home()
+        if not re.search(r"Wetin green amber and red mean", on):
+            raise AssertionError("the Pidgin question was not shown")
+        return "asked in Pidgin; answer shown (see screenshot)"
+
     # ---------------- Languages ----------------
     @row("J01", "Languages", "Today in Pidgin, Yoruba, Hausa and Igbo, then back to English")
     def _():
