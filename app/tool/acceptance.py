@@ -504,7 +504,15 @@ def run(e):
             e.tap(r"^Quiet hours\b", timeout=10)
             switched = True
             time.sleep(1.5)
-        e.tap(r"^Quiet hours times", timeout=30, scroll=True)
+        # A row at the bottom edge sits under the tab bar: bring it to the middle before tapping.
+        n = e.wait_for(r"^Quiet hours times", timeout=30, scroll=True)
+        w, h = e.screen_size()
+        if e.center(n)[1] > h * 0.7:
+            e.adb("shell", "input", "swipe", str(w // 2), str(int(h * 0.7)), str(w // 2), str(int(h * 0.4)), "400")
+            time.sleep(1)
+            n = e.wait_for(r"^Quiet hours times", timeout=10)
+        x, y = e.center(n)
+        e.adb("shell", "input", "tap", str(x), str(y))
         seen(r"Quiet from|Quiet until|OK|Cancel", timeout=20)
         e.adb("shell", "input", "keyevent", "4")
         time.sleep(1)
