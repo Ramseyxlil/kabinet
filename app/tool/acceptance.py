@@ -497,13 +497,16 @@ def run(e):
     def _():
         e.tap(r"^Me$", timeout=20)
         time.sleep(1)
-        e.wait_for(r"^Quiet hours\b", timeout=90, scroll=True)
-        # The times row shows only while quiet hours are on: switch them on only if it is missing.
+        sw = e.wait_for(r"^Quiet hours\b", timeout=90, scroll=True)
+        # The times row shows only while quiet hours are on: read the switch itself, and switch it
+        # on only when it is off.
         switched = False
-        if e.find(r"^Quiet hours times", e.dump()) is None:
-            e.tap(r"^Quiet hours\b", timeout=10)
+        if sw.get("checked") != "true":
+            x, y = e.center(sw)
+            e.adb("shell", "input", "tap", str(x), str(y))
+            e.note("switched quiet hours on")
             switched = True
-            time.sleep(1.5)
+            time.sleep(2)
         # A row at the bottom edge sits under the tab bar: bring it to the middle before tapping.
         n = e.wait_for(r"^Quiet hours times", timeout=30, scroll=True)
         w, h = e.screen_size()
