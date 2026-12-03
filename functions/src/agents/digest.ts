@@ -5,6 +5,7 @@ import { topUnresolvedAmber } from "./amberResolver.js";
 import { monthToDateCost } from "./ops.js";
 import { env } from "../../../api/src/lib/config.js";
 import { act } from "../../../api/src/agents/policy.js";
+import { getState } from "../../../api/src/lib/agents.js";
 import { AGENT_NAMES } from "../../../api/src/agents/registry.js";
 import { metricLines, ycMetrics } from "../../../api/src/services/metrics.js";
 
@@ -55,7 +56,8 @@ async function buildAndSend(d: Db): Promise<Record<string, unknown>> {
   const products = await d.product.count();
   const newest = await d.alert.findFirst({ where: { status: { in: ["approved", "pending_review"] } }, orderBy: { publishedAt: "desc" } });
   const ageDays = newest ? Math.floor((Date.now() - newest.publishedAt.getTime()) / 86400_000) : null;
-  const cost = await monthToDateCost().catch(() => null);
+  // Cost Management limits queries: fall back to the ops agent's hourly total.
+  const cost = (await monthToDateCost().catch(() => null)) ?? (await getState<{ at: string; mtd: number } | null>(d, "cost-mtd", null))?.mtd ?? null;
   const amber = await topUnresolvedAmber(d, 20);
   const reveals = await d.auditLog.findMany({ where: { action: "health_reveal", createdAt: { gte: days(7) } }, orderBy: { createdAt: "desc" } });
   const actions = await d.agentAction.findMany({ where: { createdAt: { gte: days(7) } } });
@@ -63,14 +65,11 @@ async function buildAndSend(d: Db): Promise<Record<string, unknown>> {
     const mine = actions.filter((x) => x.agent === a);
     return mine.length ? `${a} ${mine.filter((x) => x.status === "done").length} done${mine.some((x) => x.status === "failed") ? `, ${mine.filter((x) => x.status === "failed").length} failed` : ""}${mine.some((x) => x.status === "needs_owner") ? `, ${mine.filter((x) => x.status === "needs_owner").length} for you` : ""}` : null;
   }).filter(Boolean);
-  const pct = (n: number | null) => (n === null ? "not enough data" : `${Math.round(n * 100)}%`);
 
   const yc = metricLines(await ycMetrics(d));
   const paragraphs = [
     ...yc,
-    `Weekly active households: ${m.weeklyActiveHouseholds} (${m.newHouseholds} new).`,
-    `Snaps: ${m.snaps}. Green ${m.verdicts.green ?? 0}, amber ${m.verdicts.amber ?? 0}, red ${m.verdicts.red ?? 0}.`,
-    `Shares: ${m.shares}. 4-week retention: ${pct(m.retention4w)}.`,
+    `Shares this week: ${m.shares}.`,
     `Agent actions this week: ${runs.map((r) => `${r.agent} ${r.decision ?? "running"} x${r._count._all}`).join(", ") || "none"}.`,
     `Agent scorecard: ${scorecard.join("; ") || "no agent actions"}.`,
     `Approvals waiting for you: ${pending}.`,

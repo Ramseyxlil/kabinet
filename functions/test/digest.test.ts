@@ -24,4 +24,14 @@ describe("HERALD's weekly numbers", () => {
     expect(m.shares).toBe(1);
     expect(m.newHouseholds).toBe(1);
   });
+
+  it("the amber list for the owner leaves test packs out", async () => {
+    const { topUnresolvedAmber } = await import("../src/agents/amberResolver.js");
+    const d = fakeDb();
+    setDb(d as never);
+    await d.snap.create({ data: { deviceId: "phone-9", verdict: "amber", status: "confirmed", nrn: "B1-1111", confirmed: JSON.stringify({ name: "Real Syrup" }) } as never });
+    await d.snap.create({ data: { deviceId: "emulator-4", verdict: "amber", status: "confirmed", nrn: "Z9-0000417", confirmed: JSON.stringify({ name: "Zentrofen Forte" }) } as never });
+    const top = await topUnresolvedAmber(d as never, 20);
+    expect(top).toEqual([{ nrn: "B1-1111", checks: 1, name: "Real Syrup" }]);
+  });
 });

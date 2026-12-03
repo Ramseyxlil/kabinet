@@ -47,11 +47,26 @@ export async function resolveAmbers(d: Db): Promise<Record<string, number>> {
 
 /** Top unresolved amber NAFDAC numbers, most snapped first (for the weekly digest). */
 export async function topUnresolvedAmber(d: Db, n = 20): Promise<{ nrn: string; checks: number; name: string | null }[]> {
-  const rows = await d.$queryRawUnsafe<{ nrn: string; checks: number; name: string | null }[]>(
-    `SELECT TOP ${Math.min(Math.max(n, 1), 100)} s.nrn, COUNT(*) AS checks, MAX(JSON_VALUE(s.confirmed, '$.name')) AS name
-     FROM dbo.Snap s
-     WHERE s.verdict = 'amber' AND s.nrn IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Product p WHERE p.nrn = s.nrn)
-     GROUP BY s.nrn ORDER BY COUNT(*) DESC`,
-  );
-  return rows.map((r) => ({ ...r, checks: Number(r.checks) }));
+  // Amber checks of numbers not in the Greenbook, most checked first. Test traffic (the review
+  // account, its devices, load-test and e2e devices) is left out, as in every other count.
+  const { isTest, testTraffic } = await import("../../../api/src/lib/testTraffic.js");
+  const tt = await testTraffic(d);
+  const snaps = (await d.snap.findMany({ where: { verdict: "amber", nrn: { not: null } }, select: { nrn: true, confirmed: true, deviceId: true, householdId: true, memberId: true } })).filter((x) => !isTest(tt, x));
+  const by = new Map<string, { checks: number; name: string | null }>();
+  for (const x of snaps) {
+    let name: string | null = null;
+    try {
+      name = (JSON.parse(String(x.confirmed ?? "{}")) as { name?: string }).name ?? null;
+    } catch {
+      name = null;
+    }
+    const cur = by.get(x.nrn!) ?? { checks: 0, name: null };
+    by.set(x.nrn!, { checks: cur.checks + 1, name: cur.name ?? name });
+  }
+  const known = new Set((await d.product.findMany({ where: { nrn: { in: [...by.keys()] } }, select: { nrn: true } })).map((p) => p.nrn));
+  return [...by.entries()]
+    .filter(([nrn]) => !known.has(nrn))
+    .sort((x, y) => y[1].checks - x[1].checks)
+    .slice(0, Math.min(Math.max(n, 1), 100))
+    .map(([nrn, v]) => ({ nrn, checks: v.checks, name: v.name }));
 }
