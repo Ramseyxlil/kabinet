@@ -111,6 +111,17 @@ export async function ensureTokenBudget(): Promise<void> {
   }
   const ceiling = Number(await getSecret("config-daily-token-ceiling", 5 * 60 * 1000));
   if (!ceiling) return;
-  const row = await db().usageDay.findUnique({ where: { day: watDayKey() } });
-  if (row && row.promptTokens + row.completionTokens >= ceiling) throw new ChecksPausedError();
+  // Today's use is read at most every 15 seconds: the ceiling is a daily guard, and reading it on
+  // every request made the database the bottleneck under load (2 Dec 2026 load test).
+  const day = watDayKey();
+  if (!usageCache || usageCache.day !== day || Date.now() - usageCache.at > 15_000) {
+    const row = await db().usageDay.findUnique({ where: { day } });
+    usageCache = { day, at: Date.now(), used: row ? row.promptTokens + row.completionTokens : 0 };
+  }
+  if (usageCache.used >= ceiling) throw new ChecksPausedError();
+}
+let usageCache: { day: string; at: number; used: number } | null = null;
+/** For tests. */
+export function resetUsageCache(): void {
+  usageCache = null;
 }

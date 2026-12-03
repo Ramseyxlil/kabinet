@@ -13,6 +13,12 @@ import { explainProduct } from "../services/explain.js";
 import { triggerAgent } from "../lib/functionsClient.js";
 import { getControls, resolveFeatures } from "../lib/appControls.js";
 
+const recentCache = new Map<string, { at: number; body: unknown }>();
+/** For tests. */
+export function clearRecentAlertsCache(): void {
+  recentCache.clear();
+}
+
 export const DANGER_SIGNS = {
   en: [
     "Cannot drink or breastfeed, or vomits everything",
@@ -126,13 +132,25 @@ export async function publicRoutes(app: FastifyInstance) {
 
   app.get("/api/alerts/recent", async (req) => {
     const q = z.object({ limit: z.coerce.number().int().min(1).max(100).default(20), source: z.enum(["nafdac", "who"]).optional(), category: z.enum(["medicine", "food", "infant_formula", "cosmetic", "herbal", "other"]).optional() }).parse(req.query);
+    // The same for everyone, and opened on every app start: served from memory for 30 seconds, so
+    // a retracted alert still drops out within half a minute.
+    const key = JSON.stringify(q);
+    const hit = recentCache.get(key);
+    if (hit && Date.now() - hit.at < 30_000) return hit.body;
+    const body = await recentAlerts(q);
+    if (recentCache.size > 50) recentCache.clear();
+    recentCache.set(key, { at: Date.now(), body });
+    return body;
+  });
+
+  async function recentAlerts(q: { limit: number; source?: "nafdac" | "who"; category?: string }) {
     const rows = await db().alert.findMany({ where: { status: "approved", ...(q.source ? { source: q.source } : {}), ...(q.category ? { productCategory: q.category } : {}) }, orderBy: { publishedAt: "desc" }, take: q.limit });
     // Retracted alerts have status "retracted", so they drop out of this list. Batches and makers let
     // the app match Home products on the phone (nothing about them is sent to the server).
     return {
       alerts: rows.map((a) => ({ id: a.id, title: a.title, publishedAt: a.publishedAt, alertType: a.alertType, sourceUrl: a.sourceUrl, source: a.source, productCategory: a.productCategory, products: pj(a.products, []), batches: pj(a.batches, []), manufacturers: pj(a.manufacturers, []) })),
     };
-  });
+  }
 
   app.get("/api/alerts/:id", async (req) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
