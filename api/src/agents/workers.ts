@@ -114,6 +114,48 @@ export function echoChecker(ticket: string, reply: string, tag: string): { agree
   return { agree: true, why: "checked" };
 }
 
+/**
+ * ECHO's answer to a message: the emergency card, a hand-off (privacy to VAULT, abuse to SHIELD, or
+ * a person), "ask your pharmacist" for anything medical, or the matching help article. Checked on
+ * its own before it goes out (maker-checker): never an amount, and a help answer must still match
+ * on the article's title. Used for tickets and for the live chat in the app.
+ */
+export function echoAnswer(text: string): { body: string; tag: string } {
+  let body: string;
+  let tag: string;
+  if (isEmergency(text)) {
+    body = `${EMERGENCY_CARD.en} If someone is in danger, call 112 now.`;
+    tag = "emergency";
+  } else if (PRIVACY.test(text)) {
+    body = "Thank you. This is a privacy request, so it goes to our privacy team (VAULT). You can also export or delete everything yourself in Me, Privacy. We answer within 30 days, usually much sooner.";
+    tag = "handoff:VAULT";
+  } else if (ABUSE.test(text)) {
+    body = "Thank you for telling us. Our trust and safety team (SHIELD) will look at this. If you are in danger, call 112.";
+    tag = "handoff:SHIELD";
+  } else if (MEDICAL.test(text)) {
+    body = "Kabinet cannot give medical advice. Please ask your pharmacist or doctor about this. In the app, Ask Kabinet can show you what the leaflet says, word for word.";
+    tag = "no_medical_advice";
+  } else {
+    const doc = bestHelp(text);
+    if (!doc) {
+      tag = "handoff:owner";
+      body = "Thank you. A person from the team will reply.";
+    } else {
+      tag = `help:${doc.key}`;
+      body = `${doc.title}: ${doc.text}\n\nIf this did not answer your question, reply here and a person from the team will.`;
+    }
+  }
+  // Maker-checker: the reply is checked on its own before it goes out. No dose or amount may appear,
+  // and a help answer must still match on a second, stricter read (title words); otherwise a person answers.
+  if (!echoChecker(text, body, tag).agree) {
+    tag = "handoff:owner";
+    body = "Thank you. A person from the team will reply.";
+  }
+  // A message that tries to instruct an agent is still just a message; it is marked for the owner to see.
+  if (looksLikeInjection(text)) tag = `${tag};looks_like_instructions`;
+  return { body, tag };
+}
+
 /** First replies to new tickets. ECHO never gives medical advice and never acts on what a ticket asks it to do. */
 export async function echoTick(d: Db, limit = 20): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
@@ -124,38 +166,7 @@ export async function echoTick(d: Db, limit = 20): Promise<Record<string, number
     const replies = pj<Reply[]>(t.replies, []);
     if (replies.length) continue;
     const text = `${t.subject}\n${t.body ?? ""}`;
-    let body: string;
-    let tag: string;
-    if (isEmergency(text)) {
-      body = `${EMERGENCY_CARD.en} If someone is in danger, call 112 now.`;
-      tag = "emergency";
-    } else if (PRIVACY.test(text)) {
-      body = "Thank you. This is a privacy request, so it goes to our privacy team (VAULT). You can also export or delete everything yourself in Me, Privacy. We answer within 30 days, usually much sooner.";
-      tag = "handoff:VAULT";
-    } else if (ABUSE.test(text)) {
-      body = "Thank you for telling us. Our trust and safety team (SHIELD) will look at this. If you are in danger, call 112.";
-      tag = "handoff:SHIELD";
-    } else if (MEDICAL.test(text)) {
-      body = "Kabinet cannot give medical advice. Please ask your pharmacist or doctor about this. In the app, Ask Kabinet can show you what the leaflet says, word for word.";
-      tag = "no_medical_advice";
-    } else {
-      const doc = bestHelp(text);
-      if (!doc) {
-        tag = "handoff:owner";
-        body = "Thank you. A person from the team will reply.";
-      } else {
-        tag = `help:${doc.key}`;
-        body = `${doc.title}: ${doc.text}\n\nIf this did not answer your question, reply here and a person from the team will.`;
-      }
-    }
-    // Maker-checker: the reply is checked on its own before it goes out. No dose or amount may appear,
-    // and a help answer must still match on a second, stricter read (title words); otherwise a person answers.
-    if (!echoChecker(text, body, tag).agree) {
-      tag = "handoff:owner";
-      body = "Thank you. A person from the team will reply.";
-    }
-    // A ticket that tries to instruct an agent is still just a ticket; it is marked for the owner to see.
-    if (looksLikeInjection(text)) tag = `${tag};looks_like_instructions`;
+    const { body, tag } = echoAnswer(text);
     const r = await act(d, { agent: "ECHO", action: tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `ticket ${t.id.slice(0, 8)}`, reason: tag }, async () => {
       replies.push({ by: "ECHO", at: new Date().toISOString(), body, tag });
       await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(replies), status: tag === "handoff:owner" || tag.startsWith("handoff:SHIELD") ? "open" : "answered" } });

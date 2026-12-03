@@ -131,7 +131,7 @@ class FakeApi implements Api {
   Future<Json> googleSignIn(String idToken, String lang) async {
     calls.add('google');
     signedIn = true;
-    return {'accessToken': 'a', 'refreshToken': 'r', 'hasConsent': consentGiven};
+    return {'accessToken': 'a', 'refreshToken': 'r', 'hasConsent': consentGiven, 'email': 'parent@example.org'};
   }
 
   /// What Ask Kabinet answers next.

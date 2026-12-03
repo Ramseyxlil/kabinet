@@ -784,6 +784,7 @@ model SupportTicket {
   kind       String    @db.NVarChar(12)
   errorCode  String?   @db.NVarChar(40)
   memberId   String?   @db.UniqueIdentifier
+  deviceId   String?   @db.NVarChar(80)
   subject    String    @db.NVarChar(200)
   body       String?   @db.NVarChar(4000)
   status     String    @default("open") @db.NVarChar(10)
@@ -793,6 +794,7 @@ model SupportTicket {
 
   @@index([status, createdAt])
   @@index([errorCode])
+  @@index([deviceId])
 }
 
 /// Admin roles beyond the owner list: pharmacist (rules only) and support (no health data).

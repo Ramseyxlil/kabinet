@@ -137,10 +137,14 @@ class _MalariaCard extends StatelessWidget {
         Text(pack.name, style: TextStyle(color: K.muted)),
         const SizedBox(height: 6),
         Text(m.info[s.lang] ?? m.info['en'] ?? ''),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          TextButton(onPressed: onDone, child: Text(s.t('malariaNotYet'))),
-          TextButton(onPressed: onDone, child: Text(s.t('malariaTested'))),
-        ]),
+        // Wraps onto two lines when both answers do not fit (a narrow phone, large text, Pidgin).
+        Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(alignment: WrapAlignment.end, children: [
+            TextButton(onPressed: onDone, child: Text(s.t('malariaNotYet'))),
+            TextButton(onPressed: onDone, child: Text(s.t('malariaTested'))),
+          ]),
+        ),
       ]),
     );
   }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app.dart' show messengerKey;
 import '../errors.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -388,11 +389,18 @@ class ErrorPanel extends StatelessWidget {
 /// Shows a [UserError] as a snackbar with the code and, when it helps, a retry action.
 void showUserError(BuildContext context, UserError e, {VoidCallback? onRetry}) {
   final s = appOf(context, listen: false);
-  final m = ScaffoldMessenger.maybeOf(context);
+  final m = (context.mounted ? ScaffoldMessenger.maybeOf(context) : null) ?? messengerKey.currentState;
+  showUserErrorWith(m, s, e, onRetry: onRetry);
+}
+
+/// The same, for a result that arrives after its screen is gone: the state and message bar are
+/// captured before the wait (or the app-wide one is used).
+void showUserErrorWith(ScaffoldMessengerState? m, AppState s, UserError e, {VoidCallback? onRetry}) {
+  m ??= messengerKey.currentState;
   if (m == null) return;
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
-    duration: const Duration(seconds: 6),
+    duration: const Duration(seconds: 8),
     content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(s.t(e.messageKey)),
       const SizedBox(height: 2),
@@ -419,7 +427,11 @@ Future<bool> runUserAction(BuildContext context, UserAction action, String scree
 
 /// A confirmation with the heart helper (pack saved, reminder set, pack finished, account made).
 void showSuccess(BuildContext context, String text) {
-  final m = ScaffoldMessenger.maybeOf(context);
+  showSuccessWith((context.mounted ? ScaffoldMessenger.maybeOf(context) : null) ?? messengerKey.currentState, text);
+}
+
+void showSuccessWith(ScaffoldMessengerState? m, String text) {
+  m ??= messengerKey.currentState;
   if (m == null) return;
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(

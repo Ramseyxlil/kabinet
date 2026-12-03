@@ -112,7 +112,7 @@ class AppState extends ChangeNotifier with CareState {
   String? googleClientId;
 
   /// Gets a Google ID token (Credential Manager). Tests replace it.
-  Future<String?> Function(String clientId) googleToken = googleIdToken;
+  Future<GoogleOutcome> Function(String clientId) googleToken = googleIdToken;
   String? sourceUrl;
   Timer? _configTimer;
 
@@ -542,14 +542,24 @@ class AppState extends ChangeNotifier with CareState {
   Future<void> sendCode(String channel, String identity) => api.otpStart(channel, identity, lang);
 
   /// "Continue with Google". Returns false when the person cancelled.
-  Future<bool> signInWithGoogle() async {
+  /// "Continue with Google". Returns the email signed in with, or null when the person cancelled.
+  /// Any failure is a [UserError] with a specific message and code (K-SIGNIN-GOOGLE-...), and is
+  /// reported, so a sign-in never ends silently.
+  Future<String?> signInWithGoogle() async {
     final id = googleClientId;
-    if (id == null) return false;
-    final token = await googleToken(id);
-    if (token == null) return false;
-    final j = await api.googleSignIn(token, lang);
-    await _afterSignIn(j, null, 'google');
-    return true;
+    if (id == null) throw const UserError('errGoogleCONFIG', 'K-SIGNIN-GOOGLE-NOCLIENT', retry: false);
+    final r = await googleToken(id);
+    if (r.cancelled) return null;
+    if (r.idToken == null) {
+      final code = r.errorCode ?? 'UNKNOWN';
+      final e = UserError('errGoogle$code', 'K-SIGNIN-GOOGLE-$code', retry: code != 'CONFIG', unexpected: true);
+      _report(e, 'google_sign_in', UserAction.signIn);
+      throw e;
+    }
+    final j = await api.googleSignIn(r.idToken!, lang);
+    final email = (j['email'] as String?)?.toLowerCase();
+    await _afterSignIn(j, email, 'google');
+    return email ?? '';
   }
 
   Future<void> verifyCode(String channel, String identity, String code) async {

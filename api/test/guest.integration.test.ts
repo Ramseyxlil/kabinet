@@ -229,6 +229,8 @@ describe("Continue with Google", () => {
     const ok = await app.inject({ method: "POST", url: "/api/auth/google", payload: { idToken: await token({ sub: "g-1", email: "same.person@example.com", email_verified: true }) } });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(ok.json().member.id).toBe(me1.member?.id ?? me1.id);
+    // The app says "You're signed in as <email>" and shows it in Me.
+    expect(ok.json().email).toBe("same.person@example.com");
 
     const wrongAud = await app.inject({ method: "POST", url: "/api/auth/google", payload: { idToken: await token({ sub: "g-1", email: "a@example.com", email_verified: true }, "someone-else") } });
     expect(wrongAud.statusCode).toBe(401);

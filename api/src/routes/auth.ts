@@ -114,7 +114,8 @@ export async function authRoutes(app: FastifyInstance) {
     const { email } = await verifyGoogleIdToken(body.idToken);
     const identity = normalizeIdentity("email", email);
     if (!identity) throw new HttpError(401, "google_email_unverified", "Your Google account has no usable email. Use your email instead.");
-    return signInIdentity("email", identity, await identityHash("email", identity), body.lang, req.deviceId);
+    // The email comes back so the app can say "You're signed in as <email>" and show it in Me.
+    return { ...(await signInIdentity("email", identity, await identityHash("email", identity), body.lang, req.deviceId)), email: identity };
   });
 
   app.post("/api/auth/refresh", async (req) => {

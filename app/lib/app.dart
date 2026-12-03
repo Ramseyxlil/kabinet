@@ -17,6 +17,10 @@ import 'theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
+/// The app's one message bar. Results that arrive after their screen is gone (signing in rebuilds
+/// Me) are shown here, so nothing ends silently.
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
 /// The tab shell, so a notification can bring Today to the front under the screen it opens.
 final homeShellKey = GlobalKey<HomeShellState>();
 
@@ -110,6 +114,7 @@ class KabinetApp extends StatelessWidget {
           return MaterialApp(
           title: 'Kabinet',
           navigatorKey: navigatorKey,
+          scaffoldMessengerKey: messengerKey,
           debugShowCheckedModeBanner: false,
           theme: kabinetTheme(palette),
           themeAnimationDuration: Duration.zero,

@@ -32,6 +32,7 @@ import { translationRoutes } from "./routes/translations.js";
 import { askRoutes } from "./routes/ask.js";
 import { pharmacyRoutes } from "./routes/pharmacies.js";
 import { healthProfileRoutes } from "./routes/healthProfile.js";
+import { supportChatRoutes } from "./routes/supportChat.js";
 import { getControls, setControlsDb } from "./lib/appControls.js";
 import { db } from "./lib/db.js";
 import { routeForTelemetry, telemetry } from "./lib/telemetry.js";
@@ -87,6 +88,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   });
 
   await app.register(publicRoutes);
+  await app.register(supportChatRoutes);
   await app.register(authRoutes);
   await app.register(snapRoutes);
   await app.register(accountRoutes);

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart' show messengerKey;
 import '../errors.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/doodle.dart';
@@ -47,17 +49,28 @@ Future<bool> askForAccount(BuildContext context, AccountReason reason) async {
     ),
   );
   if (!context.mounted || choice == null) return false;
+  // Captured before any wait: signing in rebuilds Me, so this screen may be gone by the end, and
+  // every sign-in must still end with a message.
+  final messenger = ScaffoldMessenger.maybeOf(context) ?? messengerKey.currentState;
   if (choice == 'google') {
     try {
-      final ok = await s.signInWithGoogle();
-      if (ok && context.mounted) showSuccess(context, s.t('accountReady'));
-      return ok;
+      final email = await s.signInWithGoogle();
+      if (email == null) {
+        showSuccessWith(messenger, s.t('googleCancelled'));
+        return false;
+      }
+      showSuccessWith(messenger, signedInMessage(s, email));
+      return true;
     } catch (e) {
-      if (context.mounted) showUserError(context, s.fail(e, UserAction.signIn, screen: 'account_sheet'));
+      showUserErrorWith(messenger, s, e is UserError ? e : s.fail(e, UserAction.signIn, screen: 'account_sheet'));
       return false;
     }
   }
   final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AccountGate(next: AccountNext.reauth)));
-  if (ok == true && context.mounted) showSuccess(context, s.t('accountReady'));
+  if (ok == true) showSuccessWith(messenger, signedInMessage(s, s.memberIdentity));
   return ok == true;
 }
+
+/// "You're signed in as <email>. Your cabinet is saved to your account."
+String signedInMessage(AppState s, String? email) =>
+    email == null || email.isEmpty ? s.t('accountReady') : '${s.t('signedInAs').replaceAll('{email}', email)} ${s.t('accountReady')}';
