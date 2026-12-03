@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'api/api_client.dart';
 import 'app.dart';
+import 'errors.dart';
 import 'services/widget_sync.dart';
 import 'services/background.dart';
 import 'services/notifications.dart';
@@ -29,18 +30,19 @@ Future<void> main() async {
   // Crash-free rate for Mission control: one code per launch with an uncaught error. No message,
   // stack or screen content leaves the phone.
   var crashReported = false;
-  void reportCrash() {
+  void reportCrash(Object error, StackTrace? stack) {
     if (crashReported) return;
     crashReported = true;
-    unawaited(state.api.clientError(code: 'K-CRASH-APP', screen: 'app', action: 'CRASH', appVersion: info.version).catchError((_) {}));
+    final r = crashReport(error, stack);
+    unawaited(state.api.clientError(code: r.code, screen: r.where, action: 'CRASH', appVersion: info.version).catchError((_) {}));
   }
   final previous = FlutterError.onError;
   FlutterError.onError = (details) {
     previous?.call(details);
-    reportCrash();
+    reportCrash(details.exception, details.stack);
   };
   WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
-    reportCrash();
+    reportCrash(error, stack);
     return false;
   };
   runApp(KabinetApp(state: state));

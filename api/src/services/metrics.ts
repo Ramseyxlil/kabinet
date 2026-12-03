@@ -86,7 +86,7 @@ export async function ycMetrics(d: Db, now = new Date()): Promise<YcMetrics> {
 export async function crashFreeRate(d: Db, now = new Date()): Promise<number | null> {
   const active = await activeHouseholds(d, ago(7, now), now);
   if (!active.size) return null;
-  const crashes = await d.clientError.findMany({ where: { code: "K-CRASH-APP", createdAt: { gte: ago(7, now) }, householdId: { not: null } }, select: { householdId: true } });
+  const crashes = await d.clientError.findMany({ where: { code: { startsWith: "K-CRASH-" }, createdAt: { gte: ago(7, now) }, householdId: { not: null } }, select: { householdId: true } });
   const crashed = new Set(crashes.map((c) => c.householdId));
   return [...active].filter((h) => !crashed.has(h)).length / active.size;
 }

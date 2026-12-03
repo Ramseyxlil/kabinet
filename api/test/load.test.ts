@@ -71,4 +71,11 @@ describe("reads that every app start makes", () => {
     expect(heavy).toBe(3);
     d.alert.findMany = findMany as never;
   });
+
+  it("crash reports carry the error type and a code location, and still never free text", async () => {
+    const ok = await app.inject({ method: "POST", url: "/api/client-errors", headers: { "x-device-id": "3f2b7c1e-0d4a-4b8e-9a51-6c2d8e4f1a07" }, payload: { code: "K-CRASH-RANGEERROR", screen: "screens/tabs:540", action: "CRASH", appVersion: "2.0.0" } });
+    expect(ok.statusCode, ok.body).toBe(200);
+    const bad = await app.inject({ method: "POST", url: "/api/client-errors", headers: { "x-device-id": "3f2b7c1e-0d4a-4b8e-9a51-6c2d8e4f1a07" }, payload: { code: "K-CRASH-APP", screen: "Patient Ada took 2 tablets", action: "CRASH" } });
+    expect(bad.statusCode).toBe(400);
+  });
 });

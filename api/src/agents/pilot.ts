@@ -114,7 +114,15 @@ export const TOOLS: Record<string, Tool> = {
     args: z.object({ service: z.string().max(60).optional() }),
     run: async (c, a: { service?: string }) => {
       const rows = await c.costs();
-      if (!rows) return { text: "Cost Management did not answer, so I have no number. Try again in a few minutes.", source: src("Azure Cost Management", "/admin/#costs") };
+      if (!rows) {
+        // No breakdown (Cost Management limits queries): the ops agent's hourly total still answers.
+        const mtd = await getState<{ at: string; mtd: number } | null>(c.d, "cost-mtd", null);
+        if (mtd) {
+          const age = Math.max(1, Math.round((Date.now() - new Date(mtd.at).getTime()) / 60_000));
+          return { text: `This month so far: $${Math.round(mtd.mtd * 100) / 100} (read ${age} minutes ago). Cost Management is busy, so there is no breakdown by service right now; ask again in an hour for one.`, source: src("Azure Cost Management, month-to-date total read by the ops agent", "/admin/#costs") };
+        }
+        return { text: "Cost Management did not answer, so I have no number. Try again in a few minutes.", source: src("Azure Cost Management", "/admin/#costs") };
+      }
       const want = a.service?.toLowerCase();
       const pick = want ? rows.filter((r) => r.service.toLowerCase().includes(want) || (want.includes("speech") && /cognitive|speech/i.test(r.service))) : rows;
       const total = Math.round(pick.reduce((s, r) => s + r.usd, 0) * 100) / 100;
@@ -174,7 +182,7 @@ export const TOOLS: Record<string, Tool> = {
     run: async ({ d }) => {
       const { crashFreeRate } = await import("../services/metrics.js");
       const r = await crashFreeRate(d);
-      const crashes = await d.clientError.count({ where: { code: "K-CRASH-APP", createdAt: { gte: days(7) } } });
+      const crashes = await d.clientError.count({ where: { code: { startsWith: "K-CRASH-" }, createdAt: { gte: days(7) } } });
       return {
         text: r === null ? `No real household used the app in the last 7 days, so there is no crash-free rate yet. Crash reports this week: ${crashes}.` : `Crash-free households this week: ${Math.round(r * 1000) / 10}%. Crash reports this week: ${crashes}.`,
         source: src("App crash reports (K-CRASH-APP) and active households, test traffic left out", "/admin/#home"),

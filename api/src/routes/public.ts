@@ -207,7 +207,9 @@ export async function publicRoutes(app: FastifyInstance) {
   // The pattern checks keep out free text, field values and anything about health.
   const ClientErrorIn = z.object({
     code: z.string().regex(/^K-[A-Z]{2,8}-[A-Z0-9]{1,12}$/),
-    screen: z.string().regex(/^[a-z_]{2,40}$/),
+    // A screen name, or for a crash the first Kabinet code location ("screens/tabs:540"): code
+    // locations only, never stack contents, field values or anything about health.
+    screen: z.string().regex(/^[a-z_/]{2,40}(:\d{1,5})?$/),
     action: z.string().regex(/^[A-Z]{2,10}$/),
     status: z.number().int().min(0).max(999).optional(),
     appVersion: z.string().regex(/^\d+\.\d+\.\d+$/).optional(),

@@ -137,3 +137,16 @@ String _plugin(String c) {
   final t = c.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
   return t.isEmpty ? 'PLUGIN' : (t.length > 12 ? t.substring(0, 12) : t);
 }
+
+/// What a crash report sends: the error's type in the code ("K-CRASH-STATEERROR") and the first
+/// Kabinet code location in the stack ("screens/tabs:540"). Code locations only: never the stack's
+/// contents, field values or anything on screen.
+({String code, String where}) crashReport(Object error, StackTrace? stack) {
+  var type = error.runtimeType.toString().replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
+  if (type.isEmpty) type = 'APP';
+  if (type.length > 12) type = type.substring(0, 12);
+  final m = RegExp(r'package:kabinet/([a-z_/]+)\.dart:(\d{1,5})').firstMatch(stack?.toString() ?? '');
+  final file = m?.group(1);
+  final where = file == null ? 'app' : '${file.length > 34 ? file.substring(file.length - 34) : file}:${m!.group(2)}';
+  return (code: 'K-CRASH-$type', where: where);
+}
