@@ -4,7 +4,8 @@
 //     tsx scripts/nh-copy-installations.ts [apply]
 // Without "apply" it only reads both hubs and reports. The installation ids come from PushDevice
 // (the database keeps only a hash of each token; the token itself lives in the hub). Safe to rerun:
-// an installation already in the new hub is written again with the old hub's copy.
+// an installation already in the new hub is left alone, as the phone may have registered there since
+// with a fresher token.
 import { db } from "../src/lib/db.js";
 import { NH_HUB, sasToken } from "../src/lib/senders.js";
 
@@ -39,7 +40,7 @@ async function main() {
     if (r.status === 404) { missing++; continue; }
     if (!r.ok) { failed++; console.error(`read ${id.slice(0, 8)}: ${r.status}`); continue; }
     const body = await r.text();
-    if ((await call(to, "GET", id)).ok) already++;
+    if ((await call(to, "GET", id)).ok) { already++; continue; }
     if (!apply) continue;
     const w = await call(to, "PUT", id, body);
     if (w.ok) copied++;
