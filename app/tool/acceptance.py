@@ -33,8 +33,29 @@ def run(e):
             return fn
         return wrap
 
+    def in_kabinet():
+        return any((n.get("package") or "") == e.PKG for n in e.dump().iter("node"))
+
+    def tab(i):
+        """Bottom tab by position (0 Today, 1 Cabinet, 2 Snap, 3 Family, 4 Me): works in every language."""
+        w, h = e.screen_size()
+        nav = [n for n in e.dump().iter("node") if n.get("clickable") == "true" and e.center(n)[1] > h * 0.85]
+        nav.sort(key=lambda n: e.center(n)[0])
+        if len(nav) >= 5:
+            x, y = e.center(nav[i])
+        else:
+            x, y = int(w * (0.1 + 0.2 * i)), int(h * 0.93)
+        e.adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(1.5)
+
     def home():
+        if not in_kabinet():
+            e.adb("shell", "am", "start", "-n", f"{e.PKG}/.LaunchActivity")
+            time.sleep(3)
         for _ in range(6):
+            if not in_kabinet():
+                e.adb("shell", "am", "start", "-n", f"{e.PKG}/.LaunchActivity")
+                time.sleep(3)
             if e.find(r"^Today$", e.dump()) is not None and e.find(r"^Cabinet$", e.dump()) is not None:
                 break
             e.adb("shell", "input", "keyevent", "4")
@@ -217,12 +238,13 @@ def run(e):
         e.tap(r"^Cabinet$", timeout=20)
         for p in [r"^Active", r"^Finished", r"^Expired", r"^Recalled"]:
             seen(p, timeout=10, scroll=False)
-        seen(r"Search by name, ingredient or NAFDAC number|Search", timeout=10)
+        seen(r"Search by name, ingredient or NAFDAC number|android\.widget\.EditText", timeout=10)
         seen(r"Home products", timeout=10, scroll=True)
         return "4 filters, search and Home products shown"
 
     @row("D02", "Cabinet", "Pack detail: checks, reminders, leaflet, mark finished, remove")
     def _():
+        e.tap(r"^Cabinet$", timeout=20)
         e.tap(r"Paracetamol Paediatric Syrup", timeout=20, scroll=True)
         found = []
         for p in [r"Reminders|Dose reminder", r"Leaflet|How to take it", r"Mark (as )?finished|Finished", r"Remove"]:
@@ -260,8 +282,8 @@ def run(e):
     def _():
         e.tap(r"^Me$", timeout=20)
         found = []
-        for p in [r"Help and live support", r"^Language", r"Export my data", r"Delete everything", r"Kabinet 2\.", r"Source code"]:
-            e.wait_for(p, timeout=10, scroll=True)
+        for p in [r"Help and live support", r"Find a pharmacy", r"^Language", r"Export my data", r"Delete everything", r"Kabinet 2\.", r"Source code"]:
+            e.wait_for(p, timeout=30, scroll=True)
             found.append(p.strip("^$"))
         about = " ".join(e.labels(e.wait_for(r"Kabinet 2\.", timeout=5, scroll=True))[:2])
         e.tap(r"· (Classic|Doodle|Night)$", timeout=20, scroll=True)
@@ -292,7 +314,7 @@ def run(e):
         e.hide_keyboard()
         e.tap(r"^Send$|^Ask$", timeout=10)
         ans = seen(r"[Gg]reen means|every check passed|help", timeout=60)
-        e.tap(r"Type your question|android\.widget\.EditText", timeout=20)
+        e.tap(r"android\.widget\.EditText", timeout=20)
         e.type_text("my child is not breathing")
         e.hide_keyboard()
         e.tap(r"^Send$|^Ask$", timeout=10)
@@ -312,12 +334,7 @@ def run(e):
     @row("I02", "Pharmacy finder", "Find a pharmacy opens with near-me search, call and directions")
     def _():
         e.tap(r"^Me$", timeout=20)
-        try:
-            e.tap(r"^Find a pharmacy$", timeout=10, scroll=True)
-        except TimeoutError:
-            home()
-            e.tap(r"^Today$", timeout=10)
-            e.tap(r"^Find a pharmacy$", timeout=10, scroll=True)
+        e.tap(r"^Find a pharmacy$", timeout=30, scroll=True)
         seen(r"Find pharmacies near me|Nearest first", timeout=20)
         home()
         return "pharmacy finder opens"
@@ -326,11 +343,11 @@ def run(e):
     @row("J01", "Languages", "Today in Pidgin, Yoruba, Hausa and Igbo, then back to English")
     def _():
         shots = []
-        for lang in [r"Pidgin", r"Yor[uù]b[aá]", r"Hausa", r"Igbo", r"English"]:
-            e.tap(r"^Me$|^Mi$|^Emi$|^Ni$|^Mu$", timeout=20)
+        for lang in [r"^Pidgin$", r"^Yor[uù]b[aá]$", r"^Hausa$", r"^Igbo$", r"^English$"]:
+            tab(4)
             e.tap(lang, timeout=20, scroll=True)
             time.sleep(2)
-            e.tap(r"^Today$|^Today|Ònì|Yau|Taa|Oni", timeout=20)
+            tab(0)
             time.sleep(1)
             name = re.sub(r"[^A-Za-z]", "", lang)[:8].lower()
             e.screenshot(f"acc-J01-{name}")
