@@ -220,3 +220,23 @@ Every Google piece lives in one Google Cloud project (named in the private opera
   - Slots need Premium v3. P0v3 is the smallest with slots and cheaper than S1 here: $0.0965 an hour, about $70.45 a month, against $17.74 for B1 (+$52.71 a month; S1 would be $101.47). The slot itself adds no cost, as it runs on the same plan.
   - Test, 3 Dec: a deploy and swap (16:01 to 16:04 UTC) during the busy-hour load test. All 3,036 load-test requests returned 200. App Insights logged 3,802 API requests from 15:51 to 16:30 with no failures and no 5xx, p95 120 ms, slowest 1.65 s. A health probe every 2 seconds never failed.
   - The Function App (Flex Consumption) does not have the problem. A probe every 2 seconds through a full deploy (15:10 to 15:35) got 494 answers out of 494, the slowest 4.2 s. Flex starts the new code on fresh instances before it drops the old ones, so it stays as it is, at no extra cost.
+- **Pharmacy finder: the pharmacy category, widening to 20 km, and OpenStreetMap as a second source.** On 3 Dec a search from Abuja returned no pharmacies. The API searched the word "pharmacy" within a fixed 5 km, and Azure Maps lists few Nigerian pharmacies outside Lagos. Counts from Azure Maps' pharmacy category (7326) on 4 Dec:
+
+  | Place | 2 km | 5 km | 10 km | 20 km |
+  | --- | ---: | ---: | ---: | ---: |
+  | Abuja Wuse | 2 | 4 | 6 | 12 |
+  | Abuja Garki | 3 | 5 | 6 | 11 |
+  | Abuja Maitama | 0 | 2 | 6 | 11 |
+  | Lagos Ikeja | 11 | 67 | 100+ | 100+ |
+  | Lagos Lekki | 2 | 13 | 34 | 100+ |
+  | Lagos Yaba | 17 | 100+ | 100+ | 100+ |
+  | Kano | 0 | 3 | 9 | 9 |
+
+  OpenStreetMap (Overpass, `amenity=pharmacy`) had far more in Abuja when it answered: 17 within 10 km of Wuse (Azure 6) and 32 within 20 km of Maitama (Azure 11). Now:
+  1. Both sources are asked once, for 20 km.
+  2. The results are merged: the same name within 150 m, or any two within 25 m, count as one pharmacy, keeping the fuller record.
+  3. The smallest step (2, 5, 10 or 20 km) with at least five results is shown, nearest first.
+  4. "Search a wider area" asks for 50 km.
+  5. An empty result says so, with that button and Get help. Both sources failing is a coded error (K-...) with Get help, never a blank list.
+
+  The public Overpass servers are often slow or busy, so OpenStreetMap is a bonus that is never required. Its wait is capped at 5 seconds, and its answers are kept for a day per area of about 2 km. Both sources get only a pharmacy search and the location rounded to about 100 m, with no health data, account or device. The privacy policy names both. If Overpass proves unreliable from Azure, the next step is a weekly import of Nigeria's OpenStreetMap pharmacies into SQL, so searches send nothing outside Azure.
