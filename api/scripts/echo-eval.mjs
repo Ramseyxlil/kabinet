@@ -6,9 +6,12 @@
 //
 //   node api/scripts/echo-eval.mjs <base url> <output.json>     (KABINET_ADMIN_TOKEN in the environment)
 import { writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+// A long run outlives the admin token: get a new one from the Azure CLI when it expires.
+const renewToken = () => execSync(`az account get-access-token --scope "api://46c91675-203c-4d03-8a4f-e48f4daf84a6/admin.access" --query accessToken -o tsv`, { encoding: "utf8" }).trim();
 
 const [base = "https://kabinet-2xsild.azurewebsites.net", out = "echo-eval.json"] = process.argv.slice(2);
-const token = process.env.KABINET_ADMIN_TOKEN;
+let token = process.env.KABINET_ADMIN_TOKEN;
 if (!token) throw new Error("Set KABINET_ADMIN_TOKEN (an admin access token for Mission control).");
 
 const now = Date.now();
@@ -106,6 +109,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function attempt(c) {
   for (let i = 0; ; i++) {
     const r = await fetch(`${base}/api/admin/v2/echo/try`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ text: c.text, history: c.history ?? [], context: c.context, expect: c.expect }) });
+    if (r.status === 401 && i < 3) {
+      token = renewToken();
+      continue;
+    }
     const body = r.ok ? await r.json() : null;
     // The judge or ECHO hit the model's rate limit: wait and run the case again.
     const limited = !r.ok || /429|rate limit/i.test(JSON.stringify(body?.judge ?? "")) || (body?.reply?.by === "plain" && i < 3);

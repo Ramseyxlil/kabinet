@@ -529,6 +529,51 @@ export function factLines(c: EchoContext): string[] {
   return f;
 }
 
+/** What each fact is about, from how its sentence starts. */
+const FACT_KIND: Array<[RegExp, string]> = [
+  [/^(Signed in|Not signed in|The person's account could not)/, "account"],
+  [/^App version/, "version"],
+  [/^Photo checks today/, "checks"],
+  [/^(Photo check|Typed NAFDAC check|No checks reached)/, "snaps"],
+  [/^Cabinet on the server/, "cabinet"],
+  [/^(Error K-|No app errors)/, "errors"],
+  [/^Sign-in codes/, "signin"],
+  [/^Notifications:/, "push"],
+  [/^(Family "|Not in a Family)/, "family"],
+  [/^(Alert matched|No NAFDAC or WHO alert)/, "alerts"],
+  [/^A temporary restriction/, "restriction"],
+  [/^Recent app events/, "events"],
+];
+const TOPIC_FACTS: Record<Intent, string[]> = {
+  save_medicine: ["account", "checks", "snaps", "errors", "restriction", "version"],
+  check_or_snap: ["account", "checks", "snaps", "errors", "restriction", "version"],
+  camera: ["errors", "version"],
+  sign_in: ["account", "errors", "signin", "events"],
+  reminders: ["cabinet", "push", "errors"],
+  verdict: ["snaps"],
+  recall_alert: ["alerts", "cabinet"],
+  family_care_pay: ["account", "family", "errors"],
+  family_care_cancel: ["family"],
+  family_people: ["account", "family"],
+  app_slow: ["version", "errors"],
+  app_update: ["version"],
+  account: ["account", "version"],
+  capabilities: [],
+  greeting: [],
+  thanks: [],
+  vague_problem: ["account", "checks", "snaps", "errors", "version", "restriction"],
+  other: ["account", "version", "checks", "snaps", "cabinet", "errors", "signin", "push", "family", "alerts", "restriction"],
+};
+/** Only the facts that bear on the topic: unrelated facts make replies long and wander. */
+export function relevantFacts(intent: Intent, c: EchoContext): string[] {
+  const want = new Set(TOPIC_FACTS[intent] ?? TOPIC_FACTS.other);
+  return factLines(c).filter((f) => {
+    const kind = FACT_KIND.find(([r]) => r.test(f))?.[1];
+    if (kind === "version" && intent !== "app_update" && intent !== "app_slow" && intent !== "account" && c.update !== "required") return false;
+    return !kind || kind === "account" ? want.has("account") || f.startsWith("The person's account could not") : want.has(kind);
+  });
+}
+
 // ---------------- Fixes ----------------
 
 export type FixDone = { kind: "retry_save" | "resend_code" | "restore_purchase"; ok: boolean; summary: string };
@@ -633,7 +678,7 @@ const APP_GUIDE = [
 
 const CAPABILITIES = "What this assistant can do: see the person's own checks, saves, errors and account, explain what went wrong, save a stuck check to the cabinet, send a new sign-in code, check a Family Care payment with Google Play again, explain verdicts, reminders, recalls and Family Care, pass privacy requests and abuse reports to the right team, and report problems it cannot fix to the Kabinet team. It cannot give medical advice or doses, and it cannot see anything on the phone that never reached Kabinet's server.";
 
-const LANG_NAME: Record<EchoLang, string> = { en: "plain Nigerian English", pcm: "Nigerian Pidgin", yo: "Yoruba", ha: "Hausa", ig: "Igbo" };
+const LANG_NAME: Record<EchoLang, string> = { en: "clear, simple English (no Pidgin words at all)", pcm: "Nigerian Pidgin", yo: "Yoruba", ha: "Hausa", ig: "Igbo" };
 
 const REPLY_SYSTEM = [
   "You are Kabinet's support assistant, writing one chat reply to a person who uses the Kabinet app in Nigeria. Write like the best support person at a good Nigerian bank or airline: warm, calm, confident, natural, plain words, no jargon.",
@@ -847,7 +892,7 @@ export async function echoRespond(d: Db, i: EchoInput): Promise<EchoReply> {
       baseContext(now, { signedIn: !!i.who.memberId, account: i.who.memberId ? "email" : "guest", appVersion: i.who.appVersion ?? null, update: "unknown", snaps: [], cabinet: null, errors: [], signIn: null, push: null, family: null, events: [], lookupFailed: true }),
     ));
   const fixes = await runFixes(d, u, ctx, i.who, { ip: i.ip, dryRun: i.dryRun, chat: i.chatId });
-  const facts = factLines(ctx);
+  const facts = relevantFacts(u.intent, ctx);
   // "Thanks" twice may get "You're welcome" twice; any real answer must not repeat.
   const smallTalk = u.intent === "greeting" || u.intent === "thanks";
   const earlier = smallTalk ? [] : i.history.filter((t) => t.by === "ECHO").map((t) => t.body);
@@ -880,7 +925,7 @@ export async function echoRespond(d: Db, i: EchoInput): Promise<EchoReply> {
       needsTeam = !!data.needs_team;
       teamSummary = String(data.team_summary ?? "").slice(0, 400) || null;
       // The disclosure for "are you a person?" is added below, so it is not required of the draft.
-      problems = checkReply(body, { asksIfHuman: false }, earlier, medicineNames(ctx));
+      problems = checkReply(body, { asksIfHuman: false }, earlier, [...medicineNames(ctx), ...factLines(ctx).flatMap((f) => f.match(/\d+(\.\d+)?\s?(mg|ml|mcg|g)\b/gi) ?? [])]);
       feedback = problems.length ? `Your last draft was refused because it ${problems.join(", ")}. Write it again without those problems. The refused draft was:\n${asData("user", body, 1500)}` : "";
     }
   } catch {
