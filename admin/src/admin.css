@@ -76,7 +76,7 @@
   /* Buttons used by the sections */
   button.primary { @apply border-brand bg-brand font-semibold text-white hover:bg-brand-dark; }
   button.danger { @apply border-danger bg-danger font-semibold text-white hover:opacity-90; }
-  button.link { @apply min-h-0 border-0 bg-transparent p-0 font-medium text-brand underline underline-offset-2 hover:bg-transparent; }
+  button.link { @apply min-h-6 border-0 bg-transparent p-0 font-medium text-brand underline underline-offset-2 hover:bg-transparent; }
   button.big { @apply h-12 px-6 text-base; }
   .chip-btn { @apply min-h-11 rounded-full text-sm; }
   .tabs-inner button.on, .subtabs button.on { @apply border-ink bg-ink text-white; }
