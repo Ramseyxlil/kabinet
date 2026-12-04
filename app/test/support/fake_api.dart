@@ -144,13 +144,18 @@ class FakeApi implements Api {
     return nextAsk;
   }
 
+  /// Radii asked for, null for the server's default; and what a 50 km search returns.
+  final List<int?> pharmacyRadii = [];
+  List<Json>? widerPharmacies;
   List<Json> nearbyPharmacies = [
     {'name': 'Near Pharmacy', 'address': '12 Allen Avenue, Ikeja', 'phone': '+2348000000000', 'lat': 6.6, 'lon': 3.35, 'distanceM': 320},
   ];
   @override
-  Future<Json> pharmacies(double lat, double lon) async {
+  Future<Json> pharmacies(double lat, double lon, {int? radiusM}) async {
     await _maybeFail('pharmacies');
-    return {'pharmacies': nearbyPharmacies};
+    pharmacyRadii.add(radiusM);
+    final r = radiusM ?? (nearbyPharmacies.isEmpty ? 20000 : 2000);
+    return {'pharmacies': r == 50000 && widerPharmacies != null ? widerPharmacies : nearbyPharmacies, 'radiusM': r, 'widerRadiusM': r < 50000 ? 50000 : null};
   }
 
   Json timelineJson = {

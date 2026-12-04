@@ -28,8 +28,9 @@ abstract class Api {
   Future<Json> importGuest(Json body);
   /// Ask Kabinet: answers only from the stored leaflets and help pages.
   Future<Json> ask(String question, String lang, List<int> productIds);
-  /// Nearby pharmacies, by distance only.
-  Future<Json> pharmacies(double lat, double lon);
+  /// Nearby pharmacies, by distance only. The server widens from [radiusM] (or 2 km) to 20 km until
+  /// enough come back, and says how far it looked (`radiusM`).
+  Future<Json> pharmacies(double lat, double lon, {int? radiusM});
   // Health profile
   Future<Json> timeline(String personId);
   Future<Json> readLab(String personId, Uint8List photo);
@@ -199,7 +200,7 @@ class HttpApi implements Api {
   Future<Json> importGuest(Json body) => _post('/api/account/import-guest', body);
 
   @override
-  Future<Json> pharmacies(double lat, double lon) => _post('/api/pharmacies', {'lat': lat, 'lon': lon});
+  Future<Json> pharmacies(double lat, double lon, {int? radiusM}) => _post('/api/pharmacies', {'lat': lat, 'lon': lon, if (radiusM != null) 'radiusM': radiusM});
 
   @override
   Future<Json> timeline(String personId) => _get('/api/persons/$personId/timeline');

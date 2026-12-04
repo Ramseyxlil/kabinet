@@ -30,11 +30,13 @@ class PharmacyFinderScreen extends StatefulWidget {
 
 class _PharmacyFinderScreenState extends State<PharmacyFinderScreen> {
   List<Json>? _list;
+  int? _radiusM;
+  int? _widerRadiusM;
   bool _busy = false;
   bool _noLocation = false;
   UserError? _error;
 
-  Future<void> _find() async {
+  Future<void> _find({int? radiusM}) async {
     final s = appOf(context, listen: false);
     setState(() {
       _busy = true;
@@ -47,8 +49,12 @@ class _PharmacyFinderScreenState extends State<PharmacyFinderScreen> {
         setState(() => _noLocation = true);
         return;
       }
-      final j = await s.api.pharmacies(where.lat, where.lon);
-      setState(() => _list = (j['pharmacies'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList());
+      final j = await s.api.pharmacies(where.lat, where.lon, radiusM: radiusM);
+      setState(() {
+        _list = (j['pharmacies'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _radiusM = (j['radiusM'] as num?)?.toInt();
+        _widerRadiusM = (j['widerRadiusM'] as num?)?.toInt();
+      });
     } catch (e) {
       setState(() => _error = s.fail(e, UserAction.load, screen: 'pharmacies'));
     } finally {
@@ -75,8 +81,24 @@ class _PharmacyFinderScreenState extends State<PharmacyFinderScreen> {
           ],
           if (_noLocation) ...[const SizedBox(height: 12), ErrorBanner(s.t('noLocation'))],
           if (_error != null) ...[const SizedBox(height: 12), ErrorPanel(_error!, onRetry: _find)],
-          if (list != null && list.isEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: Text(s.t('noPharmaciesNear'), style: TextStyle(color: K.muted))),
-          if (list != null) ...[
+          if (list != null && list.isEmpty) ...[
+            // Never a blank list: say what was searched and offer the next step.
+            const SizedBox(height: 8),
+            const Center(child: Doodle(DoodleKind.phoneSearch, size: 96)),
+            const SizedBox(height: 12),
+            Text(s.t('noPharmaciesFound'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19)),
+            const SizedBox(height: 6),
+            Text(_radiusM == null ? s.t('noPharmaciesNear') : s.t('noPharmaciesWithin').replaceAll('{km}', '${(_radiusM! / 1000).round()}'), style: TextStyle(color: K.muted, fontSize: 16, height: 1.4)),
+            const SizedBox(height: 16),
+            if (_widerRadiusM != null)
+              PrimaryButton(s.t('searchWider'), icon: Icons.zoom_out_map, busy: _busy, onPressed: () => _find(radiusM: _widerRadiusM))
+            else
+              PrimaryButton(s.t('retry'), icon: Icons.refresh, busy: _busy, onPressed: _find),
+            const SizedBox(height: 8),
+            TextButton(onPressed: () => openHelp('K-PHARM-NONE'), child: Text(s.t('getHelp'))),
+          ],
+          if (list != null && list.isNotEmpty) ...[
+            if (_radiusM != null) Text(s.t('pharmaciesWithin').replaceAll('{km}', '${(_radiusM! / 1000).round()}'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             Text(s.t('pharmaciesNote'), style: TextStyle(color: K.muted, fontSize: 14)),
             const SizedBox(height: 10),
             for (final p in list)
@@ -99,6 +121,7 @@ class _PharmacyFinderScreenState extends State<PharmacyFinderScreen> {
                   ]),
                 ),
               ),
+            if (_widerRadiusM != null) SecondaryButton(s.t('searchWider'), icon: Icons.zoom_out_map, onPressed: _busy ? null : () => _find(radiusM: _widerRadiusM)),
           ],
         ]),
       ),
