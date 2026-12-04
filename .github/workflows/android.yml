@@ -284,7 +284,7 @@ jobs:
       # and showed "not responding" dialogs (Known issue 2, v1.1.0).
       - name: Cache the emulator snapshot
         if: matrix.mode != 'camera' && matrix.mode != 'launch'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: avd-cache
         with:
           path: |
@@ -398,7 +398,7 @@ jobs:
       # and showed "not responding" dialogs (Known issue 2, v1.1.0).
       - name: Cache the emulator snapshot
         if: matrix.mode != 'camera' && matrix.mode != 'launch'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: avd-cache
         with:
           path: |
