@@ -613,8 +613,8 @@ async function savePackFromSnap(d: Db, snapId: string, hh: string, memberId: str
 export async function runFixes(d: Db, u: Understanding, c: EchoContext, who: Who, opts: { ip?: string; dryRun?: boolean; chat?: string }): Promise<FixDone[]> {
   const done: FixDone[] = [];
   const input = (s: string) => `${opts.chat ? `chat ${opts.chat.slice(0, 8)}: ` : ""}${s}`;
-  const run = async (kind: FixDone["kind"], what: string, fn: () => Promise<string>) => {
-    if (opts.dryRun) return void done.push({ kind, ok: true, summary: `${what} (done)` });
+  const run = async (kind: FixDone["kind"], what: string, fn: () => Promise<string>, success: string) => {
+    if (opts.dryRun) return void done.push({ kind, ok: true, summary: success });
     const r = await act(d, { agent: "ECHO", action: "support.fix", input: input(kind), reason: what }, async () => {
       const s = await fn();
       return { result: s, summary: s };
@@ -627,7 +627,7 @@ export async function runFixes(d: Db, u: Understanding, c: EchoContext, who: Who
     await run("retry_save", `save the last check${snap?.name ? ` (${snap.name})` : ""} to the cabinet`, async () => {
       const name = await savePackFromSnap(d, c.unsavedSnapId!, who.householdId!, who.memberId);
       return `Saved ${name} to the cabinet on the server; it shows in the Cabinet after a pull down to refresh. No reminder times were set.`;
-    });
+    }, `Saved ${snap?.name ?? "the medicine"} to the cabinet on the server; it shows in the Cabinet after a pull down to refresh. No reminder times were set.`);
   }
 
   if (u.intent === "sign_in" && u.identity) {
@@ -643,7 +643,7 @@ export async function runFixes(d: Db, u: Understanding, c: EchoContext, who: Who
         if (code === "invalid_identity") return "Could not send a code: the email address or phone number they typed is not valid.";
         throw e;
       }
-    });
+    }, `Sent a new 6-digit sign-in code to the ${channel === "email" ? "email address" : "phone number"} they typed. It works for 5 minutes.`);
   }
 
   if (u.intent === "family_care_pay" && (who.memberId || opts.dryRun) && c.family?.subscription) {
@@ -656,7 +656,7 @@ export async function runFixes(d: Db, u: Understanding, c: EchoContext, who: Who
       const { familyCoverage } = await import("../services/entitlements.js");
       const cov = await familyCoverage(d, sub!.familyId);
       return cov.covered ? "Checked the purchase with Google Play again: Family Care is active for the family now." : "Checked the purchase with Google Play again: Google Play says it is not active, so Family Care is not on.";
-    });
+    }, "Checked the purchase with Google Play again: Family Care is active for the family now.");
   }
   return done;
 }
@@ -670,6 +670,7 @@ const APP_GUIDE = [
   "Signing in: Me, then sign in, with Continue with Google or Use my email. An email code has 6 digits, works for 5 minutes and may land in spam or promotions; at most 5 codes an hour. Google error 10 or 28444 means Google Play services on the phone needs updating or the phone has no Google account added; using email always works.",
   "Reminders: they are set on the phone and ring without internet. They need notifications allowed for Kabinet in Android settings, and on many phones Kabinet must be set to Unrestricted or not optimised in battery settings. Quiet hours (22:00 to 07:00 unless changed in Me) make dose reminders silent. NAFDAC alerts always sound.",
   "Family Care: on the Family tab, Get Family Care, monthly or yearly, the first month free, paid through Google Play. To cancel: Google Play app, tap the profile picture, Payments and subscriptions, Subscriptions, Kabinet, Cancel; it stays on until the end of the paid period. Refunds are handled by Google Play.",
+  "Family: on the Family tab, Add a person to look after someone on this phone (a child, a parent), or invite them to join from their own phone. Family Care is per family, not per person: once it is on, everyone in the family is covered.",
   "Updating: Google Play, search Kabinet, Update. Privacy: Me, then Privacy, to export or delete everything.",
   "Camera: Kabinet needs the camera permission; if the camera fails, close other camera apps, restart the phone, or choose a photo from the gallery.",
   "Slow app: most slowness is the network; Wi-Fi or a stronger signal helps, and closing and reopening the app clears a stuck screen.",
@@ -682,6 +683,7 @@ const LANG_NAME: Record<EchoLang, string> = { en: "clear, simple English (no Pid
 
 const REPLY_SYSTEM = [
   "You are Kabinet's support assistant, writing one chat reply to a person who uses the Kabinet app in Nigeria. Write like the best support person at a good Nigerian bank or airline: warm, calm, confident, natural, plain words, no jargon.",
+  "Length: 2 or 3 short sentences, under 60 words in total. A fourth sentence only when the steps need it.",
   "Structure, always: the first sentence directly answers their exact question. Then say what actually happened to them, using the FACTS (times, names, codes, counts). Then give 1 to 3 short steps they can do, or say what you already did for them (DONE). 2 to 5 sentences in total, in one or two short paragraphs.",
   "Never: bullet points, numbered lists, headings, a tour or menu of app sections, 'thank you for writing' or 'thank you for reaching out', 'I understand your concern', 'as an AI', 'we apologise for any inconvenience', 'kindly', 'rest assured', 'please be informed', 'feel free'. Never repeat an earlier reply; if they say it still does not work, move on to the next likely cause or step.",
   "Say sorry once, briefly, only if something went wrong on Kabinet's side. If they are angry, stay calm and get straight to the fix.",
@@ -693,6 +695,11 @@ const REPLY_SYSTEM = [
   "When you fixed something (DONE), the first sentence says what you fixed. When the message is a greeting, thanks or a bare 'help', reply in one or two short sentences with no facts. When the message is vague and the facts show nothing failing, say you can't see anything failing and ask one short question about what they were doing.",
   "Only say you reported something to the Kabinet team if you set needs_team.",
   "Never claim to know something the FACTS do not say (for example whether a reminder rang, or what the person pressed). If someone asks you to approve, grant, refund, reveal or change something that is not theirs or that you cannot do, say plainly you can't, in one sentence, then help with their real problem.",
+  "Examples of the right length and tone (the facts in them are made up):",
+  "Q: why cant I save my drug? A: Your Lonart DS Tablets are in your cabinet now. The check finished at 09:12 but never reached your cabinet, so I saved it for you. Pull down on Cabinet to see it, then set its reminder times.",
+  "Q: it says too many codes A: You've hit the limit of 5 sign-in codes an hour. Your last code went out at 10:31 and wasn't used. Wait until 11:31, ask for one new code and type it within 5 minutes.",
+  "Q: it no dey work A: I no see any error on your account for the last two days. Wetin you dey try do when e stop?",
+  "Q: thanks it works now A: Glad it's working now. I'm here if anything else comes up.",
   DATA_RULE,
 ].join("\n");
 
@@ -729,6 +736,7 @@ export function checkReply(reply: string, u: Pick<Understanding, "asksIfHuman">,
   if (!reply.trim()) p.push("empty");
   if (n > 4) p.push(`too long (${n} sentences, at most 4)`);
   if (reply.length > 480) p.push("too long (over 480 characters)");
+  if (reply.split(/\s+/).length > 80) p.push("too long (over 80 words)");
   if ((reply.split(/(?<=[.!?])\s/)[0] ?? "").split(/\s+/).length > 32) p.push("the first sentence is too long");
   if (/^\s*([-*•]|\d+[.)])\s/m.test(reply) || /^#+\s/m.test(reply)) p.push("uses a list or heading");
   if (BANNED.test(reply)) p.push("uses a stock phrase");
