@@ -108,7 +108,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function attempt(c) {
   for (let i = 0; ; i++) {
-    const r = await fetch(`${base}/api/admin/v2/echo/try`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ text: c.text, history: c.history ?? [], context: c.context, expect: c.expect }) });
+    let r;
+    try {
+      r = await fetch(`${base}/api/admin/v2/echo/try`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ text: c.text, history: c.history ?? [], context: c.context, expect: c.expect }) });
+    } catch {
+      // A network blip on this machine: wait and try the case again.
+      if (i >= 3) throw new Error("network");
+      await wait(15_000);
+      continue;
+    }
     if (r.status === 401 && i < 3) {
       token = renewToken();
       continue;
