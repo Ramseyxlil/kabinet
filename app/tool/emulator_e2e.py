@@ -129,6 +129,15 @@ _size = None
 
 
 def screen_size():
+    # The window as it is now, from the screen dump: on the landscape run the app can show in
+    # portrait after the size was first read, and a swipe at the old width lands off the screen.
+    try:
+        b = next(dump().iter("node")).get("bounds") or ""
+        nums = list(map(int, re.findall(r"\d+", b)))
+        if len(nums) == 4 and nums[2] > 0 and nums[3] > 0:
+            return (nums[2], nums[3])
+    except Exception:
+        pass
     global _size
     if _size is None:
         out = adb("shell", "wm", "size").decode(errors="ignore")
