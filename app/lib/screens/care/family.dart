@@ -56,9 +56,11 @@ class _FamilyCareSectionState extends State<FamilyCareSection> {
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
-    if (!s.flag('family_care') || !s.signedIn) return const SizedBox.shrink();
+    if (!s.flag('family_care')) return const SizedBox.shrink();
+    if (!s.signedIn) return const FamilyCareCard();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(s.t('familyCare')),
+      const FamilyCareCard(),
       Text(s.t('familyIntro'), style: TextStyle(color: K.muted)),
       const SizedBox(height: 10),
       if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: ErrorPanel(_error!, onRetry: _load)),
@@ -95,7 +97,9 @@ class _FamilyCareSectionState extends State<FamilyCareSection> {
 }
 
 class CreateFamilyScreen extends StatefulWidget {
-  const CreateFamilyScreen({super.key});
+  /// From "Get Family Care": go on to the plans for the new family.
+  final bool thenPlans;
+  const CreateFamilyScreen({super.key, this.thenPlans = false});
   @override
   State<CreateFamilyScreen> createState() => _CreateFamilyScreenState();
 }
@@ -132,7 +136,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
                   setState(() => _busy = true);
                   final done = await runUserAction(context, UserAction.family, 'create_family', () async {
                     final f = await s.createFamily(_name.text.trim(), _me.text.trim());
-                    if (context.mounted) await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => FamilyDetailScreen(familyId: f.id)));
+                    if (context.mounted) await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => widget.thenPlans ? PaywallScreen(familyId: f.id) : FamilyDetailScreen(familyId: f.id)));
                   });
                   if (!done && mounted) setState(() => _busy = false);
                 }),

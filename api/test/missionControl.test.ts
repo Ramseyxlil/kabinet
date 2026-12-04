@@ -56,7 +56,7 @@ describe("Home", () => {
   });
 
   it("writes plain sentences for refusals and owner approvals", () => {
-    expect(sentence({ agent: "SHIELD", action: "ban.propose", status: "needs_owner", result: null, reason: "x", onBehalfOf: null })).toBe("SHIELD needs you to approve: proposed a permanent ban.");
+    expect(sentence({ agent: "PROBE", action: "rules.propose", status: "needs_owner", result: null, reason: "x", onBehalfOf: null })).toBe("PROBE filed for you (nothing waits on it; the safe default applies in 14 days): proposed a safety rule change.");
     expect(sentence({ agent: "PILOT", action: "flags.set", status: "done", result: "family_care turned off", reason: "", onBehalfOf: "PILOT on behalf of A" })).toBe("PILOT (for you) changed a feature flag (family_care turned off).");
   });
 

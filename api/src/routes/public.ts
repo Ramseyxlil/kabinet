@@ -90,7 +90,15 @@ export async function publicRoutes(app: FastifyInstance) {
       // No device id (for example a health check): no targeting, flags at 100% still apply.
     }
     const appVersion = String(req.headers["x-app-version"] ?? "") || null;
-    const features = raw ? resolveFeatures(raw, { memberId: who.memberId, deviceId: who.deviceId, appVersion }) : null;
+    // The owner's phone sees the paywall before signing in too: a device an allow-listed account
+    // has used counts as that account (so "Sign in to get Family Care" shows on it).
+    let allowIds: string[] = [];
+    const allow = raw?.features.paywall_family_care.allowList ?? [];
+    if (raw && !raw.features.paywall_family_care.on && allow.length && who.deviceId && !who.memberId) {
+      const used = await db().event.findFirst({ where: { deviceId: who.deviceId, memberId: { in: allow.filter((x) => /^[0-9a-f-]{36}$/i.test(x)) } }, select: { memberId: true } }).catch(() => null);
+      if (used?.memberId) allowIds = [used.memberId];
+    }
+    const features = raw ? resolveFeatures(raw, { memberId: who.memberId, deviceId: who.deviceId, appVersion, allowIds }) : null;
     const controls = raw && features ? { ...raw, features } : null;
     // Signed-off v1.1.0 rules, so the app can hide anything that still waits for the pharmacist.
     const { approvedRules } = await import("../services/ruleGate.js");
@@ -213,12 +221,14 @@ export async function publicRoutes(app: FastifyInstance) {
     action: z.string().regex(/^[A-Z]{2,10}$/),
     status: z.number().int().min(0).max(999).optional(),
     appVersion: z.string().regex(/^\d+\.\d+\.\d+$/).optional(),
+    // A short token for why (for Google sign-in, Google's own code such as 28444 or 10). Never free text.
+    reason: z.string().regex(/^[a-z0-9_]{1,24}$/).optional(),
   });
   app.post("/api/client-errors", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
     const a = actor(req);
     const e = ClientErrorIn.parse(req.body);
     await db().clientError.create({ data: { code: e.code, screen: e.screen, action: e.action, status: e.status ?? null, appVersion: e.appVersion ?? null, householdId: a.householdId ?? null } });
-    req.log.warn({ clientError: e.code, screen: e.screen }, "client error");
+    req.log.warn({ clientError: e.code, screen: e.screen, reason: e.reason ?? null, appVersion: e.appVersion ?? null }, "client error");
     return { ok: true };
   });
 

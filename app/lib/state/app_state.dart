@@ -589,7 +589,7 @@ class AppState extends ChangeNotifier with CareState {
     if (r.idToken == null) {
       final code = r.errorCode ?? 'UNKNOWN';
       final e = UserError('errGoogle$code', 'K-SIGNIN-GOOGLE-$code', retry: code != 'CONFIG', unexpected: true);
-      _report(e, 'google_sign_in', UserAction.signIn);
+      _report(e, 'google_sign_in', UserAction.signIn, reason: googleReason(r.detail));
       throw e;
     }
     final j = await api.googleSignIn(r.idToken!, lang);
@@ -977,11 +977,11 @@ class AppState extends ChangeNotifier with CareState {
     return u;
   }
 
-  void _report(UserError u, String screen, UserAction action, {int? status}) {
+  void _report(UserError u, String screen, UserAction action, {int? status, String? reason}) {
     if (!u.unexpected) return;
     unawaited(() async {
       try {
-        await api.clientError(code: u.code, screen: screen, action: action.code, status: status, appVersion: appVersion);
+        await api.clientError(code: u.code, screen: screen, action: action.code, status: status, appVersion: appVersion, reason: reason);
       } catch (_) {
         // Offline: the error log is best effort and never becomes an error itself.
       }

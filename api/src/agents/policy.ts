@@ -1,11 +1,13 @@
 // The policy engine. Every agent tool call goes through act(): it checks the kill switch, the
 // agent's pause, its tools and budget, gets CORE's second check for level 2, holds level 3 for the
 // owner, runs the action and writes one append-only AgentAction row (with Undo where possible).
+// Nothing waits for the owner: a level 3 item (a safety rule change or a legal request) is filed in
+// Approvals with a 14-day safe default and the agent carries on.
 import type { Db } from "../lib/db.js";
 import { getState, setState } from "../lib/agents.js";
 import { js, pj } from "../lib/json.js";
 import { publishLive } from "../lib/live.js";
-import { AGENTS, OWNER_ONLY, specFor, type ActionSpec, type AgentName, type Level, type OwnerOnly } from "./registry.js";
+import { AGENTS, ESSENTIAL, OWNER_ONLY, specFor, type ActionSpec, type AgentName, type Level, type OwnerOnly } from "./registry.js";
 
 export type Override = { allowed?: boolean; level?: Level };
 export type AgentControl = {
@@ -76,9 +78,32 @@ export async function authorize(d: Db, agent: AgentName, action: string, opts: {
   if (c.killed && !readOnly) return { allowed: false, level: spec.level, spec, reason: "All agents are stopped (kill switch)" };
   if (isPaused(c, agent) && !readOnly) return { allowed: false, level: spec.level, spec, reason: `${agent} is paused` };
   if (opts.spendUsd && (await spentThisMonth(d, agent)) + opts.spendUsd > card.monthlyBudgetUsd) {
-    return { allowed: true, level: 3, spec, ownerKind: "spend_over_budget", reason: `${agent} would go over its $${card.monthlyBudgetUsd} monthly budget` };
+    // Over budget is handled without the owner: PATCH holds non-essential spend until next month
+    // (reported on Monday). Agents that recall alerts and verdicts depend on keep going.
+    if (!ESSENTIAL.includes(agent)) {
+      await noteBudgetHold(d, agent, action);
+      return { allowed: false, level: spec.level, spec, reason: `${agent} is over its $${card.monthlyBudgetUsd} monthly budget: PATCH holds its paid actions until next month` };
+    }
+    return { allowed: true, level: spec.level, spec, reason: `${agent} is over its $${card.monthlyBudgetUsd} budget, but recall alerts and verdicts depend on it, so it keeps going` };
   }
   return { allowed: true, level: spec.level, spec, ...(spec.ownerKind ? { ownerKind: spec.ownerKind } : {}), reason: "within policy" };
+}
+
+/** Budget holds this month, for the Monday report: agent to the actions held and how many. */
+export async function noteBudgetHold(d: Db, agent: AgentName, action: string): Promise<void> {
+  const key = `budget-holds:${monthKey()}`;
+  const m = await getState<Record<string, Record<string, number>>>(d, key, {});
+  (m[agent] ??= {})[action] = (m[agent][action] ?? 0) + 1;
+  await setState(d, key, m);
+}
+
+// ---------------- Owner items (never blocking) ----------------
+
+export type OwnerItem = { kind: OwnerOnly; agent: AgentName; action: string; input: string; reason: string; actionId: bigint };
+let fileOwnerItem: (d: Db, i: OwnerItem) => Promise<void> = async () => undefined;
+/** Set by the approvals module: files a level 3 item in Approvals with its 14-day safe default. */
+export function setOwnerItemFiler(f: (d: Db, i: OwnerItem) => Promise<void>): void {
+  fileOwnerItem = f;
 }
 
 // ---------------- Undo ----------------
@@ -143,8 +168,10 @@ export async function act<T>(d: Db, i: ActInput, run: () => Promise<{ result: T;
   if (!dec.allowed) return { status: "refused", actionId: await log(d, i, dec.level, "refused", { reason: dec.reason }), reason: dec.reason };
   let second: string | undefined;
   if (dec.level === 3 && !i.ownerConfirmed) {
-    const why = dec.ownerKind ? `Needs the owner: ${dec.ownerKind.replace(/_/g, " ")}` : "Needs the owner";
-    return { status: "needs_owner", actionId: await log(d, i, 3, "needs_owner", { reason: `${i.reason}. ${why}` }), reason: why };
+    const why = dec.ownerKind ? `For the owner: ${dec.ownerKind.replace(/_/g, " ")}. Nothing waits on it; with no answer in 14 days the safe default applies` : "Needs the owner";
+    const actionId = await log(d, i, 3, "needs_owner", { reason: `${i.reason}. ${why}` });
+    if (dec.ownerKind) await fileOwnerItem(d, { kind: dec.ownerKind, agent: i.agent, action: i.action, input: i.input, reason: i.reason, actionId });
+    return { status: "needs_owner", actionId, reason: why };
   }
   if (dec.level === 2) {
     const reviewer = dec.spec?.second ?? "CORE";

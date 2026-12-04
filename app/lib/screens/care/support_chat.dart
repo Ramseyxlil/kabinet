@@ -23,7 +23,6 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   String? _chatId;
-  bool _handedOff = false;
   bool _busy = false;
   bool _loading = true;
   List<Map<String, dynamic>> _messages = [];
@@ -44,7 +43,6 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
 
   void _apply(Map<String, dynamic> j) {
     _chatId = j['chatId'] as String?;
-    _handedOff = j['handedOff'] == true;
     _messages = [for (final m in (j['messages'] as List? ?? [])) Map<String, dynamic>.from(m as Map)];
   }
 
@@ -99,26 +97,6 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     }
   }
 
-  Future<void> _handoff() async {
-    final s = appOf(context, listen: false);
-    final id = _chatId;
-    if (id == null) {
-      // Nothing written yet: the person still gets a person, with their first words to follow.
-      _text.text = _text.text.trim().isEmpty ? s.t('chatWantPerson') : _text.text;
-      return _send();
-    }
-    setState(() => _busy = true);
-    Map<String, dynamic>? res;
-    final ok = await runUserAction(context, UserAction.report, 'support_chat', () async => res = await s.api.call('POST', '/api/support/chat/$id/handoff'));
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (ok && res != null) _apply(res!);
-    });
-    if (ok) showSuccess(context, s.t('chatHandedOff'));
-    _toEnd();
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = appOf(context);
@@ -133,14 +111,9 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     _Bubble(by: 'ECHO', body: s.t('chatHello')),
                     if (widget.errorCode != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${s.t('errorCode')} ${widget.errorCode}', style: TextStyle(color: K.muted, fontSize: 13))),
                     for (final m in _messages) _Bubble(by: m['by'] as String? ?? 'ECHO', body: m['body'] as String? ?? ''),
-                    if (_handedOff) Padding(padding: const EdgeInsets.only(top: 6), child: Text(s.t('chatWithPerson'), style: TextStyle(color: K.muted, fontSize: 13))),
                   ]),
           ),
-          if (!_handedOff)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: TextButton.icon(onPressed: _busy ? null : _handoff, icon: const Icon(Icons.support_agent), label: Text(s.t('chatTalkToPerson')))),
-            ),
+          // ECHO answers every message itself (no hand-off to a person since 4 Dec 2026).
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: Row(children: [

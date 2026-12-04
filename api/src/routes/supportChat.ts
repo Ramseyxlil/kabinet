@@ -11,7 +11,7 @@ import { js, pj } from "../lib/json.js";
 
 type Msg = { by: string; at: string; body: string; tag?: string };
 const WANTS_PERSON = /\b(talk|speak|chat) (to|with) (a |an |the )?(person|human|someone|agent|team|staff)\b|\breal person\b|\bhuman\b/i;
-const HANDED_OFF = "A person from the team will reply here, usually within one working day. You can close this screen: the reply will be waiting in Me, Help and live support.";
+// ECHO answers every message itself (owner's decision, 4 Dec 2026); there is no queue for a person.
 
 export async function supportChatRoutes(app: FastifyInstance): Promise<void> {
   const owns = (t: { memberId: string | null; deviceId: string | null }, a: ReturnType<typeof actor>) => (!!t.memberId && t.memberId === a.memberId) || (!t.memberId && !!t.deviceId && t.deviceId === a.deviceId);
@@ -55,34 +55,30 @@ export async function supportChatRoutes(app: FastifyInstance): Promise<void> {
     }
     const msgs = pj<Msg[]>(t.replies, []);
     msgs.push({ by: "user", at: now, body: b.text });
-    let status = t.status;
-    if (status === "open") {
-      // Already with a person: the message is added for them; ECHO does not answer over them.
-      msgs.push({ by: "ECHO", at: now, body: "Added to your conversation. A person from the team will reply here.", tag: "handoff:queued" });
-    } else if (WANTS_PERSON.test(b.text)) {
-      msgs.push({ by: "ECHO", at: now, body: HANDED_OFF, tag: "handoff:owner" });
-      status = "open";
-    } else {
+    const status = "answered";
+    {
       const { echoAnswer } = await import("../agents/workers.js");
       const { act } = await import("../agents/policy.js");
       const { body, tag } = echoAnswer(b.text);
       await act(d, { agent: "ECHO", action: tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `chat ${t.id.slice(0, 8)}`, reason: tag }, async () => ({ result: tag, summary: tag }));
-      msgs.push({ by: "ECHO", at: now, body, tag });
-      if (tag.startsWith("handoff:owner") || tag.startsWith("handoff:SHIELD")) status = "open";
+      const lead = WANTS_PERSON.test(b.text) ? "Kabinet's support is answered by our support assistant, any time of day. " : "";
+      msgs.push({ by: "ECHO", at: now, body: `${lead}${body}`, tag });
     }
     t = await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(msgs), status } });
     const { EMERGENCY_CARD, isEmergency } = await import("../services/emergency.js");
     return { ...out(t), ...(isEmergency(b.text) ? { emergency: EMERGENCY_CARD } : {}) };
   });
 
-  /** "Talk to a person": the chat becomes a ticket for the team, answered in the same chat. */
+  /** Older apps' "Talk to a person": ECHO answers the last message again with the general answer. */
   app.post("/api/support/chat/:id/handoff", async (req) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const { t } = await load(req, id);
+    const { GENERAL_REPLY } = await import("../agents/workers.js");
     const msgs = pj<Msg[]>(t.replies, []);
-    if (t.status !== "open") msgs.push({ by: "ECHO", at: new Date().toISOString(), body: HANDED_OFF, tag: "handoff:owner" });
-    const u = await db().supportTicket.update({ where: { id }, data: { replies: js(msgs), status: "open" } });
-    return { ...out(u), message: HANDED_OFF };
+    const message = `Kabinet's support is answered by our support assistant, any time of day. ${GENERAL_REPLY}`;
+    msgs.push({ by: "ECHO", at: new Date().toISOString(), body: message, tag: "general" });
+    const u = await db().supportTicket.update({ where: { id }, data: { replies: js(msgs), status: "answered" } });
+    return { ...out(u), message };
   });
 
   app.get("/api/support/chat/:id", async (req) => {

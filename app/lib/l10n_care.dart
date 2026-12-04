@@ -93,6 +93,17 @@ const Map<String, Map<String, String>> kCareStrings = {
 
   // Billing
   'subscribe': {'en': 'Subscribe', 'pcm': 'Subscribe'},
+  'getFamilyCare': {'en': 'Get Family Care', 'pcm': 'Get Family Care'},
+  'signInForFamilyCare': {'en': 'Sign in to get Family Care', 'pcm': 'Sign in to get Family Care'},
+  'manageFamilyCare': {'en': 'See your Family Care', 'pcm': 'See your Family Care'},
+  'familyCareCardBody': {'en': 'Look after your family together: caregivers, shared cabinets and missed dose alerts. Monthly or yearly, first month free.', 'pcm': 'Take care of your family together: caregiver, shared cabinet and missed dose alert. Monthly or yearly, first month free.'},
+  'planMonthly': {'en': 'Monthly', 'pcm': 'Every month'},
+  'planYearly': {'en': 'Yearly', 'pcm': 'Every year'},
+  'pricePerMonth': {'en': '{price} a month', 'pcm': '{price} every month'},
+  'pricePerYear': {'en': '{price} a year', 'pcm': '{price} every year'},
+  'trialThen': {'en': 'First month free, then this price. Cancel any time.', 'pcm': 'First month free, after that na this price. Cancel any time.'},
+  'startFreeMonth': {'en': 'Start free month', 'pcm': 'Start free month'},
+  'plansLoading': {'en': 'Google Play did not send the plans yet. Pull down or try again in a moment.', 'pcm': 'Google Play never send the plans yet. Try again small time.'},
   'paywallTitle': {'en': 'Family Care', 'pcm': 'Family Care'},
   'paywallWhat': {'en': 'Caregivers, shared cabinets, missed dose alerts, the emergency card and the family voice summary. Checks, reminders and recall alerts stay free for everyone.', 'pcm': 'Caregiver, shared cabinet, missed dose alert, emergency card and family voice summary. Check, reminder and recall alert go still dey free for everybody.'},
   'paywallTrial': {'en': 'First month free for new families. Cancel any time in Google Play.', 'pcm': 'First month free for new family. You fit cancel any time for Google Play.'},

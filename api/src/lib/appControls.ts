@@ -173,6 +173,7 @@ export function rolloutBucket(feature: string, subject: string): number {
 /**
  * The paywall for one account: on for everyone, or on only for the owner's test accounts on its
  * allow list while it stays off for everyone else ("turn the paywall on for my account only").
+ * The list may hold member ids and device ids.
  */
 export function paywallOnFor(c: AppControls, memberIds: Array<string | null | undefined>): boolean {
   const f = c.features.paywall_family_care;
@@ -192,6 +193,16 @@ export function flagOn(feature: Feature, f: Flag, who: FlagSubject): boolean {
 }
 
 /** The features this subject sees: on or off and the message, nothing about targeting. */
-export function resolveFeatures(c: AppControls, who: FlagSubject): Record<Feature, { on: boolean; message: Lang2 }> {
-  return Object.fromEntries(FEATURES.map((k) => [k, { on: flagOn(k, c.features[k], who), message: c.features[k].message }])) as Record<Feature, { on: boolean; message: Lang2 }>;
+export function resolveFeatures(c: AppControls, who: FlagSubject & { allowIds?: string[] }): Record<Feature, { on: boolean; message: Lang2 }> {
+  const on = (k: Feature) => {
+    // The paywall has its own rule: on for everyone, or for the owner's account and phones on the
+    // allow list while it stays off for everyone else. flagOn() alone would say off for them.
+    if (k === "paywall_family_care") {
+      const f = c.features[k];
+      if (f.minAppVersion && who.appVersion && cmpVersion(who.appVersion, f.minAppVersion) < 0) return false;
+      return paywallOnFor(c, [who.memberId, who.deviceId, ...(who.allowIds ?? [])]);
+    }
+    return flagOn(k, c.features[k], who);
+  };
+  return Object.fromEntries(FEATURES.map((k) => [k, { on: on(k), message: c.features[k].message }])) as Record<Feature, { on: boolean; message: Lang2 }>;
 }

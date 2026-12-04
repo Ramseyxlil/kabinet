@@ -2,10 +2,12 @@ import { azureCredential, getSecret, setSecret } from "../../../api/src/lib/azur
 import type { Db } from "../../../api/src/lib/db.js";
 import { agentRun, getState, setState } from "../../../api/src/lib/agents.js";
 import { watDayKey } from "../../../api/src/lib/dates.js";
-import { emailHtml, mail, OWNER_EMAIL } from "../../../api/src/lib/mailer.js";
+import { addMondayNote } from "../../../api/src/lib/mondayNotes.js";
+import { budgetGuard } from "../../../api/src/agents/budget.js";
 
-// Ops and cost agent. Acts on its own (tighten the snap cap, re-run stuck jobs) and emails the
-// owner only when the site is down for more than 10 minutes, spend heads over budget, or a data job is frozen.
+// Ops and cost agent. Acts on its own (tighten the snap cap, re-run stuck jobs, pause non-essential
+// paid features when spend heads over budget) and notes what it did for the owner's Monday report.
+// It never emails the owner directly (the Monday report is the owner's only regular contact).
 
 const SUB = process.env.AZURE_SUBSCRIPTION_ID ?? "";
 const RG = process.env.AZURE_RESOURCE_GROUP ?? "";
@@ -15,7 +17,7 @@ export const MONTHLY_BUDGET_USD = Number(process.env.MONTHLY_BUDGET_USD ?? 70);
 async function ownerAlert(d: Db, key: string, subject: string, lines: string[]): Promise<boolean> {
   const sent = await getState<string | null>(d, `ops-email:${key}`, null);
   if (sent) return false;
-  await mail().send({ to: OWNER_EMAIL, subject: `Kabinet: ${subject}`, text: lines.join("\n"), html: emailHtml({ heading: subject, paragraphs: lines }) });
+  await addMondayNote(d, "PATCH", subject, lines, key);
   await setState(d, `ops-email:${key}`, new Date().toISOString());
   return true;
 }
@@ -141,12 +143,8 @@ export async function opsTick(d: Db, rerun: Rerun): Promise<Record<string, unkno
   if (mtd !== null) {
     const proj = projectMonth(mtd);
     out.cost = { mtd, projected: Math.round(proj * 100) / 100, budget: MONTHLY_BUDGET_USD };
-    if (proj > MONTHLY_BUDGET_USD) {
-      await ownerAlert(d, `budget:${new Date().toISOString().slice(0, 7)}`, "Azure spend is heading over budget", [
-        `Month to date: $${mtd.toFixed(2)}. Projected for the month: $${proj.toFixed(2)}. Budget: $${MONTHLY_BUDGET_USD}.`,
-        "The ops agent has already tightened the snap cap if model use was the cause. Check the cost breakdown in the Azure portal.",
-      ]);
-    }
+    // Over budget: PATCH pauses non-essential paid features (never recalls or verdicts) and notes it for Monday.
+    out.budget = await budgetGuard(d, proj, MONTHLY_BUDGET_USD);
   }
 
   // Data job frozen.

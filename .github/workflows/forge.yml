@@ -1,10 +1,15 @@
 name: forge
 # FORGE, releases: a monthly check of the yearly Play target SDK rule (an issue 60 days before the
-# deadline). Weekly dependency updates come from Dependabot (.github/dependabot.yml) as pull
-# requests that run the full CI. This workflow never uploads to Google Play; releases go through the
-# play-release function, internal testing first.
+# deadline), and the hourly crash watch after a production release. Weekly dependency updates come
+# from Dependabot (.github/dependabot.yml) as pull requests that run the full CI. Releases themselves
+# happen in android.yml's forge job, internal testing first.
+#
+# Crash watch: for 48 hours after a release, the forge-watch function compares crash-free users of
+# the new version with 99.5%. Below it, this job makes branch rollback/N from the last good release's
+# tag (prod-<version code>), with today's workflow file and a higher version code, and starts a release
+# build of it, which android.yml's forge job releases like any other.
 on:
-  schedule: [{ cron: "0 6 1 * *" }]
+  schedule: [{ cron: "0 6 1 * *" }, { cron: "17 * * * *" }]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +17,52 @@ permissions:
   issues: write
 
 jobs:
+  watch:
+    name: crash watch
+    if: github.event.schedule == '17 * * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Ask FORGE, and roll back if it says so
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY_VAULT_NAME: ${{ secrets.KEY_VAULT_NAME }}
+          FUNC_URL: ${{ secrets.FUNC_URL }}
+        run: |
+          set -euo pipefail
+          key=$(az keyvault secret show --vault-name "$KEY_VAULT_NAME" -n functions-key --query value -o tsv)
+          echo "::add-mask::$key"
+          w=$(curl -sS -m 120 -X POST "$FUNC_URL/api/agent-trigger" -H "x-functions-key: $key" -H "content-type: application/json" -d '{"agent":"forge-watch"}')
+          echo "watch: $w"
+          if [ -z "$(echo "$w" | jq -r '.rollbackTo // empty')" ]; then exit 0; fi
+          branch=$(echo "$w" | jq -r .rollbackTo.branch)
+          good=$(echo "$w" | jq -r .rollbackTo.versionCode)
+          newvc=$(echo "$w" | jq -r .rollbackTo.newVersionCode)
+          sha=$(echo "$w" | jq -r '.rollbackTo.sha // empty')
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then echo "rollback branch already made; its build is running or done"; exit 0; fi
+          if git rev-parse -q --verify "refs/tags/prod-$good" >/dev/null; then base="prod-$good"; elif [ -n "$sha" ]; then base="$sha"; else echo "::error::no tag or commit for version $good"; exit 1; fi
+          git checkout -b "$branch" "$base"
+          git checkout origin/main -- .github/workflows/android.yml
+          sed -i -E "s/^(version: [0-9.]+)\+[0-9]+/\1+$newvc/" app/pubspec.yaml
+          git -c user.name="FORGE" -c user.email="forge@users.noreply.github.com" commit -qam "Rollback: version $good's code as version $newvc"
+          git push origin "$branch"
+          gh workflow run android.yml --ref "$branch" -f release_build=true -f only='^none$'
+          echo "### Rolling back to version $good's code as $newvc" >> "$GITHUB_STEP_SUMMARY"
+
   sdk:
+    if: github.event.schedule == '0 6 1 * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
     permissions:

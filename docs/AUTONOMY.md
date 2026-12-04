@@ -94,22 +94,30 @@ Apps that read these feeds keep the regulator's own record as the source of trut
 
 ### The autonomy rules now in force
 
-1. **The owner is on the loop by default, and in the loop only for five things:**
+1. **Nothing in daily operation waits for the owner (since 4 Dec 2026).** Two things are the owner's, and they never block anything:
    - safety rule changes;
-   - production releases;
-   - permanent bans;
-   - legal or regulator data requests;
-   - spend over budget.
+   - legal or regulator data requests.
 
-   Everything else is approved by agents checking each other, logged, and reversible.
+   Neither is ever applied automatically. Each is filed in Approvals with no email. With no answer in 14 days the safe default applies (the current rule stays; no data is shared) and the item closes itself.
+
+   Everything else is done by agents checking each other, logged, and reversible:
+   - **Production releases (FORGE, CORE checks).** A release build on main with the full phone matrix goes to internal testing. CORE then reads the GitHub run and Play's tracks itself, and the same build goes to production at 100%. For 48 hours FORGE watches crash-free households on that version. Below 99.5% (with at least 20 households), it rebuilds the last good release's code with a higher version code and releases that.
+   - **Permanent bans (SHIELD, CORE checks).** Three restrictions in 30 days close invites and support messages for that account for good. CORE recounts first. A ban never touches medicines, checks, reminders or recall alerts. The appeal button stays. SHIELD and CORE review appeals: a first ban is lifted after 7 days, a second one stays.
+   - **Spend over budget (PATCH, CORE checks).** Over the monthly budget, PATCH pauses the non-essential paid features (the weekly voice summary, voice-first, Ask Kabinet) until the next month. Agents over their own budget are held, except SCOUT, CORE, PROBE, LEDGER and PULSE. Recall alerts and verdicts are never touched. All of this is in the Monday report, with Undo.
+   - **Support (ECHO).** ECHO answers every message itself. There is no hand-off to a person.
+   - **Alerts (SCOUT and CORE).** They publish when two independent reads agree. An alert whose reads still differ after a retry is not published, with Undo.
+   - **Translations (LEDGER, CORE checks).** A second, independent translation back to English must match (75% for safety text, 60% otherwise), with the same numbers and placeholders.
+   - **Reported explanations, large broadcasts and a frozen Greenbook sync** are cleared every 30 minutes by the agent that owns them, with CORE's check (see `api/src/agents/queues.ts`).
 2. **Maker-checker instead of the owner.** Every routine decision has a maker and an independent checker:
 
    | Work | Maker | Checker (independent) | Goes to the owner only when |
    | --- | --- | --- | --- |
    | Publish a NAFDAC alert | SCOUT reads the notice and extracts every field | Code checks that each product name, NAFDAC number and batch is written word for word on nafdac.gov.ng. CORE then fetches the live page again and reads it on its own | The two reads still disagree after one retry. The owner sees the exact field |
    | Restrict an account for 24 hours | SHIELD counts invites or messages | CORE recounts that one account directly, and checks SHIELD's hourly cap and health | Never: restrictions are temporary with an appeal. Permanent bans are an owner approval |
-   | First reply to a support message | ECHO picks a help article by word overlap | A second rule rejects any reply that names an amount, and requires the article's title words in the message | The checker disagrees: a person answers |
-   | Greenbook and leaflet data | LEDGER syncs | The page-anomaly check compares each sync with the last good copy and freezes on a sudden change | A freeze lasts past the next day |
+   | Every support message | ECHO picks a help article by word overlap | A second rule rejects any reply that names an amount, and requires the article's title words in the message | Never: when the checker disagrees, ECHO sends its general answer |
+   | Greenbook and leaflet data | LEDGER syncs | The page-anomaly check compares each sync with the last good copy and freezes on a sudden change. Two independent reads of the site must look right before the sync resumes | Never |
+   | A production release | FORGE, after every job passed | CORE reads the GitHub run and Play's tracks itself | Never |
+   | A permanent ban | SHIELD counts restrictions | CORE recounts them, leaving out any lifted on appeal | Never |
 
 3. **Evidence, not self-reported confidence.** The model's own "how sure am I" is not used to decide. SCOUT stores an evidence confidence: the share of extracted fields found word for word on the regulator's page.
 4. **Match on identifiers.** An alert affects a saved pack in three ways:
@@ -121,10 +129,10 @@ Apps that read these feeds keep the regulator's own record as the source of trut
 7. **An error budget for automation.** After agents publish alerts, PROBE watches the verdict mix. A sudden jump in red or green means something went wrong. PROBE then:
    - pauses SCOUT;
    - undoes SCOUT's last day of auto-approvals;
-   - tells the owner through PILOT and by email.
+   - tells the owner through PILOT and the Monday report.
 
    CORE pauses any agent with 10 failures or 15 refusals in an hour.
-8. **Batch the owner's work.** Only an alert conflict, which is a safety matter, emails the owner at once. Everything else waits for the Monday report, which has an Approve all button (PILOT shows one card; the owner types APPROVE <count>) and a Review button.
+8. **One regular contact: HERALD's Monday report, for reading, not acting.** No agent emails the owner directly. What an agent would have said (the site was down, spend over budget, a release or rollback) goes in the report, after the agent has dealt with it.
 9. **Step-up confirmation for high-impact actions.** These actions need typed text:
    - releases (the version);
    - permission changes (the agent's name);
@@ -135,7 +143,7 @@ Apps that read these feeds keep the regulator's own record as the source of trut
 
 ## What is measured
 
-- **The queue:** pending approvals on Mission control's Home. The target is 0 in a normal week.
+- **The queue:** pending approvals on Mission control's Home. Only the owner's two kinds should ever be there, and they close themselves after 14 days.
 - **Agent outcomes:** each agent's scorecard (done, stopped, failed, needs the owner), weekly in HERALD's report.
 - **Verdict mix against the last 28 days:** PROBE checks it nightly and after each auto-approval.
 - **PILOT:** a fixed test set of 100 owner questions and commands (`api/test/pilot100.test.ts`), run in CI.

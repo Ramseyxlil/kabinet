@@ -32,14 +32,15 @@ describe("telemetry check", () => {
     expect(r.status).toBe("missing");
     expect(r.detail.join(" ")).toContain("none reached Application Insights");
     await telemetryCheck(d as never, src([200, 0], [40, 40]));
-    expect(mailer.sent).toHaveLength(1);
-    expect(mailer.sent[0]!.subject).toContain("Requests stopped reaching Application Insights");
+    expect(mailer.sent).toHaveLength(0);
+    const notes = await getState<{ subject: string }[]>(d as never, "monday-notes", []);
+    expect(notes.map((n) => n.subject)).toEqual(["Requests stopped reaching Application Insights"]);
   });
 
   it("flags partial loss below half", async () => {
     const r = await telemetryCheck(d as never, src([100, 100], [80, 20]));
     expect(r.status).toBe("partial");
-    expect(mailer.sent[0]!.subject).toContain("Many requests are missing");
+    expect((await getState<{ subject: string }[]>(d as never, "monday-notes", [])).at(-1)!.subject).toContain("Many requests are missing");
   });
 
   it("does not compare tiny traffic, so a quiet night never alerts", () => {

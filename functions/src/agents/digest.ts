@@ -8,6 +8,7 @@ import { act } from "../../../api/src/agents/policy.js";
 import { getState } from "../../../api/src/lib/agents.js";
 import { AGENT_NAMES } from "../../../api/src/agents/registry.js";
 import { metricLines, ycMetrics } from "../../../api/src/services/metrics.js";
+import { takeMondayNotes } from "../../../api/src/lib/mondayNotes.js";
 
 const days = (n: number) => new Date(Date.now() - n * 86400_000);
 
@@ -43,7 +44,7 @@ export async function weeklyMetrics(d: Db) {
   };
 }
 
-/** HERALD's report, Monday 08:00 WAT. FYI only. */
+/** HERALD's report, Monday 08:00 WAT: the owner's only regular contact, for reading, not acting. */
 export async function sendWeeklyDigest(d: Db): Promise<Record<string, unknown>> {
   const r = await act(d, { agent: "HERALD", action: "report.weekly", input: "weekly report", reason: "Monday 08:00 WAT" }, async () => ({ result: await buildAndSend(d), summary: "weekly report sent" }));
   return r.status === "done" ? r.result : { skipped: r.reason };
@@ -72,16 +73,25 @@ async function buildAndSend(d: Db): Promise<Record<string, unknown>> {
     `Shares this week: ${m.shares}.`,
     `Agent actions this week: ${runs.map((r) => `${r.agent} ${r.decision ?? "running"} x${r._count._all}`).join(", ") || "none"}.`,
     `Agent scorecard: ${scorecard.join("; ") || "no agent actions"}.`,
-    `Approvals waiting for you: ${pending}.`,
+    `Items in Approvals: ${pending}.`,
     `Azure cost this month so far: ${cost === null ? "not available" : `$${cost.toFixed(2)}`}.`,
     `Greenbook products: ${products}. Newest NAFDAC alert: ${ageDays === null ? "none" : `${ageDays} days old`}.`,
     `Top unresolved amber NAFDAC numbers (no action needed): ${amber.map((a) => `${a.nrn} (${a.checks}${a.name ? `, ${a.name}` : ""})`).join("; ") || "none"}.`,
     `Health detail reveals in admin this week: ${reveals.length ? reveals.map((r) => `${r.actor} on ${r.createdAt.toISOString().slice(0, 10)} (${r.target}): ${r.reason}`).join("; ") : "none"}.`,
   ];
-  // The owner approvals that could wait for Monday, in one place: Approve all or Review.
-  const waiting = await d.approval.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" }, take: 20 });
-  if (waiting.length) paragraphs.unshift(`Waiting for you (${waiting.length}): ${waiting.map((w, i) => `${i + 1}. ${w.title}`).join(" ")}`);
-  const buttons = [...(waiting.length ? [{ label: `Approve all ${waiting.length}`, href: `${env.publicBaseUrl}/admin/#pilot?ask=approve%20all` }, { label: "Review", href: `${env.publicBaseUrl}/admin/#approvals`, tone: "plain" as const }] : []), { label: "Ask PILOT about this", href: `${env.publicBaseUrl}/admin/#pilot` }];
-  await mail().send({ to: OWNER_EMAIL, subject: "Kabinet weekly digest", text: paragraphs.join("\n"), html: emailHtml({ heading: "Kabinet weekly digest", paragraphs, buttons, footer: "FYI only. No action needed. Questions go to PILOT in Mission control; any change needs you to confirm there." }) });
+  // What the agents did on their own this week, and what closed itself with its safe default.
+  const auto = actions.filter((x) => x.status === "done" && x.action !== "agent.run" && x.level >= 1);
+  const byKind = new Map<string, number>();
+  for (const x of auto) byKind.set(`${x.agent} ${x.action}`, (byKind.get(`${x.agent} ${x.action}`) ?? 0) + 1);
+  paragraphs.unshift(`Done automatically this week (${auto.length}, each with Undo in Mission control): ${[...byKind].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => `${k} x${n}`).join(", ") || "nothing"}.`);
+  const defaulted = await d.approval.findMany({ where: { status: { in: ["defaulted_reject", "defaulted_approve"] }, decidedAt: { gte: days(7) } } });
+  if (defaulted.length) paragraphs.unshift(`Closed with the safe default: ${defaulted.map((a) => `${a.title} (${a.status === "defaulted_reject" ? a.onReject : a.onApprove})`).join("; ")}.`);
+  // The two kinds that are yours (safety rule changes, legal or regulator requests). Nothing waits on them.
+  const owner = await d.approval.findMany({ where: { status: "pending", kind: { in: ["safety_rule_change", "legal_request"] } }, orderBy: { createdAt: "asc" }, take: 20 });
+  if (owner.length) paragraphs.unshift(`Yours, if you want them (${owner.length}). Nothing waits on these; with no answer the safe default applies on the date shown: ${owner.map((w, i) => `${i + 1}. ${w.title}, ${w.onReject.toLowerCase()} on ${w.deadline.toISOString().slice(0, 10)}`).join(" ")}`);
+  // Anything an agent noticed during the week (it has already acted).
+  for (const n of (await takeMondayNotes(d)).slice(-20)) paragraphs.push(`${n.from}, ${n.at.slice(0, 10)}: ${n.subject}. ${n.lines.join(" ")}`);
+  const buttons = [{ label: "Open Mission control", href: `${env.publicBaseUrl}/admin/`, tone: "plain" as const }];
+  await mail().send({ to: OWNER_EMAIL, subject: "Kabinet weekly report", text: paragraphs.join("\n"), html: emailHtml({ heading: "Kabinet weekly report", paragraphs, buttons, footer: "For reading, not acting. The agents handle daily operation; every action they took has Undo in Mission control, and the kill switch stops them all." }) });
   return { ...m, pending, products, ageDays, cost };
 }

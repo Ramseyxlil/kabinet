@@ -65,6 +65,14 @@ export function pageAnomaly(page: GreenbookPage, start: number, knownCount: numb
   return null;
 }
 
+/** LEDGER and CORE's two independent reads of the site (different page sizes): null when both look right. */
+export async function greenbookHealthCheck(d: Db): Promise<string | null> {
+  const known = await d.product.count();
+  const first = pageAnomaly(await fetchGreenbookPage(0, PAGE_SIZE), 0, known, 0);
+  if (first) return first;
+  return pageAnomaly(await fallbackPage(0), 0, known, 0);
+}
+
 /** Fallback parser: a second request with different ordering and page size, read leniently. */
 async function fallbackPage(start: number): Promise<GreenbookPage> {
   return fetchGreenbookPage(start, 50);

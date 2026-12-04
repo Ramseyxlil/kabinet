@@ -70,12 +70,15 @@ class _RestrictionNoticeState extends State<RestrictionNotice> {
               const SizedBox(height: 4),
               Text('${r['reason']}', style: const TextStyle(height: 1.4)),
               const SizedBox(height: 4),
-              Text(s.t('restrictedUntil').replaceAll('{time}', fmtDate(DateTime.parse(r['until'] as String).toLocal())), style: TextStyle(color: K.muted)),
+              Text(
+                DateTime.parse(r['until'] as String).year >= 2100 ? s.t('restrictedForGood') : s.t('restrictedUntil').replaceAll('{time}', fmtDate(DateTime.parse(r['until'] as String).toLocal())),
+                style: TextStyle(color: K.muted),
+              ),
               const SizedBox(height: 8),
               if (r['appealStatus'] == null)
                 SecondaryButton(s.t('appeal'), icon: Icons.gavel_outlined, onPressed: () => _appeal(r))
               else
-                Text(s.t('appealPending'), style: TextStyle(color: K.muted)),
+                Text(s.t(r['appealStatus'] == 'declined' ? 'appealDeclined' : 'appealPending'), style: TextStyle(color: K.muted)),
             ]),
           ),
         ),

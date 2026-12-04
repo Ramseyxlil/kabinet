@@ -358,14 +358,18 @@ export const TOOLS: Record<string, Tool> = {
     args: z.object({ on: z.boolean() }),
     card: async ({ owner }, a: { on: boolean }) => {
       if (!owner.appMemberId) throw new PilotRefusal("I could not find a Kabinet app account for your email, so there is no account to turn it on for.");
-      return { title: `Paywall ${a.on ? "on" : "off"} for your account only`, change: `Your app account ${a.on ? "joins" : "leaves"} the paywall test list. The paywall stays off for everyone else.`, affects: "Only your account", undoable: true };
+      return { title: `Paywall ${a.on ? "on" : "off"} for your account only`, change: `Your app account and your phones ${a.on ? "join" : "leave"} the paywall test list. The paywall stays off for everyone else.`, affects: "Only your account", undoable: true };
     },
     run: async ({ d, owner }, a: { on: boolean }) => {
       const c = await getControls(d, 0);
       const f = c.features.paywall_family_care;
       const list = new Set(f.allowList ?? []);
-      if (a.on) list.add(owner.appMemberId!);
-      else list.delete(owner.appMemberId!);
+      // The owner's account and the phones it has used (so the paywall shows before signing in too).
+      const devices = (await d.event.findMany({ where: { memberId: owner.appMemberId!, deviceId: { not: null }, createdAt: { gte: new Date(Date.now() - 90 * 86_400_000) } }, select: { deviceId: true }, distinct: ["deviceId"], take: 10 })).map((e) => e.deviceId!);
+      for (const id of [owner.appMemberId!, ...devices]) {
+        if (a.on) list.add(id);
+        else list.delete(id);
+      }
       // The flag stays off for everyone else; paywallOnFor() counts the allow list on its own.
       await saveControls(d, { ...c, features: { ...c.features, paywall_family_care: { ...f, allowList: [...list] } } } as AppControls);
       return { summary: `paywall ${a.on ? "on" : "off"} for the owner's account`, undo: { kind: "flag", flag: "paywall_family_care", before: f } };

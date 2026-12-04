@@ -4,15 +4,25 @@
 // Autonomy levels, enforced by the policy engine on every tool call:
 //   1  Auto: routine, reversible.
 //   2  Auto plus a second agent: CORE (or the named agent) must agree first.
-//   3  Owner approval: only the five kinds in OWNER_ONLY.
+//   3  Owner: only the two kinds in OWNER_ONLY. They never block anything: each becomes an item
+//      in Approvals and, with no answer in 14 days, the safe default applies and it closes itself.
+//
+// Kabinet runs on its own (owner's decision, 4 Dec 2026): releases, permanent bans, spending over
+// budget and every queue are handled by agents with a second agent checking. Every action is
+// logged with Undo, the kill switch stays, and PROBE keeps watching.
 
 export type Level = 1 | 2 | 3;
 export type AgentName =
   | "PILOT" | "CORE" | "SCOUT" | "LEDGER" | "PROBE" | "ECHO" | "SHIELD" | "PULSE"
   | "PATCH" | "VAULT" | "HERALD" | "FORGE" | "LENS" | "KEEPER" | "COIN";
 
-/** The only things that ever need the owner. Anything else an agent may do is level 1 or 2. */
-export const OWNER_ONLY = ["safety_rule_change", "production_release", "permanent_ban", "legal_request", "spend_over_budget"] as const;
+/** The only things the owner decides. Never applied automatically, never blocking: with no answer
+ * in 14 days the safe default applies (the current rule stays; no data is shared). */
+export const OWNER_ONLY = ["safety_rule_change", "legal_request"] as const;
+/** How long an owner item waits before the safe default applies and it closes itself. */
+export const OWNER_DEFAULT_DAYS = 14;
+/** Agents that keep running when spend is over budget: recall alerts and verdicts depend on them. */
+export const ESSENTIAL: readonly AgentName[] = ["SCOUT", "CORE", "PROBE", "LEDGER", "PULSE"];
 export type OwnerOnly = (typeof OWNER_ONLY)[number];
 
 export type ActionSpec = { level: Level; reversible: boolean; second?: AgentName; ownerKind?: OwnerOnly; describe: string };
@@ -46,7 +56,7 @@ export const AGENTS: Record<AgentName, AgentCard> = {
       // Not one of the five agent approvals: permissions are the owner's alone, so PILOT proposes and the owner types the name.
       "agents.permissions": a(3, true, "Change an agent's permissions (owner only)"),
       "broadcast.draft": a(1, true, "Draft a broadcast from a template (not sent)"),
-      "release.approve": a(3, false, "Approve a production release", { ownerKind: "production_release" }),
+      "release.approve": a(1, false, "Release a build to production now (FORGE also does this on its own when every test passes)"),
       "health.reveal": a(1, false, "Show a person's health data, with a typed reason"),
     },
     dataAllowed: ["metrics", "agents", "audit", "approvals", "flags", "alerts", "costs", "tickets", "releases", "payments", "rtdn"],
@@ -70,7 +80,8 @@ export const AGENTS: Record<AgentName, AgentCard> = {
       "alerts.backlog_approve": a(2, true, "Publish an older alert from the backlog under the same rules", { second: "CORE" }),
       "alerts.auto_skip": a(1, true, "Skip an alert that is clearly not for Nigeria or not a product"),
       "alerts.retract": a(2, true, "Retract an alert", { second: "CORE" }),
-      "alerts.to_approvals": a(1, true, "Send an alert to the owner's Approvals"),
+      "alerts.to_approvals": a(1, true, "Hold an alert for a second read"),
+      "alerts.decide": a(2, true, "Close a held alert after two independent reads (published if they agree, not published if they still differ)", { second: "CORE" }),
     },
     dataAllowed: ["alerts", "products"],
     monthlyBudgetUsd: 8,
@@ -79,7 +90,14 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   LEDGER: {
     name: "LEDGER", role: "Data", runsIn: "functions",
     job: "Greenbook sync, leaflets, the leaflet index and data quality. Freezes on the last good copy if a source breaks.",
-    tools: { "greenbook.sync": a(1, true, "Sync the Greenbook"), "leaflets.index": a(1, true, "Index leaflets for Ask Kabinet"), "data.freeze": a(1, true, "Keep the last good copy") },
+    tools: {
+      "greenbook.sync": a(1, true, "Sync the Greenbook"),
+      "leaflets.index": a(1, true, "Index leaflets for Ask Kabinet"),
+      "data.freeze": a(1, true, "Keep the last good copy"),
+      "greenbook.unfreeze": a(2, true, "Resume the sync after two independent reads of the site look right", { second: "CORE" }),
+      "explanations.decide": a(2, true, "Publish a regenerated explanation when every quote is in the leaflet word for word, or keep it hidden", { second: "CORE" }),
+      "translations.review": a(2, true, "Approve a translation when a second, independent translation back to English matches", { second: "CORE" }),
+    },
     dataAllowed: ["products", "leaflets"],
     monthlyBudgetUsd: 10,
     kpis: ["Products with a leaflet", "Days since last good sync"],
@@ -100,19 +118,19 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   },
   ECHO: {
     name: "ECHO", role: "Support", runsIn: "functions",
-    job: "Answers support from the help docs and the person's own app state, opens tickets, hands privacy requests to VAULT and abuse to SHIELD. Never medical advice.",
-    tools: { "support.reply": a(1, true, "Reply from the help docs"), "support.handoff": a(1, true, "Hand a ticket to VAULT, SHIELD or the owner") },
+    job: "Answers all support itself from the help docs and the person's own app state, hands privacy requests to VAULT and abuse to SHIELD. Never medical advice.",
+    tools: { "support.reply": a(1, true, "Reply from the help docs"), "support.handoff": a(1, true, "Hand a ticket to VAULT or SHIELD") },
     dataAllowed: ["tickets", "help docs", "the asker's app state"],
     monthlyBudgetUsd: 6,
     kpis: ["First reply time", "Tickets solved without the owner"],
   },
   SHIELD: {
     name: "SHIELD", role: "Trust and safety", runsIn: "functions",
-    job: "Detects spam, scraping, fake accounts and harassment through Family invites. Temporary restrictions with the reason shown and an appeal. Proposes permanent bans.",
+    job: "Detects spam, scraping, fake accounts and harassment through Family invites. Temporary restrictions and permanent bans (CORE recounts first), always with the reason shown and an appeal, which SHIELD and CORE review. A ban never touches anyone's medicines, checks or recall alerts.",
     tools: {
       "restrict.temporary": a(2, true, "Restrict an account for up to 7 days, with the reason and an appeal", { second: "CORE" }),
       "appeal.decide": a(2, true, "Decide an appeal", { second: "CORE" }),
-      "ban.propose": a(3, false, "Propose a permanent ban", { ownerKind: "permanent_ban" }),
+      "ban.permanent": a(2, true, "Ban an account from invites and support messages for good, after repeated restrictions", { second: "CORE" }),
     },
     dataAllowed: ["sign-in and invite counts", "events"],
     monthlyBudgetUsd: 1,
@@ -129,7 +147,12 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   PATCH: {
     name: "PATCH", role: "Ops", runsIn: "functions",
     job: "Uptime, self-healing, stuck jobs, scaling, cost against budget, the telemetry check. Warns 60 days before Azure credits run out.",
-    tools: { "ops.restart": a(2, true, "Restart a stuck app", { second: "CORE" }), "ops.requeue": a(1, true, "Requeue a stuck job"), "ops.warn": a(1, true, "Warn the owner") },
+    tools: {
+      "ops.restart": a(2, true, "Restart a stuck app", { second: "CORE" }),
+      "ops.requeue": a(1, true, "Requeue a stuck job"),
+      "ops.warn": a(1, true, "Note something for the owner's Monday report"),
+      "cost.shrink": a(2, true, "Pause or shrink a non-essential cost to stay inside the budget (never recall alerts or verdicts)", { second: "CORE" }),
+    },
     dataAllowed: ["metrics", "costs", "logs without personal data"],
     monthlyBudgetUsd: 1,
     kpis: ["Uptime", "Minutes to recover", "Spend against budget"],
@@ -144,7 +167,7 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   },
   HERALD: {
     name: "HERALD", role: "Comms", runsIn: "functions",
-    job: "The owner's weekly report every Monday 08:00 WAT, user broadcasts from approved templates, release notes.",
+    job: "The owner's only regular contact: the Monday 08:00 WAT report, for reading, not acting. Also user broadcasts from approved templates and release notes.",
     tools: { "report.weekly": a(1, true, "Send the Monday report"), "broadcast.send": a(1, false, "Send a broadcast from an approved template"), "broadcast.send_large": a(2, false, "Send a broadcast to more than 1,000 people", { second: "CORE" }) },
     dataAllowed: ["metrics", "templates"],
     monthlyBudgetUsd: 2,
@@ -152,8 +175,13 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   },
   FORGE: {
     name: "FORGE", role: "Releases", runsIn: "github",
-    job: "Weekly dependency updates, the yearly Play target SDK update and bug fixes as pull requests with tests. Testing track releases are auto. Production needs the owner.",
-    tools: { "pr.open": a(1, true, "Open a pull request"), "release.testing": a(1, true, "Release to the testing track"), "release.production": a(3, false, "Release to production", { ownerKind: "production_release" }) },
+    job: "Weekly dependency updates, the yearly Play target SDK update and bug fixes as pull requests with tests. Releases to internal testing, then to production at 100% when every test passed (CORE re-checks the run), watches crashes for 48 hours and rolls back if crash-free users drop below 99.5%.",
+    tools: {
+      "pr.open": a(1, true, "Open a pull request"),
+      "release.testing": a(1, true, "Release to the testing track"),
+      "release.production": a(2, false, "Release to production at 100% when every test passed", { second: "CORE" }),
+      "release.rollback": a(1, false, "Roll back: rebuild the last good release with a higher version code and release it"),
+    },
     dataAllowed: ["the repository"],
     monthlyBudgetUsd: 0,
     kpis: ["Dependencies current", "Target SDK current"],

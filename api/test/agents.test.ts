@@ -232,9 +232,14 @@ describe("approvals by email", () => {
     dedupeKey: "alert_approve:a1",
   };
 
-  it("sends exactly one email per decision, with sources, highlights and Approve, Reject and Edit", async () => {
+  it("emails nobody by default: agents clear the queues and the owner reads the Monday report", async () => {
     await requestApproval(d as never, ask);
-    await requestApproval(d as never, ask);
+    expect(mailer.sent).toHaveLength(0);
+  });
+
+  it("when asked to (urgent), sends exactly one email per decision, with sources, highlights and Approve, Reject and Edit", async () => {
+    await requestApproval(d as never, { ...ask, urgent: true });
+    await requestApproval(d as never, { ...ask, urgent: true });
     expect(mailer.sent).toHaveLength(1);
     const m = mailer.sent[0]!;
     expect(m.to).toBe("abdulrafiu@izusoft.tech");
@@ -248,7 +253,7 @@ describe("approvals by email", () => {
   });
 
   it("tokens are signed, single-use and expire", async () => {
-    const { approval } = await requestApproval(d as never, ask);
+    const { approval } = await requestApproval(d as never, { ...ask, urgent: true });
     const token = mailer.sent[0]!.text.match(/\/approve\/([^?\s]+)/)![1]!;
     expect((await readToken(d as never, token)).ok).toBe(true);
     expect((await readToken(d as never, token.slice(0, -2) + "xx")).ok).toBe(false);
@@ -335,7 +340,7 @@ describe("approval API: Entra, POST only, recent sign-in", () => {
 
   it("needs a recent sign-in, decides once, and GET never decides", async () => {
     await d.alert.create({ data: { id: "a1", sourceUrl: "https://nafdac.gov.ng/a1", title: "t", publishedAt: new Date(), bodyText: "x" } });
-    const { approval } = await requestApproval(d as never, { kind: "alert_approve", title: "T", summary: "S", evidence: [], onApprove: "a", onReject: "r", safeDefault: "reject", refType: "alert", refId: "a1", dedupeKey: "k" });
+    const { approval } = await requestApproval(d as never, { kind: "alert_approve", title: "T", summary: "S", evidence: [], onApprove: "a", onReject: "r", safeDefault: "reject", refType: "alert", refId: "a1", dedupeKey: "k", urgent: true });
     const token = mailer.sent[0]!.text.match(/\/approve\/([^?\s]+)/)![1]!;
     const auth = { authorization: "Bearer x" };
 

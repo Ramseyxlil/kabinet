@@ -27,22 +27,24 @@ const say = async (text: string, device = "chat-phone-1", chatId?: string, extra
 };
 
 describe("live support chat with ECHO", () => {
-  it("a full chat: question, answer from the help pages, then a hand-off to a person as a ticket", async () => {
+  it("a full chat: ECHO answers every message itself, a request for a person included", async () => {
     const a = await say("What do green, amber and red mean on a verdict?", "chat-phone-1", undefined, { context: "me" });
     expect(a.messages.map((m: { by: string }) => m.by)).toEqual(["you", "ECHO"]);
     expect(a.messages[1].body).toMatch(/^What green, amber and red mean:/);
     expect(a.handedOff).toBe(false);
 
     const b = await say("That did not help, I want to talk to a person", "chat-phone-1", a.chatId);
-    expect(b.handedOff).toBe(true);
-    expect(b.messages.at(-1).body).toMatch(/A person from the team will reply here/);
+    expect(b.handedOff).toBe(false);
+    expect(b.messages.at(-1).by).toBe("ECHO");
+    expect(b.messages.at(-1).body).toMatch(/support assistant, any time of day/);
+    expect(b.messages.at(-1).body).not.toMatch(/A person from the team/);
     const ticket = await d.supportTicket.findUnique({ where: { id: a.chatId } });
     expect(ticket!.kind).toBe("chat");
-    expect(ticket!.status).toBe("open");
+    expect(ticket!.status).toBe("answered");
 
-    // A later message waits for the person; ECHO does not answer over them.
-    const c = await say("Thanks, I'll wait", "chat-phone-1", a.chatId);
-    expect(c.messages.at(-1).body).toMatch(/A person from the team will reply here/);
+    // Every later message gets an answer too.
+    const c = await say("Thanks", "chat-phone-1", a.chatId);
+    expect(c.messages.at(-1).by).toBe("ECHO");
 
     // The team's reply shows in the same chat, and the chat reopens from Help and live support.
     const msgs = JSON.parse(String(ticket!.replies));
@@ -53,11 +55,11 @@ describe("live support chat with ECHO", () => {
     expect(latest.chat.messages.at(-1)).toMatchObject({ by: "team", body: "Hello, I can help." });
   });
 
-  it("the Talk to a person button hands off with a clear message", async () => {
+  it("older apps' Talk to a person button gets ECHO's answer, not a queue", async () => {
     const a = await say("How do I snap a medicine from my gallery?", "chat-phone-2");
     const r = (await app.inject({ method: "POST", url: `/api/support/chat/${a.chatId}/handoff`, headers: phone("chat-phone-2") })).json();
-    expect(r.handedOff).toBe(true);
-    expect(r.message).toMatch(/usually within one working day/);
+    expect(r.handedOff).toBe(false);
+    expect(r.message).toMatch(/support assistant/);
   });
 
   it("never gives medical advice, and shows the emergency card for emergency words", async () => {

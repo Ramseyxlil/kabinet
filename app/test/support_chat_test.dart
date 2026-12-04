@@ -51,10 +51,7 @@ void main() {
     expect(find.textContaining('What green, amber and red mean'), findsOneWidget);
     expect(api.care.chatOpenedWith.single['context'], 'me');
 
-    await tester.tap(find.text('Talk to a person'));
-    await _settle(tester);
-    expect(find.textContaining('A person from the team will reply here'), findsWidgets);
-    expect(find.text('Sent to the team. A person will reply in this chat, usually within one working day.'), findsOneWidget);
+    // ECHO answers everything itself: there is no hand-off to a person.
     expect(find.text('Talk to a person'), findsNothing);
   });
 

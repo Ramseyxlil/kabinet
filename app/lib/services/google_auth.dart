@@ -37,6 +37,19 @@ Future<GoogleOutcome> googleIdToken(String clientId) async {
   }
 }
 
+/// A short token for Google's reason, for the error report: its numeric code ("28444", "10", "16")
+/// or a keyword. Never Google's text itself.
+String? googleReason(String? detail) {
+  if (detail == null) return null;
+  final n = RegExp(r'\[(\d{1,6})\]').firstMatch(detail)?.group(1);
+  if (n != null) return n;
+  final d = detail.toLowerCase();
+  if (d.contains('developer console')) return 'devconsole';
+  if (d.contains('reauth')) return 'reauth';
+  final code = RegExp(r'^([A-Za-z]+):').firstMatch(detail)?.group(1)?.toLowerCase();
+  return code == null ? null : (code.length > 24 ? code.substring(0, 24) : code);
+}
+
 /// Maps Google's failure to an outcome. Public for tests.
 GoogleOutcome classifyGoogleFailure(GoogleSignInExceptionCode code, String? description) {
   final d = description ?? '';

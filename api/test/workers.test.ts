@@ -29,7 +29,7 @@ describe("SHIELD", () => {
     expect(list[0]).toMatchObject({ kind: "invites", appealStatus: null });
     expect((await post(`/api/account/restrictions/${list[0].id}/appeal`, a, { text: "My church group, sorry" })).statusCode).toBe(200);
     expect((await post(`/api/account/restrictions/${list[0].id}/appeal`, a, { text: "again" })).statusCode).toBe(409);
-    expect(await shieldAppeals(d)).toEqual({ upheld: 1, toOwner: 0 });
+    expect(await shieldAppeals(d)).toEqual({ upheld: 1, declined: 0, toOwner: 0 });
     expect((await h.app.inject({ method: "GET", url: "/api/account/restrictions", headers: a })).json().restrictions).toHaveLength(0);
     const log = await d.agentAction.findMany({ where: { agent: "SHIELD" } });
     expect(log.map((x) => x.action)).toEqual(expect.arrayContaining(["restrict.temporary", "appeal.decide"]));

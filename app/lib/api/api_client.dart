@@ -56,7 +56,7 @@ abstract class Api {
   Future<void> deletePack(String id);
   Future<void> markDose(String packId, DateTime scheduledFor, String action);
   Future<List<DoseEntry>> doses({DateTime? since});
-  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion});
+  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion, String? reason});
   Future<List<AlertMatch>> myAlerts({DateTime? since});
   Future<void> markAlertsSeen(List<String> ids);
   Future<List<AlertInfo>> recentAlerts();
@@ -302,8 +302,8 @@ class HttpApi implements Api {
       ((await _get('/api/doses', since == null ? null : {'since': since.toUtc().toIso8601String()}))['doses'] as List).map((e) => DoseEntry.fromJson(Map<String, dynamic>.from(e as Map))).toList();
 
   @override
-  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion}) =>
-      _post('/api/client-errors', {'code': code, 'screen': screen, 'action': action, 'status': ?status, 'appVersion': ?appVersion});
+  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion, String? reason}) =>
+      _post('/api/client-errors', {'code': code, 'screen': screen, 'action': action, 'status': ?status, 'appVersion': ?appVersion, 'reason': ?reason});
 
   @override
   Future<List<AlertMatch>> myAlerts({DateTime? since}) async =>

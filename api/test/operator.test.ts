@@ -217,7 +217,7 @@ describe("broadcasts", () => {
     expect(await d.notification.count({ where: { type: "broadcast" } })).toBe(2);
   });
 
-  it("more than 1,000 households needs the email approval first", async () => {
+  it("more than 1,000 households waits for HERALD and CORE's check first, with no email", async () => {
     for (let i = 0; i < 1001; i++) {
       const hh = await d.household.create({ data: {} });
       await d.member.create({ data: { householdId: hh.id, identityHash: `h${i}`, identityEnc: "x", channel: "email", lang: "en" } });
@@ -225,6 +225,7 @@ describe("broadcasts", () => {
     const r = await app.inject({ method: "POST", url: "/api/admin/broadcasts", headers: admin, payload: { ...body, reason: "big news" } });
     expect(r.json()).toMatchObject({ status: "awaiting_approval", audience: 1001 });
     expect(await d.notification.count()).toBe(0);
-    expect(mailer.sent[0]!.subject).toContain("Send a broadcast to 1001 households?");
+    expect(mailer.sent).toHaveLength(0);
+    expect((await d.approval.findFirst({ where: { kind: "broadcast" } }))!.title).toContain("Send a broadcast to 1001 households?");
   });
 });

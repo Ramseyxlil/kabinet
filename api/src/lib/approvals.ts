@@ -6,6 +6,8 @@ import { safeEqual } from "./crypto.js";
 import type { Db } from "./db.js";
 import { js, pj } from "./json.js";
 import { emailHtml, mail, OWNER_EMAIL } from "./mailer.js";
+import { setOwnerItemFiler } from "../agents/policy.js";
+import { OWNER_DEFAULT_DAYS } from "../agents/registry.js";
 
 // Critical decisions go to the owner by email. The email links to /approve/{token}. That page needs
 // Microsoft Entra sign-in and acts only on a POST from its Confirm button, so mail scanners that
@@ -13,7 +15,7 @@ import { emailHtml, mail, OWNER_EMAIL } from "./mailer.js";
 
 export const APPROVAL_TTL_MS = 72 * 60 * 60 * 1000;
 
-export type ApprovalKind = "alert_approve" | "alert_retract" | "output_report" | "broadcast" | "greenbook_unfreeze";
+export type ApprovalKind = "alert_approve" | "alert_retract" | "output_report" | "broadcast" | "greenbook_unfreeze" | "safety_rule_change" | "legal_request";
 /** One extracted field, the exact sentence it came from, and why it may be wrong (if it may be). */
 export type Evidence = { label: string; value: string; source?: string | null; uncertain?: string | null };
 
@@ -39,8 +41,9 @@ export type NewApproval = {
   urgent?: boolean;
 };
 
-/** Kinds that cannot wait for Monday: a NAFDAC alert the agents could not verify is a safety matter, and a broadcast the owner just started is waiting on them. */
-export const URGENT_KINDS = new Set(["alert_approve", "alert_retract", "broadcast", "greenbook_unfreeze"]);
+/** No kind emails the owner on its own: agents clear every queue with a second agent checking, and
+ * the two owner kinds wait quietly in Approvals and the Monday report (4 Dec 2026). */
+export const URGENT_KINDS = new Set<string>();
 
 async function key(): Promise<string> {
   return getSecret("approval-signing-key", 60 * 60 * 1000);
@@ -159,3 +162,29 @@ export async function recordDecision(d: Db, id: string, decision: "approved" | "
   const r = await d.approval.updateMany({ where: { id, status: "pending" }, data: { status: decision, decidedAt: new Date(), decidedBy: by, decisionNote: note ?? null } });
   return r.count === 1;
 }
+
+// A level 3 agent action (a safety rule change or a legal or regulator request) is filed here. It is
+// never applied automatically and never blocks: with no answer in 14 days the safe default applies
+// (the current rule stays; no data is shared) and the item closes itself.
+const OWNER_ITEM_TEXT = {
+  safety_rule_change: { title: "Safety rule change proposed", onApprove: "Apply the rule change through the usual tests and release.", onReject: "Keep the current rule." },
+  legal_request: { title: "Legal or regulator data request", onApprove: "Answer the request as described. VAULT prepares exactly what was asked for, nothing more.", onReject: "Share no data. The request is recorded and closed." },
+} as const;
+setOwnerItemFiler(async (d, i) => {
+  const t = OWNER_ITEM_TEXT[i.kind];
+  await requestApproval(d, {
+    kind: i.kind,
+    title: `${t.title} (from ${i.agent})`,
+    summary: `${i.reason}. Nothing waits on this. With no answer in ${OWNER_DEFAULT_DAYS} days: ${t.onReject}`,
+    evidence: [{ label: "What", value: i.input.slice(0, 500) }, { label: "Agent action", value: `#${i.actionId} ${i.agent} ${i.action}` }],
+    onApprove: t.onApprove,
+    onReject: t.onReject,
+    safeDefault: "reject",
+    refType: "agent_action",
+    refId: String(i.actionId),
+    dedupeKey: `${i.kind}:${i.agent}:${i.input.slice(0, 120)}`,
+    ttlMs: OWNER_DEFAULT_DAYS * 86_400_000,
+    remindAfterMs: 7 * 86_400_000,
+    silent: true,
+  });
+});

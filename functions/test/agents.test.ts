@@ -67,12 +67,13 @@ describe("greenbook health agent", () => {
     expect(c.frozen).toBe(1);
     expect(await d.product.count()).toBe(1);
     expect((await getState(d as never, "greenbook-frozen", null)) as unknown).toMatchObject({ reason: expect.stringMatching(/zero rows/) });
-    expect(mailer.sent).toHaveLength(1);
-    expect(mailer.sent[0]!.subject).toContain("Greenbook sync is frozen");
-    // While frozen the sync writes nothing and sends nothing more.
+    // No email: LEDGER and CORE look at the site again on their own (the queues job) and resume it.
+    expect(mailer.sent).toHaveLength(0);
+    expect(await d.approval.count({ where: { kind: "greenbook_unfreeze", status: "pending" } })).toBe(1);
+    // While frozen the sync writes nothing and files nothing more.
     const again = await greenbookSync(d as never, null, log, 0.2);
     expect(again.frozen).toBe(1);
-    expect(mailer.sent).toHaveLength(1);
+    expect(await d.approval.count({ where: { kind: "greenbook_unfreeze" } })).toBe(1);
   });
 
   it("the backfill switches itself off when there is nothing left", async () => {
@@ -215,13 +216,13 @@ describe("alert triage agent", () => {
     await setControl(d as never, { kind: "owner", who: "test" }, (c) => ({ ...c, paused: {} }), "pause");
   });
 
-  it("asks for approval with one email when a rule fails, and nothing is notified", async () => {
+  it("holds an alert that fails a rule for a second read, emails nobody, and nothing is notified", async () => {
     const a = await alert({ extracted: JSON.stringify({ confidence: 0.5 }) });
     const c = await triageAlerts(d as never, [String(a.id)]);
     expect(c.needs_approval).toBe(1);
-    expect(mailer.sent).toHaveLength(1);
-    expect(mailer.sent[0]!.subject).toMatch(/^Decision needed/);
-    expect(mailer.sent[0]!.text).toContain("Below 0.85");
+    expect(mailer.sent).toHaveLength(0);
+    const held = (await d.approval.findMany({}))[0]!;
+    expect(`${held.summary} ${held.evidence}`).toContain("Below 0.85");
     expect((await d.alert.findUnique({ where: { id: a.id } }))!.status).toBe("pending_review");
     const ap = await d.approval.findMany({});
     expect(ap[0]!.safeDefault).toBe("reject");
@@ -270,14 +271,15 @@ describe("ops and cost agent", () => {
     expect(rerun).toHaveBeenCalledWith("greenbook");
   });
 
-  it("emails once when the site is down for more than 10 minutes, and resets when it is back", async () => {
+  it("notes once for Monday when the site is down for more than 10 minutes, and resets when it is back", async () => {
     const down = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
     await uptimeProbe(d as never, "https://x", down);
     expect(mailer.sent).toHaveLength(0);
     await setState(d as never, "uptime", { downSince: new Date(Date.now() - 11 * 60_000).toISOString() });
     await uptimeProbe(d as never, "https://x", down);
     await uptimeProbe(d as never, "https://x", down);
-    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent).toHaveLength(0);
+    expect((await getState<{ subject: string }[]>(d as never, "monday-notes", [])).filter((n) => /down/i.test(n.subject))).toHaveLength(1);
     await uptimeProbe(d as never, "https://x", (async () => new Response("ok")) as unknown as typeof fetch);
     expect(await getState(d as never, "uptime", { downSince: "x" })).toEqual({ downSince: null });
   });
@@ -356,11 +358,16 @@ describe("output report agent", () => {
 });
 
 describe("weekly digest and deferred pushes", () => {
-  it("sends one FYI digest", async () => {
+  it("sends one report for reading, with the week's notes, and no buttons to act", async () => {
+    await setState(d as never, "monday-notes", [{ at: new Date().toISOString(), from: "PATCH", subject: "Spend over budget: paused non-essential features", lines: ["Paused until next month: ask_kabinet."] }]);
     await sendWeeklyDigest(d as never);
     expect(mailer.sent).toHaveLength(1);
-    expect(mailer.sent[0]!.subject).toBe("Kabinet weekly digest");
+    expect(mailer.sent[0]!.subject).toBe("Kabinet weekly report");
     expect(mailer.sent[0]!.text).toContain("Weekly active households");
+    expect(mailer.sent[0]!.text).toContain("Done automatically this week");
+    expect(mailer.sent[0]!.text).toContain("Paused until next month: ask_kabinet.");
+    expect(mailer.sent[0]!.html).not.toContain("Approve all");
+    expect(await getState(d as never, "monday-notes", ["x"])).toEqual([]);
   });
   it("sends pushes held by quiet hours once it is 07:00 WAT", async () => {
     const hh = await d.household.create({ data: {} });

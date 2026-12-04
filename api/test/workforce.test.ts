@@ -8,6 +8,7 @@ import { coreWatch, didWork, FAILURE_LIMIT, HOURLY_CAP, logRun } from "../src/ag
 import { AGENTS, AGENT_NAMES, OWNER_ONLY } from "../src/agents/registry.js";
 import { asData, looksLikeInjection, DATA_RULE } from "../src/agents/untrusted.js";
 import { getState } from "../src/lib/agents.js";
+import "../src/lib/approvals.js";
 import type { Db } from "../src/lib/db.js";
 
 const h = await harness();
@@ -79,19 +80,37 @@ describe("policy engine", () => {
     expect(row.secondCheck).toMatch(/^CORE: refused/);
   });
 
-  it("level 3 waits for the owner and does not run", async () => {
+  it("level 3 never runs on its own and never blocks: it is filed with a 14-day safe default", async () => {
     counter = 0;
-    const r = await act(d, { agent: "SHIELD", action: "ban.propose", input: "member m1", reason: "repeated spam invites" }, bump());
+    const r = await act(d, { agent: "PROBE", action: "rules.propose", input: "lower the amber threshold", reason: "verdict mix" }, bump());
     expect(r.status).toBe("needs_owner");
     expect(counter).toBe(0);
-    const ok = await act(d, { agent: "SHIELD", action: "ban.propose", input: "member m1", reason: "owner approved", ownerConfirmed: true }, bump());
+    const item = await d.approval.findFirst({ where: { kind: "safety_rule_change" } });
+    expect(item).toMatchObject({ safeDefault: "reject", status: "pending", emailSentAt: null });
+    const days = (item!.deadline.getTime() - item!.createdAt.getTime()) / 86_400_000;
+    expect(Math.round(days)).toBe(14);
+    const ok = await act(d, { agent: "PROBE", action: "rules.propose", input: "x", reason: "owner approved", ownerConfirmed: true }, bump());
     expect(ok.status).toBe("done");
   });
 
-  it("going over the monthly budget needs the owner", async () => {
+  it("only safety rule changes and legal requests are the owner's", () => {
+    expect([...OWNER_ONLY]).toEqual(["safety_rule_change", "legal_request"]);
+    const level3 = AGENT_NAMES.flatMap((a) => Object.entries(AGENTS[a].tools).filter(([, t]) => t.level === 3).map(([k]) => `${a} ${k}`));
+    expect(level3.sort()).toEqual(["PILOT agents.permissions", "PROBE rules.propose", "VAULT privacy.legal"]);
+    expect(AGENTS.FORGE.tools["release.production"]).toMatchObject({ level: 2, second: "CORE" });
+    expect(AGENTS.SHIELD.tools["ban.permanent"]).toMatchObject({ level: 2, second: "CORE", reversible: true });
+  });
+
+  it("over budget: non-essential agents are held, recall and verdict agents keep going, nothing asks the owner", async () => {
     await addSpend(d, "ECHO", AGENTS.ECHO.monthlyBudgetUsd - 0.01);
     const dec = await authorize(d, "ECHO", "support.reply", { spendUsd: 0.05 });
-    expect(dec).toMatchObject({ level: 3, ownerKind: "spend_over_budget" });
+    expect(dec).toMatchObject({ allowed: false });
+    expect(dec.reason).toMatch(/PATCH holds/);
+    await addSpend(d, "SCOUT", AGENTS.SCOUT.monthlyBudgetUsd + 1);
+    const scout = await authorize(d, "SCOUT", "alerts.poll", { spendUsd: 0.05 });
+    expect(scout).toMatchObject({ allowed: true, level: 1 });
+    const held = await getState<Record<string, Record<string, number>>>(d, `budget-holds:${new Date().toISOString().slice(0, 7)}`, {});
+    expect(held.ECHO?.["support.reply"]).toBe(1);
   });
 
   it("the kill switch stops every agent except reading; a pause stops one", async () => {
@@ -105,7 +124,7 @@ describe("policy engine", () => {
   });
 
   it("no agent can change its own or another agent's permissions, or the kill switch", async () => {
-    await expect(setControl(d, { kind: "agent", agent: "SHIELD" }, (c) => ({ ...c, overrides: { SHIELD: { "ban.propose": { level: 1 } } } }), "permissions")).rejects.toBeInstanceOf(PolicyError);
+    await expect(setControl(d, { kind: "agent", agent: "SHIELD" }, (c) => ({ ...c, overrides: { SHIELD: { "ban.permanent": { level: 1 } } } }), "permissions")).rejects.toBeInstanceOf(PolicyError);
     await expect(setControl(d, { kind: "agent", agent: "CORE" }, (c) => ({ ...c, killed: true }), "pause")).rejects.toBeInstanceOf(PolicyError);
     await expect(setControl(d, { kind: "agent", agent: "CORE" }, (c) => ({ ...c, overrides: { SCOUT: { "alerts.auto_approve": { level: 1 } } } }), "pause")).rejects.toBeInstanceOf(PolicyError);
     // ECHO cannot even pause.

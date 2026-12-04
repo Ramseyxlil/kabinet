@@ -1,7 +1,7 @@
 import { azureCredential } from "../../../api/src/lib/azure.js";
 import type { Db } from "../../../api/src/lib/db.js";
 import { getState, setState } from "../../../api/src/lib/agents.js";
-import { emailHtml, mail, OWNER_EMAIL } from "../../../api/src/lib/mailer.js";
+import { addMondayNote } from "../../../api/src/lib/mondayNotes.js";
 
 // Telemetry check (run by the ops agent now, by PATCH later). Compares what Azure counted at the
 // platform (requests served by the Web App, executions of the Function App) with the request
@@ -66,7 +66,7 @@ export async function telemetryCheck(d: Db, src: CheckSources = azureSources(), 
     const key = `ops-email:telemetry:${r.status}:${new Date().toISOString().slice(0, 10)}`;
     if (!(await getState<string | null>(d, key, null))) {
       const subject = r.status === "missing" ? "Requests stopped reaching Application Insights" : "Many requests are missing from Application Insights";
-      await mail().send({ to: OWNER_EMAIL, subject: `Kabinet: ${subject}`, text: r.detail.join("\n"), html: emailHtml({ heading: subject, paragraphs: [...r.detail, "Live traffic is still being served. This is about monitoring, not an outage."] }) });
+      await addMondayNote(d, "PATCH", subject, [...r.detail, "Live traffic is still being served. This is about monitoring, not an outage."]);
       await setState(d, key, new Date().toISOString());
     }
   }

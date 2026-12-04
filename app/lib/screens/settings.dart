@@ -20,6 +20,7 @@ import 'ask_notifications.dart';
 import 'care/support_chat.dart';
 import 'pharmacies.dart';
 import 'care/appearance.dart';
+import 'care/billing.dart';
 import 'care/feedback.dart';
 
 /// The Me tab (and the same screen pushed from older entry points): account, language, voice,
@@ -78,6 +79,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ),
           if (s.signedIn) const RestrictionNotice(),
+          const SizedBox(height: 10),
+          const FamilyCareCard(),
           const SizedBox(height: 6),
           SectionTitle(s.t('language')),
           group([

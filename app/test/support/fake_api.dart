@@ -391,7 +391,7 @@ class FakeApi implements Api {
 
   final List<String> clientErrors = [];
   @override
-  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion}) async => clientErrors.add('$code@$screen');
+  Future<void> clientError({required String code, required String screen, required String action, int? status, String? appVersion, String? reason}) async => clientErrors.add('$code@$screen');
 
   /// Makes the named call fail with this exception (once per entry), to test error handling.
   final Map<String, List<Object>> failures = {};

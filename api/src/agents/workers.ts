@@ -56,26 +56,85 @@ export async function shieldTick(d: Db): Promise<{ restricted: number }> {
   return { restricted };
 }
 
-/** SHIELD reviews appeals: lifts a restriction when the cause has stopped; otherwise the owner decides. */
-export async function shieldAppeals(d: Db): Promise<{ upheld: number; toOwner: number }> {
+/** A permanent ban: restrictions with this end date. Bans cover invites and support messages only,
+ * never anyone's medicines, checks, reminders or recall alerts. */
+export const BAN_UNTIL = new Date("2100-01-01T00:00:00Z");
+/** Restrictions in 30 days that make SHIELD ban an account for good. */
+export const BAN_AFTER = 3;
+
+registerUndo("ban", async (d, u) => {
+  await d.restriction.updateMany({ where: { id: { in: (u.ids as string[]) ?? [] }, liftedAt: null }, data: { liftedAt: new Date() } });
+  return "ban lifted";
+});
+
+/**
+ * Permanent bans, decided by SHIELD with CORE as checker: an account restricted BAN_AFTER times in
+ * 30 days loses invites and support messages for good. CORE recounts the restrictions on its own
+ * before anything happens. The reason is shown and the appeal button stays.
+ */
+export async function shieldBans(d: Db): Promise<{ banned: number }> {
+  let banned = 0;
+  const since = hours(24 * 30);
+  const recent = await d.restriction.findMany({ where: { createdAt: { gte: since }, createdBy: "SHIELD", until: { lt: BAN_UNTIL } } });
+  const byMember = new Map<string, number>();
+  for (const r of recent) byMember.set(r.memberId, (byMember.get(r.memberId) ?? 0) + 1);
+  for (const [memberId, n] of byMember) {
+    if (n < BAN_AFTER) continue;
+    if (await d.restriction.findFirst({ where: { memberId, until: { gte: BAN_UNTIL } } })) continue;
+    // Checker: CORE counts again, separately, including restrictions lifted on appeal (which do not count).
+    const recount = await d.restriction.count({ where: { memberId, createdAt: { gte: since }, createdBy: "SHIELD", NOT: { appealStatus: "upheld" } } });
+    if (recount < BAN_AFTER) continue;
+    const reason = `${recount} restrictions for spam in 30 days. Invites and support messages are closed for this account. Your medicines, checks, reminders and recall alerts are not affected. You can appeal.`;
+    const r = await act(d, { agent: "SHIELD", action: "ban.permanent", input: `member ${memberId.slice(0, 8)}`, reason: `${recount} restrictions in 30 days` }, async () => {
+      const ids: string[] = [];
+      for (const kind of ["invites", "support"]) ids.push((await d.restriction.create({ data: { memberId, kind, reason, until: BAN_UNTIL, createdBy: "SHIELD" } })).id);
+      return { result: ids, summary: "banned from invites and support messages", undo: { kind: "ban", ids } };
+    });
+    if (r.status === "done") banned++;
+  }
+  return { banned };
+}
+
+/**
+ * SHIELD reviews every appeal itself, with CORE's second check (appeal.decide is level 2):
+ * - a temporary restriction is lifted when nothing more happened since; otherwise the appeal is
+ *   turned down and the restriction simply runs out (at most a day);
+ * - a ban's appeal is looked at once 7 days have passed since the ban: lifted if it is the
+ *   account's first ban, turned down if the account was banned before.
+ * The person sees the outcome in Me, Account.
+ */
+export async function shieldAppeals(d: Db): Promise<{ upheld: number; declined: number; toOwner: number }> {
   let upheld = 0;
-  let toOwner = 0;
+  let declined = 0;
   for (const r of await d.restriction.findMany({ where: { appealStatus: "pending", liftedAt: null } })) {
     const since = r.createdAt;
-    // Strictly after the restriction: the flood that caused it can share its millisecond.
-    const still = r.kind === "invites" ? await d.familyInvite.count({ where: { createdBy: r.memberId, createdAt: { gt: since } } }) : await d.supportTicket.count({ where: { memberId: r.memberId, createdAt: { gt: since } } });
-    if (still === 0) {
-      const a = await act(d, { agent: "SHIELD", action: "appeal.decide", input: `restriction ${r.id.slice(0, 8)}`, reason: "Nothing more since the restriction, so the appeal is upheld" }, async () => {
-        await d.restriction.update({ where: { id: r.id }, data: { appealStatus: "upheld", appealDecidedBy: "SHIELD", liftedAt: new Date() } });
-        return { result: true, summary: "appeal upheld, restriction lifted" };
-      });
-      if (a.status === "done") upheld++;
+    const ban = r.until >= BAN_UNTIL;
+    let lift: boolean;
+    let why: string;
+    if (ban) {
+      const earlierBans = await d.restriction.count({ where: { memberId: r.memberId, until: { gte: BAN_UNTIL }, kind: r.kind, createdAt: { lt: since } } });
+      const quiet = Date.now() - since.getTime() >= 7 * 86_400_000;
+      if (!quiet) continue; // looked at again once 7 days have passed
+      lift = earlierBans === 0;
+      why = lift ? "first ban and 7 quiet days since, so the appeal is upheld" : "this account was banned before, so the ban stays";
     } else {
-      // SHIELD never rejects an appeal on its own; the owner sees it in "What needs me?".
-      toOwner++;
+      // Strictly after the restriction: the flood that caused it can share its millisecond.
+      const still = r.kind === "invites" ? await d.familyInvite.count({ where: { createdBy: r.memberId, createdAt: { gt: since } } }) : await d.supportTicket.count({ where: { memberId: r.memberId, createdAt: { gt: since } } });
+      lift = still === 0;
+      why = lift ? "Nothing more since the restriction, so the appeal is upheld" : `${still} more since the restriction, so it runs out on its own`;
     }
+    const a = await act(d, { agent: "SHIELD", action: "appeal.decide", input: `restriction ${r.id.slice(0, 8)}`, reason: why }, async () => {
+      if (lift) {
+        const ids = ban ? (await d.restriction.findMany({ where: { memberId: r.memberId, until: { gte: BAN_UNTIL }, liftedAt: null } })).map((x) => x.id) : [r.id];
+        await d.restriction.updateMany({ where: { id: { in: ids } }, data: { appealStatus: "upheld", appealDecidedBy: "SHIELD+CORE", liftedAt: new Date() } });
+        return { result: true, summary: ban ? "appeal upheld, ban lifted" : "appeal upheld, restriction lifted" };
+      }
+      await d.restriction.update({ where: { id: r.id }, data: { appealStatus: "declined", appealDecidedBy: "SHIELD+CORE" } });
+      return { result: false, summary: "appeal declined" };
+    });
+    if (a.status === "done") (lift ? upheld++ : declined++);
   }
-  return { upheld, toOwner };
+  return { upheld, declined, toOwner: 0 };
 }
 
 // ---------------- ECHO ----------------
@@ -102,6 +161,14 @@ const MEDICAL = /\b(doses?|dosage|how much|how many|should i take|can i take|sid
 
 type Reply = { by: string; at: string; body: string; tag?: string };
 
+/** ECHO's answer when no help article fits: where things are in the app, and how to say more. */
+export const GENERAL_REPLY = [
+  "Thank you for writing. Here is where most things are in Kabinet:",
+  "Check a medicine: the Snap button in the middle. Your medicines and reminders: Cabinet and Today. Family Care and the people you look after: Family. Your account, language, privacy, pharmacies near you and help: Me.",
+  "Every error in the app shows a short code starting with K-. If you saw one, reply with it and we will tell you what happened and what to do.",
+  "For anything about a medicine itself, please ask your pharmacist or doctor.",
+].join("\n\n");
+
 /** ECHO's checker: never a dose or amount; a help answer must share a word with the article's title too. */
 export function echoChecker(ticket: string, reply: string, tag: string): { agree: boolean; why: string } {
   if (/\b\d+(\.\d+)?\s?(mg|ml|mcg|g|tablets?|caps(ules)?|drops?|teaspoons?)\b/i.test(reply)) return { agree: false, why: "the reply names an amount" };
@@ -115,8 +182,8 @@ export function echoChecker(ticket: string, reply: string, tag: string): { agree
 }
 
 /**
- * ECHO's answer to a message: the emergency card, a hand-off (privacy to VAULT, abuse to SHIELD, or
- * a person), "ask your pharmacist" for anything medical, or the matching help article. Checked on
+ * ECHO's answer to a message: the emergency card, a hand-off (privacy to VAULT, abuse to SHIELD),
+ * "ask your pharmacist" for anything medical, the matching help article, or the general answer. Checked on
  * its own before it goes out (maker-checker): never an amount, and a help answer must still match
  * on the article's title. Used for tickets and for the live chat in the app.
  */
@@ -138,18 +205,19 @@ export function echoAnswer(text: string): { body: string; tag: string } {
   } else {
     const doc = bestHelp(text);
     if (!doc) {
-      tag = "handoff:owner";
-      body = "Thank you. A person from the team will reply.";
+      tag = "general";
+      body = GENERAL_REPLY;
     } else {
       tag = `help:${doc.key}`;
-      body = `${doc.title}: ${doc.text}\n\nIf this did not answer your question, reply here and a person from the team will.`;
+      body = `${doc.title}: ${doc.text}\n\nIf this did not answer your question, reply here with a little more detail (which screen, and any code starting with K-) and we will answer that too.`;
     }
   }
   // Maker-checker: the reply is checked on its own before it goes out. No dose or amount may appear,
-  // and a help answer must still match on a second, stricter read (title words); otherwise a person answers.
+  // and a help answer must still match on a second, stricter read (title words); otherwise ECHO sends
+  // the general answer, which always passes. ECHO answers everything itself (owner's decision, 4 Dec 2026).
   if (!echoChecker(text, body, tag).agree) {
-    tag = "handoff:owner";
-    body = "Thank you. A person from the team will reply.";
+    tag = "general";
+    body = GENERAL_REPLY;
   }
   // A message that tries to instruct an agent is still just a message; it is marked for the owner to see.
   if (looksLikeInjection(text)) tag = `${tag};looks_like_instructions`;
@@ -164,12 +232,15 @@ export async function echoTick(d: Db, limit = 20): Promise<Record<string, number
   for (const t of open) {
     if (Object.values(counts).reduce((a, b) => a + b, 0) >= limit) break;
     const replies = pj<Reply[]>(t.replies, []);
-    if (replies.length) continue;
-    const text = `${t.subject}\n${t.body ?? ""}`;
+    // New tickets, and open ones whose last message is from the person (ECHO answers every one).
+    const last = replies[replies.length - 1];
+    if (last && last.by === "ECHO") continue;
+    const text = last ? last.body : `${t.subject}\n${t.body ?? ""}`;
     const { body, tag } = echoAnswer(text);
     const r = await act(d, { agent: "ECHO", action: tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `ticket ${t.id.slice(0, 8)}`, reason: tag }, async () => {
       replies.push({ by: "ECHO", at: new Date().toISOString(), body, tag });
-      await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(replies), status: tag === "handoff:owner" || tag.startsWith("handoff:SHIELD") ? "open" : "answered" } });
+      // Answered either way: VAULT and SHIELD pick up their hand-offs from the tag on their own runs.
+      await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(replies), status: "answered" } });
       return { result: tag, summary: tag };
     });
     if (r.status === "done") inc(tag.split(";")[0]!.split(":")[0]!);

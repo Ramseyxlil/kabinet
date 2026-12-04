@@ -4,12 +4,15 @@ import type { OrchestrationContext } from "durable-functions";
 import { db } from "../../api/src/lib/db.js";
 import { modelClient } from "../../api/src/lib/model.js";
 import { getState, setState } from "../../api/src/lib/agents.js";
-import { emailHtml, mail, OWNER_EMAIL } from "../../api/src/lib/mailer.js";
+import { addMondayNote } from "../../api/src/lib/mondayNotes.js";
 import { runAlertMatch } from "../../api/src/lib/match.js";
 import { env } from "../../api/src/lib/config.js";
 import { configureSenders } from "../../api/src/lib/senders.js";
 import { sendBroadcast } from "../../api/src/lib/broadcast.js";
-import { greenbookBackfill, greenbookSync } from "./jobs/greenbook.js";
+import { greenbookBackfill, greenbookHealthCheck, greenbookSync } from "./jobs/greenbook.js";
+import { clearQueues } from "../../api/src/agents/queues.js";
+import { crashCount, forgeRelease, forgeWatch, githubRunJobs } from "../../api/src/agents/forge.js";
+import { toEnglish } from "../../api/src/lib/translator.js";
 import { alertMatch, alertsPoll } from "./jobs/alerts.js";
 import { republishUndone, retriageBacklog, triageAlerts } from "./agents/alertTriage.js";
 import { registerApprovalFlow, startPendingApprovals } from "./agents/approvalFlow.js";
@@ -28,11 +31,12 @@ import { runDue, type JobName } from "./scheduler.js";
 import { knowledgeIndex, sqlPendingLeaflets } from "./jobs/knowledge.js";
 import { whoPoll } from "./jobs/who.js";
 import { coreWatch, logRun } from "../../api/src/agents/core.js";
-import { coinTick, creditsCheck, echoTick, probeAfterApprovals, probeNightly, shieldAppeals, shieldTick } from "../../api/src/agents/workers.js";
+import { coinTick, creditsCheck, echoTick, probeAfterApprovals, probeNightly, shieldAppeals, shieldBans, shieldTick } from "../../api/src/agents/workers.js";
 import type { AgentName } from "../../api/src/agents/registry.js";
 
+// The agents never email the owner directly: what they would have said goes in HERALD's Monday report.
 const warnOwner = async (subject: string, lines: string[]) => {
-  await mail().send({ to: OWNER_EMAIL, subject, text: lines.join("\n"), html: emailHtml({ heading: subject.replace(/^Kabinet: /, ""), paragraphs: lines, buttons: [{ label: "Open Mission control", href: `${env.publicBaseUrl}/admin/` }] }) });
+  await addMondayNote(db(), "agents", subject, lines);
 };
 
 // Schedules are UTC cron. West Africa Time (WAT) is UTC+1.
@@ -66,7 +70,7 @@ app.timer("alerts-poll", {
       await setState(d, "triage-backlog-done", true);
       if ((c.silentBacklog ?? 0) > 0) {
         const lines = [`The alert agent is now live. It looked at ${backlog.length} older NAFDAC alerts.`, `Auto-approved: ${c.auto_approve ?? 0}. Auto-skipped: ${c.auto_skip ?? 0}. Waiting for you: ${c.silentBacklog}.`, "The ones waiting are older alerts, so they did not get one email each. Review them in admin under Agents. If you do nothing, nobody is notified about them."];
-        await mail().send({ to: OWNER_EMAIL, subject: "Kabinet: older NAFDAC alerts to review", text: lines.join("\n"), html: emailHtml({ heading: "Older NAFDAC alerts to review", paragraphs: lines, buttons: [{ label: "Open Agents in admin", href: `${env.publicBaseUrl}/admin/#agents` }] }) });
+        await addMondayNote(d, "SCOUT", "Older NAFDAC alerts", lines);
       }
     }
   },
@@ -136,7 +140,8 @@ df.app.client.timer("scheduler", {
       "knowledge-index": async () => log("knowledge index", await logged("LEDGER", "knowledge-index", () => knowledgeIndex(db(), sqlPendingLeaflets(db()), 15))),
       "core-watch": async () => log("core watch", { paused: await logged("CORE", "core-watch", () => coreWatch(db())), probe: await probeAfterApprovals(db(), warnOwner) }),
       echo: async () => log("echo", await logged("ECHO", "echo-tick", () => echoTick(db()))),
-      shield: async () => log("shield", await logged("SHIELD", "shield-tick", () => shieldTick(db()))),
+      shield: async () => log("shield", { ...(await logged("SHIELD", "shield-tick", () => shieldTick(db()))), ...(await logged("SHIELD", "shield-bans", () => shieldBans(db()))) }),
+      queues: async () => log("queues", await logged("CORE", "clear-queues", () => clearQueues(db(), { retriage: () => retriageBacklog(db()), greenbookCheck: () => greenbookHealthCheck(db()), toEnglish }))),
       "shield-appeals": async () => log("shield appeals", await shieldAppeals(db())),
     };
     const out = await runDue(new Date().getUTCMinutes(), (name) => jobs[name]());
@@ -270,6 +275,20 @@ app.http("agent-trigger", {
       return { jsonBody: { ok: true } };
     }
     if (body.agent === "output-report") return { jsonBody: await handleOutputReports(d, modelClient()) };
+    if (body.agent === "clear-queues") return { jsonBody: await clearQueues(d, { retriage: () => retriageBacklog(d), greenbookCheck: () => greenbookHealthCheck(d), toEnglish }) };
+    // FORGE (GitHub Actions) after a green release build is on internal testing: CORE checks, then production at 100%.
+    if (body.agent === "forge-release") {
+      const b = body as unknown as { versionCode: number; versionName: string; runId: number; sha: string; rollback?: boolean };
+      const { listTracks, promoteToProduction } = await import("../../api/src/lib/play.js");
+      const tracks = async () => (await listTracks()).map((t) => ({ track: t.track, versionCodes: t.releases.flatMap((r) => (r.versionCodes ?? []).map(Number)) }));
+      try {
+        return { jsonBody: await forgeRelease(d, { jobs: githubRunJobs, tracks, promote: promoteToProduction }, b) };
+      } catch (e) {
+        return { status: 502, jsonBody: { released: false, why: String(e).slice(0, 400) } };
+      }
+    }
+    // FORGE's hourly 48-hour crash watch (GitHub Actions asks; a rollback is built there).
+    if (body.agent === "forge-watch") return { jsonBody: await forgeWatch(d, crashCount(d)) };
     if (body.agent === "alert-match") return { jsonBody: await runAlertMatch(d) };
     if (body.agent === "retriage-backlog") return { jsonBody: await retriageBacklog(d) };
     if (body.agent === "republish-undone") return { jsonBody: await republishUndone(d) };

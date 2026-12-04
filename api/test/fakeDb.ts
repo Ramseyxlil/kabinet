@@ -1,5 +1,5 @@
 // A small in-memory stand-in for the Prisma client. It supports only the query shapes the
-// API uses (equality, in, not, contains, startsWith, gt/gte/lt/lte, OR, orderBy, take).
+// API uses (equality, in, notIn, not, contains, startsWith, gt/gte/lt/lte, OR, NOT, orderBy, take).
 import { randomUUID } from "node:crypto";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,6 +54,7 @@ function cmp(v: unknown, cond: unknown): boolean {
     const val = v instanceof Date ? v.getTime() : v;
     const xv = x instanceof Date ? x.getTime() : x;
     if (op === "in" && !(x as unknown[]).includes(v)) return false;
+    if (op === "notIn" && (x as unknown[]).includes(v)) return false;
     if (op === "not" && (x === null ? v === null || v === undefined : cmp(v, x))) return false;
     if (op === "contains" && !(typeof v === "string" && v.toLowerCase().includes(String(x).toLowerCase()))) return false;
     if (op === "startsWith" && !(typeof v === "string" && v.startsWith(String(x)))) return false;
@@ -74,6 +75,10 @@ function matches(row: Row, where: Where | undefined): boolean {
       if (!(cond as Where[]).some((w) => matches(row, w))) return false;
       continue;
     }
+    if (k === "NOT") {
+      if (matches(row, cond as Where)) return false;
+      continue;
+    }
     if (cond && typeof cond === "object" && !(cond instanceof Date) && RELATIONS[k] && !("is" in (cond as Row))) {
       const [table, local, remote] = RELATIONS[k]!;
       const rel = (currentTables?.get(table) ?? []).find((r) => r[remote] === row[local]);
@@ -86,7 +91,7 @@ function matches(row: Row, where: Where | undefined): boolean {
       if ((cond as Row).is === null ? exists : !exists) return false;
       continue;
     }
-    if (cond && typeof cond === "object" && !(cond instanceof Date) && !Object.keys(cond).some((o) => ["in", "not", "contains", "startsWith", "gt", "gte", "lt", "lte"].includes(o))) {
+    if (cond && typeof cond === "object" && !(cond instanceof Date) && !Object.keys(cond).some((o) => ["in", "notIn", "not", "contains", "startsWith", "gt", "gte", "lt", "lte"].includes(o))) {
       // compound unique key, e.g. productId_lang_textHash
       if (!matches(row, cond as Where)) return false;
       continue;

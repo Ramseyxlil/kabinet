@@ -44,6 +44,12 @@ export async function decide(d: Db, approvalId: string, decision: Decision, by: 
         effect = "Greenbook sync resumed";
       } else effect = "Greenbook sync stays frozen";
       break;
+    case "safety_rule_change":
+      effect = yes ? "rule change approved: it goes through the usual tests and release" : "safe default: the current rule stays";
+      break;
+    case "legal_request":
+      effect = yes ? "approved: VAULT prepares exactly what was asked for" : "safe default: no data shared, request closed";
+      break;
     case "broadcast":
       effect = yes ? "broadcast approved" : "broadcast cancelled";
       if (a.refId) await d.broadcast.update({ where: { id: a.refId }, data: { status: yes ? "approved" : "cancelled" } });
