@@ -14,7 +14,8 @@ Future<({double lat, double lon})?> abuja() async => (lat: 9.0700, lon: 7.4800);
 void main() {
   testWidgets('results show how far the search went, nearest first', (tester) async {
     final api = FakeApi();
-    final s = await sampleState(api: api);
+    final s = await sampleState(api: api)
+      ..reduceMotion = true; // doodles stay still, so the screen settles
     await pumpScreen(tester, s, const PharmacyFinderScreen(locate: abuja));
     await tester.tap(find.text('Find pharmacies near me'));
     await tester.pumpAndSettle();
@@ -29,7 +30,8 @@ void main() {
       ..widerPharmacies = [
         {'name': 'Kubwa Pharmacy', 'address': 'Kubwa', 'phone': null, 'lat': 9.15, 'lon': 7.33, 'distanceM': 26000},
       ];
-    final s = await sampleState(api: api);
+    final s = await sampleState(api: api)
+      ..reduceMotion = true; // doodles stay still, so the screen settles
     await pumpScreen(tester, s, const PharmacyFinderScreen(locate: abuja));
     await tester.tap(find.text('Find pharmacies near me'));
     await tester.pumpAndSettle();
@@ -47,7 +49,8 @@ void main() {
   testWidgets('search failed: a coded error with Get help and Try again, not a blank screen', (tester) async {
     final api = FakeApi();
     api.failures['pharmacies'] = [const ApiException(502, 'maps_unavailable', 'We could not search for pharmacies right now.')];
-    final s = await sampleState(api: api);
+    final s = await sampleState(api: api)
+      ..reduceMotion = true; // doodles stay still, so the screen settles
     await pumpScreen(tester, s, const PharmacyFinderScreen(locate: abuja));
     await tester.tap(find.text('Find pharmacies near me'));
     await tester.pumpAndSettle();
