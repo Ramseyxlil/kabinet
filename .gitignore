@@ -34,3 +34,4 @@ dev/.data/
 !.env.example
 dev/functions-runner/dist/
 api/scripts/zz-*.ts
+.astro/

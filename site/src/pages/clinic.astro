@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { clinic } from "../content.mjs";
+---
+<Page path="/clinic" title="Doctor visit card | Kabinet" description="A read-only doctor visit card shared from Kabinet." scripts={["/assets/clinic.js"]}><Fragment set:html={clinic()} /></Page>

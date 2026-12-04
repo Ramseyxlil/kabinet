@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { terms } from "../content.mjs";
+---
+<Page path="/terms" title="Terms of use | Kabinet" description="Terms of use and medical disclaimer for Kabinet."><Fragment set:html={terms()} /></Page>

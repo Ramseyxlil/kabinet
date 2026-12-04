@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
-    "test": "node build.mjs && playwright test",
+    "build": "astro build && node ../scripts/precompress.mjs dist",
+    "test": "astro build && playwright test",
     "lhci": "lhci autorun"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@lhci/cli": "^0.16.1",
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "^1.65.1",
+    "astro": "^5"
   }
 }

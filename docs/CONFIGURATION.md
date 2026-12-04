@@ -57,7 +57,7 @@ Set in `docker-compose.yml`. Refused or ignored in production.
 
 | Where | Variable | What |
 | --- | --- | --- |
-| Site (`site/build.mjs`) | `SITE_BASE`, `BRAND_CREDIT`, `SOURCE_URL` | Canonical address, public credit, source link. |
+| Site (Astro, `site/astro.config.mjs`) | `SITE_BASE`, `BRAND_CREDIT`, `SOURCE_URL` | Canonical address, public credit, source link. |
 | Android app | `--dart-define=API_BASE=https://<host>` | API address. The default `http://10.0.2.2:8080` is the local stack seen from the emulator. |
 
 ## Key Vault secrets

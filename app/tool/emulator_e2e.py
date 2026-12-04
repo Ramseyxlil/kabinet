@@ -164,7 +164,7 @@ def fling_up():
 
 def wait_for(pattern, timeout=60, scroll=False):
     end = time.time() + timeout
-    swipes, last_sig, going_back = 0, None, False
+    swipes, last_sig, going_back, moved = 0, None, False, False
     while time.time() < end:
         root = dump()
         n = find(pattern, root)
@@ -177,8 +177,14 @@ def wait_for(pattern, timeout=60, scroll=False):
             # account's children) is many screens tall. At the end of the page (nothing moves), walk
             # back up slowly, in case a fling passed the target.
             sig = "|".join((x.get("text") or "") + (x.get("content-desc") or "") + (x.get("bounds") or "") for x in root.iter("node"))
-            if sig == last_sig:
-                going_back = True
+            # Turn back only once the page has really moved and then stopped (the end of the page),
+            # not when the first swipe lands while the screen is still settling. Back at the top
+            # (nothing moves again), go forward once more.
+            if last_sig is not None and sig != last_sig:
+                moved = True
+            if sig == last_sig and moved:
+                going_back = not going_back
+                moved = False
             last_sig = sig
             if going_back:
                 swipe_down()

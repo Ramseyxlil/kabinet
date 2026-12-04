@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { landing } from "../landing.mjs";
+---
+<Page path="/" animated title="Kabinet: check every medicine before your family takes it" description="Snap a medicine pack. Kabinet checks it with NAFDAC and against the person taking it, then explains how to take it in English or Pidgin."><Fragment set:html={landing()} /></Page>

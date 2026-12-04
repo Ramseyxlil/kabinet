@@ -1,118 +1,221 @@
 // Mission control: six menu items and PILOT everywhere. Phone first: a bottom bar on small screens,
-// a side bar on wide ones. Pages update live; nothing needs a refresh.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { signOut } from "./auth";
+// a side bar on wide ones. TanStack Router keeps the old links (#home, #agents/SCOUT, #pilot?ask=…)
+// and TanStack Query caches each page's data, so moving between pages is instant and pages update
+// live without a refresh.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createBrowserHistory, createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
+import { parseHref } from "@tanstack/history";
+import { Bot, CheckCircle2, Database, House, LogOut, Settings as Cog, Sparkles, Users } from "lucide-react";
+import { api, signOut } from "./auth";
 import { startLive } from "./live";
-import { Agents, Approvals, Data, Home, People, Settings } from "./pages";
 import { PilotPanel, PilotProvider, usePilot } from "./pilot";
 import { SectionBoundary } from "./Legacy";
 import { useApi, type Role } from "./Sections";
-import { Doodle } from "./ui";
+import { queryClient, wireLive } from "./query";
+import { Button } from "./components/ui/button";
+import { Doodle, Failed, Loading } from "./ui";
+import type { Go } from "./pages";
 
 type Page = "home" | "approvals" | "agents" | "people" | "data" | "settings";
-const PAGES: [Page, string, Role[]][] = [
-  ["home", "Home", ["owner"]],
-  ["approvals", "Approvals", ["owner"]],
-  ["agents", "Agents", ["owner"]],
-  ["people", "People", ["owner", "support"]],
-  ["data", "Data", ["owner", "pharmacist"]],
-  ["settings", "Settings", ["owner"]],
+const PAGES: [Page, string, Role[], ComponentType<{ className?: string; "aria-hidden"?: boolean }>][] = [
+  ["home", "Home", ["owner"], House],
+  ["approvals", "Approvals", ["owner"], CheckCircle2],
+  ["agents", "Agents", ["owner"], Bot],
+  ["people", "People", ["owner", "support"], Users],
+  ["data", "Data", ["owner", "pharmacist"], Database],
+  ["settings", "Settings", ["owner"], Cog],
 ];
 
-const ICONS: Record<Page, string> = {
-  home: "M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z",
-  approvals: "M5 12 L10 17 L19 7",
-  agents: "M12 4 a4 4 0 1 1 0 8 a4 4 0 1 1 0 -8 Z M4 20 c1 -4 5 -6 8 -6 s7 2 8 6",
-  people: "M8 6 a3 3 0 1 1 0 6 a3 3 0 1 1 0 -6 Z M16 7 a2.5 2.5 0 1 1 0 5 M3 19 c1 -3 3 -5 5 -5 s4 2 5 5 M14 14 c3 0 5 2 6 5",
-  data: "M4 6 c0 -2 16 -2 16 0 v12 c0 2 -16 2 -16 0 Z M4 6 c0 2 16 2 16 0 M4 12 c0 2 16 2 16 0",
-  settings: "M12 8 a4 4 0 1 1 0 8 a4 4 0 1 1 0 -8 Z M12 2 v3 M12 19 v3 M2 12 h3 M19 12 h3 M5 5 l2 2 M17 17 l2 2 M5 19 l2 -2 M17 7 l2 -2",
-};
-const Icon = ({ page }: { page: Page }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS[page]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-);
+import { Agents, Approvals, Data, Home, People, Settings } from "./pages";
 
-function parseHash(): { page: Page; sub?: string; pilot: boolean; ask?: string } {
-  const h = location.hash.slice(1).split("?")[0] ?? "";
-  // #pilot?ask=approve%20all (from the Monday email) opens PILOT with that question.
-  if (h === "pilot") {
-    const ask = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ask");
-    return { page: "home", pilot: true, ...(ask ? { ask: ask.slice(0, 200) } : {}) };
-  }
-  const [page, sub] = h.split("/");
-  return { page: (PAGES.some(([k]) => k === page) ? page : "home") as Page, ...(sub ? { sub } : {}), pilot: false };
+// The main data of each menu page. Fetched once the first page is up, so moving to any page shows it
+// from the cache at once (and refreshes it behind the scenes).
+const WARM: [string, string][] = [
+  ["home", "/api/admin/v2/home"],
+  ["approvals", "/api/admin/agents"],
+  ["agents", "/api/admin/v2/agents/roster"],
+  ["settings", "/api/admin/v2/flags"],
+  ["settings", "/api/admin/controls"],
+  ["people/restrictions", "/api/admin/v2/restrictions"],
+  ["data/rules", "/api/admin/v2/rules/versions"],
+  ["settings/money", "/api/admin/v2/money"],
+];
+const warm = (path: string, retry = true) => void queryClient.prefetchQuery({ queryKey: [path], queryFn: () => api(path), ...(retry ? {} : { retry: false }) });
+
+// Older links (emails, PILOT's sources) used these names.
+const ALIAS: Record<string, string> = { costs: "settings/costs", users: "people", alerts: "data", money: "settings/money", shield: "agents/SHIELD" };
+
+/** "#settings/costs?x=1" is the path /settings/costs. Links are written the same way back. */
+const history = createBrowserHistory({
+  parseLocation: () => {
+    const raw = window.location.hash.slice(1).replace(/^\/+/, "");
+    const q = raw.indexOf("?");
+    let path = q < 0 ? raw : raw.slice(0, q);
+    const search = q < 0 ? "" : raw.slice(q);
+    const first = path.split("/")[0] ?? "";
+    if (ALIAS[first]) path = ALIAS[first]!;
+    return parseHref(`/${path}${search}`, window.history.state);
+  },
+  createHref: (href) => `${window.location.pathname}${window.location.search}#${href.replace(/^\//, "")}`,
+});
+
+const Session = createContext<{ name: string; role: Role }>({ name: "", role: "owner" });
+
+function Nav({ page, allowed }: { page: Page; allowed: typeof PAGES }) {
+  return (
+    <nav aria-label="Mission control" className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-white/95 backdrop-blur lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:auto-rows-min lg:grid-flow-row lg:content-start lg:gap-0.5 lg:border-t-0 lg:border-r lg:bg-white lg:p-3">
+      {allowed.map(([k, label, , Icon]) => {
+        const on = page === k;
+        return (
+          <Link key={k} to="/$page" params={{ page: k }} aria-current={on ? "page" : undefined} activeProps={{}} className={`flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs no-underline lg:min-h-10 lg:flex-row lg:justify-start lg:gap-2.5 lg:rounded-lg lg:px-3 lg:text-sm ${on ? "font-semibold text-brand lg:bg-brand-soft" : "text-muted hover:text-ink lg:hover:bg-canvas"}`}>
+            <Icon className="size-5 lg:size-4" aria-hidden />
+            <span>{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 
-function Shell({ name, role }: { name: string; role: Role }) {
-  const allowed = PAGES.filter(([, , roles]) => roles.includes(role));
-  const [route, setRoute] = useState(parseHash);
-  const [panel, setPanel] = useState(route.pilot);
+function Layout() {
+  const { name, role } = useContext(Session);
+  const allowed = useMemo(() => PAGES.filter(([, , roles]) => roles.includes(role)), [role]);
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const ask = useRouterState({ select: (s) => (s.location.search as { ask?: unknown }).ask });
+  const raw = path.split("/")[1] ?? "";
+  const isPilot = raw === "pilot";
+  const page: Page = allowed.some(([k]) => k === raw) ? (raw as Page) : allowed[0]![0];
+  const [panel, setPanel] = useState(isPilot);
+  const navigate = useNavigate();
+  const pilot = usePilot();
   const asked = useRef(false);
   useEffect(() => {
-    if (route.ask && !asked.current) {
-      asked.current = true;
-      void pilot.send(route.ask);
-    }
-  }, [route.ask]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pilot = usePilot();
+    if (isPilot) setPanel(true);
+  }, [isPilot]);
   useEffect(() => {
-    const on = () => {
-      const r = parseHash();
-      setRoute(r);
-      if (r.pilot) setPanel(true);
-    };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, []);
-  const page: Page = allowed.some(([k]) => k === route.page) ? route.page : allowed[0]![0];
+    // #pilot?ask=approve%20all (from the Monday email) opens PILOT with that question.
+    if (isPilot && typeof ask === "string" && ask && !asked.current) {
+      asked.current = true;
+      void pilot.send(String(ask).slice(0, 200));
+    }
+  }, [isPilot, ask]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (page !== "agents") pilot.setContext({ page });
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     startLive();
+    wireLive();
+    const idle = (window as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+    idle(() => {
+      for (const [p, path] of WARM) if (!p.includes("/") && allowed.some(([k]) => k === p)) warm(path);
+    });
   }, []);
-  const go = useCallback((p: string, sub?: string) => {
-    location.hash = sub ? `${p}/${sub}` : p;
-    window.scrollTo?.(0, 0);
-  }, []);
-  const views: Record<Page, ReactNode> = {
-    home: <Home go={go} />,
-    approvals: <Approvals />,
-    agents: <Agents agent={route.page === "agents" ? route.sub : undefined} go={go} />,
-    people: <People role={role} sub={route.page === "people" ? route.sub : undefined} />,
-    data: <Data role={role} sub={route.page === "data" ? route.sub : undefined} />,
-    settings: <Settings role={role} sub={route.page === "settings" ? route.sub : undefined} />,
-  };
+  const close = useCallback(() => {
+    setPanel(false);
+    if (isPilot) void navigate({ to: "/$page", params: { page: "home" } });
+  }, [isPilot, navigate]);
   return (
-    <div className="mc">
-      <header className="topbar">
-        <a className="brand" href="#home"><Doodle kind="pill" size={28} /> <span>Kabinet</span></a>
-        {role === "owner" && <button className="ask" onClick={() => setPanel(true)} aria-haspopup="dialog">Ask PILOT</button>}
-        <button className="link who-out" onClick={() => signOut()} title={`${name} (${role})`}>Sign out</button>
+    <div className="min-h-screen pb-16 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:pb-0">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white/95 px-4 backdrop-blur lg:col-span-2">
+        <Link to="/$page" params={{ page: "home" }} className="mr-auto inline-flex min-h-11 items-center gap-2 text-[17px] font-bold text-brand no-underline">
+          <Doodle kind="pill" size={26} /> <span>Kabinet</span> <span className="hidden text-sm font-medium text-muted sm:inline">Mission control</span>
+        </Link>
+        {role === "owner" && (
+          <Button onClick={() => setPanel(true)} aria-haspopup="dialog" className="min-h-11">
+            <Sparkles aria-hidden="true" /> Ask PILOT
+          </Button>
+        )}
+        <Button variant="ghost" onClick={() => signOut()} title={`${name} (${role})`} className="min-h-11 px-2.5">
+          <LogOut aria-hidden="true" /> <span className="hidden sm:inline">Sign out</span><span className="sr-only sm:hidden">Sign out</span>
+        </Button>
       </header>
-      <nav className="mainnav" aria-label="Mission control">
-        {allowed.map(([k, l]) => (
-          <a key={k} href={`#${k}`} className={page === k ? "on" : ""} aria-current={page === k ? "page" : undefined}>
-            <Icon page={k} />
-            <span>{l}</span>
-          </a>
-        ))}
-      </nav>
-      <main id="main">
-        <h1>{PAGES.find(([k]) => k === page)?.[1]}</h1>
-        <SectionBoundary key={`${page}/${route.sub ?? ""}`}>{views[page]}</SectionBoundary>
+      <Nav page={page} allowed={allowed} />
+      <main id="main" className="mx-auto w-full min-w-0 max-w-[1120px] px-4 py-5 lg:px-8 lg:py-7">
+        <h1 className="mb-5 text-2xl font-semibold tracking-tight">{PAGES.find(([k]) => k === page)?.[1]}</h1>
+        <Outlet />
       </main>
-      {role === "owner" && <PilotPanel open={panel} onClose={() => { setPanel(false); if (location.hash === "#pilot") location.hash = "home"; }} />}
+      {role === "owner" && <PilotPanel open={panel} onClose={close} />}
     </div>
   );
 }
 
-export default function App({ name }: { name: string }) {
-  const me = useApi<{ role: Role }>("/api/admin/v2/me");
-  if (me.error) return <div className="center"><h1>Mission control</h1><p className="err" role="alert">{me.error}</p><button onClick={() => signOut()}>Sign out</button></div>;
-  if (!me.data) return <p className="center muted" role="status">Loading…</p>;
+function PageView() {
+  const { role } = useContext(Session);
+  const params = useParams({ strict: false }) as { page?: string; sub?: string };
+  const navigate = useNavigate();
+  const allowed = PAGES.filter(([, , roles]) => roles.includes(role));
+  const page: Page = allowed.some(([k]) => k === params.page) ? (params.page as Page) : allowed[0]![0];
+  const sub = params.page === page ? params.sub : undefined;
+  const go: Go = useCallback(
+    (p, s) => {
+      void navigate(s ? { to: "/$page/$sub", params: { page: p, sub: s } } : { to: "/$page", params: { page: p } });
+      window.scrollTo?.(0, 0);
+    },
+    [navigate],
+  );
+  const view = {
+    home: <Home go={go} />,
+    approvals: <Approvals />,
+    agents: <Agents agent={sub} go={go} />,
+    people: <People role={role} sub={sub} />,
+    data: <Data role={role} sub={sub} />,
+    settings: <Settings role={role} sub={sub} />,
+  }[page];
   return (
-    <PilotProvider>
-      <Shell name={name} role={me.data.role} />
-    </PilotProvider>
+    <SectionBoundary key={`${page}/${sub ?? ""}`}>
+      {view}
+    </SectionBoundary>
+  );
+}
+
+const rootRoute = createRootRoute({ component: Layout });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", beforeLoad: () => { throw redirect({ to: "/$page", params: { page: "home" }, replace: true }); } });
+const pageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/$page", component: PageView });
+const subRoute = createRoute({ getParentRoute: () => rootRoute, path: "/$page/$sub", component: PageView });
+const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, pageRoute, subRoute]), history, defaultPreload: "intent", scrollRestoration: false });
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+function Signed({ name }: { name: string }) {
+  const me = useApi<{ role: Role }>("/api/admin/v2/me");
+  useEffect(() => {
+    // The first page's main data is requested alongside /me instead of after it (the server checks
+    // the role on every call; a refused prefetch is simply dropped).
+    const here = window.location.hash.slice(1).split("?")[0] || "home";
+    for (const [p, path] of WARM) if (p === here || (p === here.split("/")[0] && !here.includes("/")) || (here.startsWith("agents") && p === "agents")) warm(path, false);
+  }, []);
+  if (me.error)
+    return (
+      <div className="mx-auto mt-[18vh] grid max-w-md gap-4 px-4 text-center">
+        <h1 className="text-2xl font-semibold">Mission control</h1>
+        <Failed error={me.error} />
+        <Button variant="outline" onClick={() => signOut()}>Sign out</Button>
+      </div>
+    );
+  if (!me.data)
+    return (
+      <div className="mx-auto max-w-[1120px] px-4 py-20">
+        <Loading />
+      </div>
+    );
+  return (
+    <Session.Provider value={{ name, role: me.data.role }}>
+      <PilotProvider>
+        <RouterProvider router={router} />
+      </PilotProvider>
+    </Session.Provider>
+  );
+}
+
+export default function App({ name }: { name: string }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Signed name={name} />
+    </QueryClientProvider>
   );
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./auth";
+import { Failed, Loading } from "./ui";
+import { queryClient, useApiQuery } from "./query";
 import { UserFamilies, type Role } from "./Sections";
 
 type Lang2 = { en: string; pcm: string };
@@ -26,13 +28,9 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 
 function useData<T>(path: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    api<T>(path).then(setData).catch((e: Error) => setError(e.message));
-  }, [path]);
-  useEffect(reload, [reload]);
-  return { data, error, reload, setData };
+  const q = useApiQuery<T>(path);
+  const setData = (v: T) => queryClient.setQueryData([path], v);
+  return { ...q, setData };
 }
 
 function LangFields({ value, onChange, label }: { value: Lang2; onChange: (v: Lang2) => void; label: string }) {
@@ -52,8 +50,8 @@ export function ControlPanel() {
   useEffect(() => {
     if (data) setC(data.controls);
   }, [data]);
-  if (error) return <p className="err">{error}</p>;
-  if (!c) return <p className="muted">Loading…</p>;
+  if (error) return <Failed error={error} />;
+  if (!c) return <Loading />;
   const save = async () => {
     if (reason.trim().length < 3) return setMsg("Type a short reason first. It goes in the audit log.");
     try {
@@ -121,8 +119,8 @@ function UserDetail({ id, onBack, role }: { id: string; onBack: () => void; role
   const { data, error, reload } = useData<UserPage>(`/api/admin/users/${id}`);
   const [health, setHealth] = useState<unknown[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  if (error) return <p className="err">{error}</p>;
-  if (!data) return <p className="muted">Loading…</p>;
+  if (error) return <Failed error={error} />;
+  if (!data) return <Loading />;
   const u = data.user;
   async function action(path: string, opts: { confirmWord?: string; extra?: Record<string, unknown>; label: string }) {
     const reason = prompt(`${opts.label}: why? (saved in the audit log)`);
@@ -277,12 +275,12 @@ export function Broadcasts() {
 
 export function Audit() {
   const { data, error } = useData<{ entries: { id: string; actor: string; action: string; target: string | null; reason: string | null; createdAt: string }[] }>("/api/admin/audit");
-  if (error) return <p className="err">{error}</p>;
+  if (error) return <Failed error={error} />;
   return (
     <section className="card" tabIndex={0}>
       <p className="muted small">Append-only: the database refuses any change or deletion of these rows.</p>
       <table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Why</th></tr></thead>
-        <tbody>{data?.entries.map((e) => <tr key={e.id}><td>{fmt(e.createdAt)}</td><td>{e.actor}</td><td>{e.action}</td><td className="mono small">{e.target}</td><td>{e.reason}</td></tr>)}</tbody></table>
+        <tbody>{data?.entries?.map((e) => <tr key={e.id}><td>{fmt(e.createdAt)}</td><td>{e.actor}</td><td>{e.action}</td><td className="mono small">{e.target}</td><td>{e.reason}</td></tr>)}</tbody></table>
     </section>
   );
 }

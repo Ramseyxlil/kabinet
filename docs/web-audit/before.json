@@ -1,0 +1,1280 @@
+[
+  {
+    "name": "site/index",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/",
+    "status": "ok",
+    "wallMs": 2249,
+    "loadMs": 1381,
+    "lcpMs": 988,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_index-360.png"
+  },
+  {
+    "name": "site/privacy.html",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/privacy.html",
+    "status": "ok",
+    "wallMs": 1888,
+    "loadMs": 1010,
+    "lcpMs": 680,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_privacy_html-360.png"
+  },
+  {
+    "name": "site/terms.html",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/terms.html",
+    "status": "ok",
+    "wallMs": 1750,
+    "loadMs": 956,
+    "lcpMs": 624,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_terms_html-360.png"
+  },
+  {
+    "name": "site/delete-account.html",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/delete-account.html",
+    "status": "ok",
+    "wallMs": 2003,
+    "loadMs": 1066,
+    "lcpMs": 732,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_delete_account_html-360.png"
+  },
+  {
+    "name": "site/join.html",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/join.html",
+    "status": "ok",
+    "wallMs": 1814,
+    "loadMs": 877,
+    "lcpMs": 464,
+    "switchMs": null,
+    "jsKB": 9,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_join_html-360.png"
+  },
+  {
+    "name": "site/clinic.html",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/clinic.html",
+    "status": "ok",
+    "wallMs": 1672,
+    "loadMs": 818,
+    "lcpMs": 564,
+    "switchMs": null,
+    "jsKB": 10,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_clinic_html-360.png"
+  },
+  {
+    "name": "site/404.html",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/404.html",
+    "status": "ok",
+    "wallMs": 1599,
+    "loadMs": 771,
+    "lcpMs": 548,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_404_html-360.png"
+  },
+  {
+    "name": "admin/home",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#home",
+    "status": "ok",
+    "wallMs": 4931,
+    "loadMs": 3556,
+    "lcpMs": 4596,
+    "switchMs": null,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_home-360.png"
+  },
+  {
+    "name": "admin/approvals",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#approvals",
+    "status": "ok",
+    "wallMs": 4663,
+    "loadMs": 3589,
+    "lcpMs": 3956,
+    "switchMs": 526,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_approvals-360.png"
+  },
+  {
+    "name": "admin/agents",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#agents",
+    "status": "ok",
+    "wallMs": 4857,
+    "loadMs": 3619,
+    "lcpMs": 4072,
+    "switchMs": 309,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_agents-360.png"
+  },
+  {
+    "name": "admin/agents/SCOUT",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#agents/SCOUT",
+    "status": "ok",
+    "wallMs": 4953,
+    "loadMs": 3550,
+    "lcpMs": 4560,
+    "switchMs": 323,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_agents_SCOUT-360.png"
+  },
+  {
+    "name": "admin/people",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#people",
+    "status": "ok",
+    "wallMs": 4805,
+    "loadMs": 3575,
+    "lcpMs": 4088,
+    "switchMs": 403,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_people-360.png"
+  },
+  {
+    "name": "admin/people/restrictions",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#people/restrictions",
+    "status": "ok",
+    "wallMs": 4911,
+    "loadMs": 3569,
+    "lcpMs": 4292,
+    "switchMs": 153,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_people_restrictions-360.png"
+  },
+  {
+    "name": "admin/data",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#data",
+    "status": "ok",
+    "wallMs": 4749,
+    "loadMs": 3509,
+    "lcpMs": 3964,
+    "switchMs": 263,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data-360.png"
+  },
+  {
+    "name": "admin/data/rules",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#data/rules",
+    "status": "ok",
+    "wallMs": 4837,
+    "loadMs": 3518,
+    "lcpMs": 4472,
+    "switchMs": 323,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data_rules-360.png"
+  },
+  {
+    "name": "admin/data/translations",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#data/translations",
+    "status": "ok",
+    "wallMs": 4808,
+    "loadMs": 3621,
+    "lcpMs": 4280,
+    "switchMs": 145,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data_translations-360.png"
+  },
+  {
+    "name": "admin/settings",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#settings",
+    "status": "ok",
+    "wallMs": 4703,
+    "loadMs": 3531,
+    "lcpMs": 3948,
+    "switchMs": 209,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings-360.png"
+  },
+  {
+    "name": "admin/settings/money",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#settings/money",
+    "status": "ok",
+    "wallMs": 4793,
+    "loadMs": 3563,
+    "lcpMs": 4420,
+    "switchMs": 286,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings_money-360.png"
+  },
+  {
+    "name": "admin/settings/security",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#settings/security",
+    "status": "ok",
+    "wallMs": 5306,
+    "loadMs": 3640,
+    "lcpMs": 4416,
+    "switchMs": 502,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "TypeError: Cannot read properties of undefined (reading 'map')\n    at De (http://127.0.0.1:4180/admin/assets/main-D4rCDVeV.js:3:27951)\n    at is (http://127.0.0.1:4180/admin/assets/admin-yGpKSRe6.js:8",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "TypeError: Cannot read properties of undefined (reading 'map')\n    at De (http://127.0.0.1:4180/admin/assets/main-D4rCDVeV.js:3:27951)\n    at is (http://127.0.0.1:4180/admin/assets/admin-yGpKSRe6.js:8"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings_security-360.png"
+  },
+  {
+    "name": "admin/pilot",
+    "width": 360,
+    "url": "http://127.0.0.1:4180/admin/#pilot",
+    "status": "ok",
+    "wallMs": 4729,
+    "loadMs": 3471,
+    "lcpMs": 4352,
+    "switchMs": 125,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_pilot-360.png"
+  },
+  {
+    "name": "site/index",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/",
+    "status": "ok",
+    "wallMs": 2070,
+    "loadMs": 1103,
+    "lcpMs": 728,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_index-768.png"
+  },
+  {
+    "name": "site/privacy.html",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/privacy.html",
+    "status": "ok",
+    "wallMs": 1793,
+    "loadMs": 989,
+    "lcpMs": 672,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_privacy_html-768.png"
+  },
+  {
+    "name": "site/terms.html",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/terms.html",
+    "status": "ok",
+    "wallMs": 1799,
+    "loadMs": 977,
+    "lcpMs": 660,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_terms_html-768.png"
+  },
+  {
+    "name": "site/delete-account.html",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/delete-account.html",
+    "status": "ok",
+    "wallMs": 1835,
+    "loadMs": 954,
+    "lcpMs": 652,
+    "switchMs": null,
+    "jsKB": 10,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_delete_account_html-768.png"
+  },
+  {
+    "name": "site/join.html",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/join.html",
+    "status": "ok",
+    "wallMs": 1805,
+    "loadMs": 926,
+    "lcpMs": 600,
+    "switchMs": null,
+    "jsKB": 9,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_join_html-768.png"
+  },
+  {
+    "name": "site/clinic.html",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/clinic.html",
+    "status": "ok",
+    "wallMs": 1699,
+    "loadMs": 870,
+    "lcpMs": 640,
+    "switchMs": null,
+    "jsKB": 10,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_clinic_html-768.png"
+  },
+  {
+    "name": "site/404.html",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/404.html",
+    "status": "ok",
+    "wallMs": 1652,
+    "loadMs": 844,
+    "lcpMs": 604,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_404_html-768.png"
+  },
+  {
+    "name": "admin/home",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#home",
+    "status": "ok",
+    "wallMs": 4794,
+    "loadMs": 3511,
+    "lcpMs": 4372,
+    "switchMs": null,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_home-768.png"
+  },
+  {
+    "name": "admin/approvals",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#approvals",
+    "status": "ok",
+    "wallMs": 4613,
+    "loadMs": 3485,
+    "lcpMs": 3884,
+    "switchMs": 245,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_approvals-768.png"
+  },
+  {
+    "name": "admin/agents",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#agents",
+    "status": "ok",
+    "wallMs": 4619,
+    "loadMs": 3434,
+    "lcpMs": 3868,
+    "switchMs": 251,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_agents-768.png"
+  },
+  {
+    "name": "admin/agents/SCOUT",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#agents/SCOUT",
+    "status": "ok",
+    "wallMs": 4708,
+    "loadMs": 3532,
+    "lcpMs": 4204,
+    "switchMs": 254,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_agents_SCOUT-768.png"
+  },
+  {
+    "name": "admin/people",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#people",
+    "status": "ok",
+    "wallMs": 4616,
+    "loadMs": 3444,
+    "lcpMs": 3928,
+    "switchMs": 305,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_people-768.png"
+  },
+  {
+    "name": "admin/people/restrictions",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#people/restrictions",
+    "status": "ok",
+    "wallMs": 4716,
+    "loadMs": 3459,
+    "lcpMs": 4112,
+    "switchMs": 242,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_people_restrictions-768.png"
+  },
+  {
+    "name": "admin/data",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#data",
+    "status": "ok",
+    "wallMs": 5092,
+    "loadMs": 3708,
+    "lcpMs": 4280,
+    "switchMs": 505,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data-768.png"
+  },
+  {
+    "name": "admin/data/rules",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#data/rules",
+    "status": "ok",
+    "wallMs": 4644,
+    "loadMs": 3546,
+    "lcpMs": 4188,
+    "switchMs": 299,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data_rules-768.png"
+  },
+  {
+    "name": "admin/data/translations",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#data/translations",
+    "status": "ok",
+    "wallMs": 4668,
+    "loadMs": 3528,
+    "lcpMs": 4120,
+    "switchMs": 213,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data_translations-768.png"
+  },
+  {
+    "name": "admin/settings",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#settings",
+    "status": "ok",
+    "wallMs": 5222,
+    "loadMs": 3687,
+    "lcpMs": 4272,
+    "switchMs": 299,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings-768.png"
+  },
+  {
+    "name": "admin/settings/money",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#settings/money",
+    "status": "ok",
+    "wallMs": 5237,
+    "loadMs": 3595,
+    "lcpMs": 4396,
+    "switchMs": 248,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings_money-768.png"
+  },
+  {
+    "name": "admin/settings/security",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#settings/security",
+    "status": "ok",
+    "wallMs": 5240,
+    "loadMs": 3640,
+    "lcpMs": 4388,
+    "switchMs": 338,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "TypeError: Cannot read properties of undefined (reading 'map')\n    at De (http://127.0.0.1:4180/admin/assets/main-D4rCDVeV.js:3:27951)\n    at is (http://127.0.0.1:4180/admin/assets/admin-yGpKSRe6.js:8",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "TypeError: Cannot read properties of undefined (reading 'map')\n    at De (http://127.0.0.1:4180/admin/assets/main-D4rCDVeV.js:3:27951)\n    at is (http://127.0.0.1:4180/admin/assets/admin-yGpKSRe6.js:8"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings_security-768.png"
+  },
+  {
+    "name": "admin/pilot",
+    "width": 768,
+    "url": "http://127.0.0.1:4180/admin/#pilot",
+    "status": "ok",
+    "wallMs": 4780,
+    "loadMs": 3543,
+    "lcpMs": 4352,
+    "switchMs": 96,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_pilot-768.png"
+  },
+  {
+    "name": "site/index",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/",
+    "status": "ok",
+    "wallMs": 2062,
+    "loadMs": 1102,
+    "lcpMs": 796,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_index-1280.png"
+  },
+  {
+    "name": "site/privacy.html",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/privacy.html",
+    "status": "ok",
+    "wallMs": 1838,
+    "loadMs": 956,
+    "lcpMs": 628,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_privacy_html-1280.png"
+  },
+  {
+    "name": "site/terms.html",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/terms.html",
+    "status": "ok",
+    "wallMs": 1894,
+    "loadMs": 984,
+    "lcpMs": 648,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_terms_html-1280.png"
+  },
+  {
+    "name": "site/delete-account.html",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/delete-account.html",
+    "status": "ok",
+    "wallMs": 1836,
+    "loadMs": 974,
+    "lcpMs": 652,
+    "switchMs": null,
+    "jsKB": 10,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_delete_account_html-1280.png"
+  },
+  {
+    "name": "site/join.html",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/join.html",
+    "status": "ok",
+    "wallMs": 1880,
+    "loadMs": 958,
+    "lcpMs": 612,
+    "switchMs": null,
+    "jsKB": 9,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_join_html-1280.png"
+  },
+  {
+    "name": "site/clinic.html",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/clinic.html",
+    "status": "ok",
+    "wallMs": 1827,
+    "loadMs": 907,
+    "lcpMs": 676,
+    "switchMs": null,
+    "jsKB": 10,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_clinic_html-1280.png"
+  },
+  {
+    "name": "site/404.html",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/404.html",
+    "status": "ok",
+    "wallMs": 2015,
+    "loadMs": 1014,
+    "lcpMs": 776,
+    "switchMs": null,
+    "jsKB": 7,
+    "overflow": 0,
+    "consoleErrors": [],
+    "failed": [],
+    "axe": [],
+    "screenshot": "web-audit/before/site_404_html-1280.png"
+  },
+  {
+    "name": "admin/home",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#home",
+    "status": "ok",
+    "wallMs": 4806,
+    "loadMs": 3536,
+    "lcpMs": 4372,
+    "switchMs": null,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_home-1280.png"
+  },
+  {
+    "name": "admin/approvals",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#approvals",
+    "status": "ok",
+    "wallMs": 5078,
+    "loadMs": 3631,
+    "lcpMs": 4316,
+    "switchMs": 425,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_approvals-1280.png"
+  },
+  {
+    "name": "admin/agents",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#agents",
+    "status": "ok",
+    "wallMs": 4502,
+    "loadMs": 3497,
+    "lcpMs": 3856,
+    "switchMs": 360,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_agents-1280.png"
+  },
+  {
+    "name": "admin/agents/SCOUT",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#agents/SCOUT",
+    "status": "ok",
+    "wallMs": 4990,
+    "loadMs": 3568,
+    "lcpMs": 4548,
+    "switchMs": 273,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_agents_SCOUT-1280.png"
+  },
+  {
+    "name": "admin/people",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#people",
+    "status": "ok",
+    "wallMs": 4816,
+    "loadMs": 3564,
+    "lcpMs": 4148,
+    "switchMs": 300,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_people-1280.png"
+  },
+  {
+    "name": "admin/people/restrictions",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#people/restrictions",
+    "status": "ok",
+    "wallMs": 4832,
+    "loadMs": 3517,
+    "lcpMs": 4392,
+    "switchMs": 391,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_people_restrictions-1280.png"
+  },
+  {
+    "name": "admin/data",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#data",
+    "status": "ok",
+    "wallMs": 4648,
+    "loadMs": 3478,
+    "lcpMs": 3892,
+    "switchMs": 312,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data-1280.png"
+  },
+  {
+    "name": "admin/data/rules",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#data/rules",
+    "status": "ok",
+    "wallMs": 4985,
+    "loadMs": 3515,
+    "lcpMs": 4600,
+    "switchMs": 322,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data_rules-1280.png"
+  },
+  {
+    "name": "admin/data/translations",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#data/translations",
+    "status": "ok",
+    "wallMs": 5105,
+    "loadMs": 3618,
+    "lcpMs": 4480,
+    "switchMs": 476,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_data_translations-1280.png"
+  },
+  {
+    "name": "admin/settings",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#settings",
+    "status": "ok",
+    "wallMs": 5193,
+    "loadMs": 3752,
+    "lcpMs": 4448,
+    "switchMs": 363,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings-1280.png"
+  },
+  {
+    "name": "admin/settings/money",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#settings/money",
+    "status": "ok",
+    "wallMs": 4792,
+    "loadMs": 3483,
+    "lcpMs": 4500,
+    "switchMs": 211,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings_money-1280.png"
+  },
+  {
+    "name": "admin/settings/security",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#settings/security",
+    "status": "ok",
+    "wallMs": 4706,
+    "loadMs": 3533,
+    "lcpMs": 3928,
+    "switchMs": 98,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "TypeError: Cannot read properties of undefined (reading 'map')\n    at De (http://127.0.0.1:4180/admin/assets/main-D4rCDVeV.js:3:27951)\n    at is (http://127.0.0.1:4180/admin/assets/admin-yGpKSRe6.js:8",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "TypeError: Cannot read properties of undefined (reading 'map')\n    at De (http://127.0.0.1:4180/admin/assets/main-D4rCDVeV.js:3:27951)\n    at is (http://127.0.0.1:4180/admin/assets/admin-yGpKSRe6.js:8"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_settings_security-1280.png"
+  },
+  {
+    "name": "admin/pilot",
+    "width": 1280,
+    "url": "http://127.0.0.1:4180/admin/#pilot",
+    "status": "ok",
+    "wallMs": 5289,
+    "loadMs": 3625,
+    "lcpMs": 4656,
+    "switchMs": 163,
+    "jsKB": 572,
+    "overflow": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Regular.ttf net::ERR_ABORTED",
+      "404 http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "http://127.0.0.1:4180/assets/fonts/PlusJakartaSans-Bold.ttf net::ERR_ABORTED"
+    ],
+    "axe": [],
+    "screenshot": "web-audit/before/admin_pilot-1280.png"
+  }
+]

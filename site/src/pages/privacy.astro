@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { privacy } from "../content.mjs";
+---
+<Page path="/privacy" title="Privacy policy | Kabinet" description="How Kabinet collects, uses and protects your data."><Fragment set:html={privacy()} /></Page>

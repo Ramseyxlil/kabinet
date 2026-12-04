@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { deleteAccount } from "../content.mjs";
+---
+<Page path="/delete-account" title="Delete your account | Kabinet" description="Request deletion of your Kabinet account and data." scripts={["/assets/delete.js"]}><Fragment set:html={deleteAccount()} /></Page>

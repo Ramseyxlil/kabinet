@@ -5,7 +5,8 @@
         "http://127.0.0.1:4180/",
         "http://127.0.0.1:4180/privacy",
         "http://127.0.0.1:4180/terms",
-        "http://127.0.0.1:4180/delete-account"
+        "http://127.0.0.1:4180/delete-account",
+        "http://127.0.0.1:4180/how-it-works"
       ],
       "numberOfRuns": 3,
       "settings": {

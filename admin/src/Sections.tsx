@@ -3,19 +3,13 @@
 // name typed. The API enforces roles and writes the audit log.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "./auth";
+import { useApiQuery } from "./query";
+import { Failed, Loading } from "./ui";
 
 export type Role = "owner" | "pharmacist" | "support";
 
 export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    if (!path) return;
-    setError(null);
-    api<T>(path).then(setData).catch((e: Error) => setError(e.message));
-  }, [path]);
-  useEffect(reload, [reload]);
-  return { data, error, reload };
+  return useApiQuery<T>(path);
 }
 
 function Box({ title, children }: { title?: string; children: ReactNode }) {
@@ -29,8 +23,8 @@ function Box({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 function Load({ error, data }: { error: string | null; data: unknown }) {
-  if (error) return <p className="err" role="alert">{error}</p>;
-  if (data === null) return <p className="muted" role="status">Loading…</p>;
+  if (error) return <Failed error={error} />;
+  if (data === null) return <Loading />;
   return null;
 }
 

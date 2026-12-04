@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
 
-const PAGES = [["landing", "/"], ["privacy", "/privacy"], ["terms", "/terms"], ["delete-account", "/delete-account"], ["clinic", "/clinic"], ["join", "/join"]];
+const PAGES = [["landing", "/"], ["privacy", "/privacy"], ["terms", "/terms"], ["delete-account", "/delete-account"], ["how it works", "/how-it-works"], ["clinic", "/clinic"], ["join", "/join"]];
 const shots = process.env.SHOTS_DIR;
 
 for (const [name, path] of PAGES) {

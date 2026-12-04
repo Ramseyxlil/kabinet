@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { join } from "../content.mjs";
+---
+<Page path="/join" title="Join a family | Kabinet" description="Join a family on Kabinet." scripts={["/assets/join.js"]}><Fragment set:html={join()} /></Page>

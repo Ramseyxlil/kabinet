@@ -37,6 +37,7 @@ export const landing = () => `
       <li class="step">${use("c-phone", "step-art", 220, 240)}<span class="num" aria-hidden="true">2</span><h3>We check it</h3><p>With NAFDAC's register and alerts, and against the person taking it.</p></li>
       <li class="step">${use("c-heart", "step-art", 200, 200)}<span class="num" aria-hidden="true">3</span><h3>Hear how to take it</h3><p>A voice note in English or Pidgin, from the medicine's own leaflet.</p></li>
     </ol>
+    <p><a href="/how-it-works">More about how Kabinet works</a></p>
   </div>
 </section>
 

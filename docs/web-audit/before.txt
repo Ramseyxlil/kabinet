@@ -1,0 +1,61 @@
+60 page views, 39 with a problem
+360	site/index	load 1381 ms	LCP 988 ms	switch - ms	JS 7 KB	ok
+360	site/privacy.html	load 1010 ms	LCP 680 ms	switch - ms	JS 7 KB	ok
+360	site/terms.html	load 956 ms	LCP 624 ms	switch - ms	JS 7 KB	ok
+360	site/delete-account.html	load 1066 ms	LCP 732 ms	switch - ms	JS 7 KB	ok
+360	site/join.html	load 877 ms	LCP 464 ms	switch - ms	JS 9 KB	ok
+360	site/clinic.html	load 818 ms	LCP 564 ms	switch - ms	JS 10 KB	ok
+360	site/404.html	load 771 ms	LCP 548 ms	switch - ms	JS 7 KB	ok
+360	admin/home	load 3556 ms	LCP 4596 ms	switch - ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/approvals	load 3589 ms	LCP 3956 ms	switch 526 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/agents	load 3619 ms	LCP 4072 ms	switch 309 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/agents/SCOUT	load 3550 ms	LCP 4560 ms	switch 323 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/people	load 3575 ms	LCP 4088 ms	switch 403 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/people/restrictions	load 3569 ms	LCP 4292 ms	switch 153 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/data	load 3509 ms	LCP 3964 ms	switch 263 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/data/rules	load 3518 ms	LCP 4472 ms	switch 323 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/data/translations	load 3621 ms	LCP 4280 ms	switch 145 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/settings	load 3531 ms	LCP 3948 ms	switch 209 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/settings/money	load 3563 ms	LCP 4420 ms	switch 286 ms	JS 572 KB	ok	errors 2	failed 4
+360	admin/settings/security	load 3640 ms	LCP 4416 ms	switch 502 ms	JS 572 KB	ok	errors 4	failed 4
+360	admin/pilot	load 3471 ms	LCP 4352 ms	switch 125 ms	JS 572 KB	ok	errors 2	failed 4
+768	site/index	load 1103 ms	LCP 728 ms	switch - ms	JS 7 KB	ok
+768	site/privacy.html	load 989 ms	LCP 672 ms	switch - ms	JS 7 KB	ok
+768	site/terms.html	load 977 ms	LCP 660 ms	switch - ms	JS 7 KB	ok
+768	site/delete-account.html	load 954 ms	LCP 652 ms	switch - ms	JS 10 KB	ok
+768	site/join.html	load 926 ms	LCP 600 ms	switch - ms	JS 9 KB	ok
+768	site/clinic.html	load 870 ms	LCP 640 ms	switch - ms	JS 10 KB	ok
+768	site/404.html	load 844 ms	LCP 604 ms	switch - ms	JS 7 KB	ok
+768	admin/home	load 3511 ms	LCP 4372 ms	switch - ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/approvals	load 3485 ms	LCP 3884 ms	switch 245 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/agents	load 3434 ms	LCP 3868 ms	switch 251 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/agents/SCOUT	load 3532 ms	LCP 4204 ms	switch 254 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/people	load 3444 ms	LCP 3928 ms	switch 305 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/people/restrictions	load 3459 ms	LCP 4112 ms	switch 242 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/data	load 3708 ms	LCP 4280 ms	switch 505 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/data/rules	load 3546 ms	LCP 4188 ms	switch 299 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/data/translations	load 3528 ms	LCP 4120 ms	switch 213 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/settings	load 3687 ms	LCP 4272 ms	switch 299 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/settings/money	load 3595 ms	LCP 4396 ms	switch 248 ms	JS 572 KB	ok	errors 2	failed 4
+768	admin/settings/security	load 3640 ms	LCP 4388 ms	switch 338 ms	JS 572 KB	ok	errors 4	failed 4
+768	admin/pilot	load 3543 ms	LCP 4352 ms	switch 96 ms	JS 572 KB	ok	errors 2	failed 4
+1280	site/index	load 1102 ms	LCP 796 ms	switch - ms	JS 7 KB	ok
+1280	site/privacy.html	load 956 ms	LCP 628 ms	switch - ms	JS 7 KB	ok
+1280	site/terms.html	load 984 ms	LCP 648 ms	switch - ms	JS 7 KB	ok
+1280	site/delete-account.html	load 974 ms	LCP 652 ms	switch - ms	JS 10 KB	ok
+1280	site/join.html	load 958 ms	LCP 612 ms	switch - ms	JS 9 KB	ok
+1280	site/clinic.html	load 907 ms	LCP 676 ms	switch - ms	JS 10 KB	ok
+1280	site/404.html	load 1014 ms	LCP 776 ms	switch - ms	JS 7 KB	ok
+1280	admin/home	load 3536 ms	LCP 4372 ms	switch - ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/approvals	load 3631 ms	LCP 4316 ms	switch 425 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/agents	load 3497 ms	LCP 3856 ms	switch 360 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/agents/SCOUT	load 3568 ms	LCP 4548 ms	switch 273 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/people	load 3564 ms	LCP 4148 ms	switch 300 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/people/restrictions	load 3517 ms	LCP 4392 ms	switch 391 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/data	load 3478 ms	LCP 3892 ms	switch 312 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/data/rules	load 3515 ms	LCP 4600 ms	switch 322 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/data/translations	load 3618 ms	LCP 4480 ms	switch 476 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/settings	load 3752 ms	LCP 4448 ms	switch 363 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/settings/money	load 3483 ms	LCP 4500 ms	switch 211 ms	JS 572 KB	ok	errors 2	failed 4
+1280	admin/settings/security	load 3533 ms	LCP 3928 ms	switch 98 ms	JS 572 KB	ok	errors 4	failed 4
+1280	admin/pilot	load 3625 ms	LCP 4656 ms	switch 163 ms	JS 572 KB	ok	errors 2	failed 4

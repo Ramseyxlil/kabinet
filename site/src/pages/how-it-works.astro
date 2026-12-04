@@ -1,0 +1,48 @@
+---
+import Page from "../layouts/Page.astro";
+import { use } from "../art.mjs";
+import { cta } from "../landing.mjs";
+---
+<Page path="/how-it-works" title="How Kabinet works | Kabinet" description="What happens when you snap a medicine pack: the NAFDAC check, the check against the person taking it, the verdict, and the reminders and alerts that follow.">
+<article class="wrap prose">
+<h1>How Kabinet works</h1>
+<p class="lead-sm">Three steps when you check a medicine, then Kabinet keeps watching on its own.</p>
+
+<h2>1. Snap the pack</h2>
+<Fragment set:html={use("c-pack", "step-art")} />
+<p>Take a photo of the front of the pack, then the side with the NAFDAC number and the expiry date. You can choose who the medicine is for, or check it for nobody in particular.</p>
+
+<h2>2. Kabinet checks it</h2>
+<Fragment set:html={use("c-phone", "step-art", 220, 240)} />
+<ul>
+<li><strong>With NAFDAC.</strong> Is the number on the register, does it match the product on the pack, and is there a NAFDAC or WHO alert about it?</li>
+<li><strong>Against the label.</strong> Is it in date?</li>
+<li><strong>Against the person taking it.</strong> Their age group, allergies and the other medicines they take, if you chose someone.</li>
+</ul>
+
+<h2>3. The verdict, and how to take it</h2>
+<div class="verdicts">
+  <div class="v v-green"><p class="v-title"><span class="dot" aria-hidden="true"></span>Green</p><p>Registered, in date, and no clash we know of.</p></div>
+  <div class="v v-amber"><p class="v-title"><span class="dot" aria-hidden="true"></span>Amber</p><p>We could not confirm it. Ask your pharmacist.</p></div>
+  <div class="v v-red"><p class="v-title"><span class="dot" aria-hidden="true"></span>Red</p><p>Stop. Talk to a pharmacist or doctor today.</p></div>
+</div>
+<p>Kabinet then explains how to take it, from the medicine's own leaflet, as text or a voice note, in English, Pidgin, Yoruba, Hausa or Igbo.</p>
+
+<h2>Then it keeps watching</h2>
+<ul>
+<li><strong>Dose reminders</strong> at the times on the label.</li>
+<li><strong>A day-3 check-in</strong> for malaria and antibiotic courses.</li>
+<li><strong>Expiry reminders</strong> before a pack runs out of date.</li>
+<li><strong>NAFDAC alerts</strong> that match medicines already in your house.</li>
+<li><strong>The nearest pharmacy</strong> when a check says to talk to a pharmacist.</li>
+</ul>
+
+<h2>Your data</h2>
+<p>You do not need an account. Without one, your people, packs and reminders stay on your phone, and a check sends only what that check needs. An account is only for sync and Family Care. Read the <a href="/privacy">privacy policy</a>, or <a href="/delete-account">delete your data</a> at any time.</p>
+
+<h2>What Kabinet is not</h2>
+<p>Kabinet checks NAFDAC registration, alerts and the pack label. It doesn't diagnose and doesn't replace your pharmacist or doctor.</p>
+
+<div class="cta-row"><Fragment set:html={cta("btn-lg")} /></div>
+</article>
+</Page>

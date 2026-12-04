@@ -1,20 +1,13 @@
 // Building blocks from the v1.1 admin, reused inside Mission control's pages.
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "./auth";
+import { useApiQuery } from "./query";
+import { Empty, Failed, Loading } from "./ui";
 import { useApi } from "./Sections";
 
 
 export function useLoad<T>(path: string | null, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    if (!path) return;
-    setError(null);
-    api<T>(path).then(setData).catch((e: Error) => setError(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, ...deps]);
-  useEffect(reload, [reload]);
-  return { data, error, reload };
+  return useApiQuery<T>(path, deps);
 }
 
 export const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -30,8 +23,8 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
 }
 
 export function Status({ error, loading }: { error: string | null; loading: boolean }) {
-  if (error) return <p className="err" role="alert">{error}</p>;
-  if (loading) return <p className="muted">Loading…</p>;
+  if (error) return <Failed error={error} />;
+  if (loading) return <Loading />;
   return null;
 }
 
@@ -210,7 +203,7 @@ export function Alerts() {
         ))}
       </div>
       <Status error={error} loading={!data} />
-      {data && !data.alerts.length && <p className="muted">Nothing here.</p>}
+      {data && !data.alerts.length && <Empty>Nothing here.</Empty>}
       {data?.alerts.map((a) => (
         <Card key={a.id}>
           <div className="alert-head">
@@ -309,7 +302,7 @@ export function Reports() {
   return (
     <>
       <Status error={error} loading={!data} />
-      {data && !data.reports.length && <p className="muted">No reports yet.</p>}
+      {data && !data.reports.length && <Empty>No reports yet.</Empty>}
       {data?.reports.map((r) => (
         <Card key={r.id}>
           <div className="alert-head"><div><strong>{r.kind}</strong> <span className="muted">{r.lang} · {fmt(r.createdAt)} · {r.status}</span></div>
@@ -359,7 +352,7 @@ export function Deletions() {
     <Card>
       <Status error={error} loading={!data} />
       <table><thead><tr><th>Requested</th><th>From</th><th>Status</th><th>Hidden</th><th>Erased</th></tr></thead>
-        <tbody>{data?.requests.map((r) => <tr key={r.id}><td>{fmt(r.requestedAt)}</td><td>{r.source}</td><td>{r.status}</td><td>{fmt(r.softDeletedAt)}</td><td>{fmt(r.purgedAt)}</td></tr>)}</tbody></table>
+        <tbody>{data?.requests?.map((r) => <tr key={r.id}><td>{fmt(r.requestedAt)}</td><td>{r.source}</td><td>{r.status}</td><td>{fmt(r.softDeletedAt)}</td><td>{fmt(r.purgedAt)}</td></tr>)}</tbody></table>
     </Card>
   );
 }
@@ -395,7 +388,7 @@ export class SectionBoundary extends Component<{ children: ReactNode }, { error:
     return { error: e.message };
   }
   render() {
-    return this.state.error ? <p className="err" role="alert">This section could not be shown: {this.state.error}</p> : this.props.children;
+    return this.state.error ? <Failed error={`This section could not be shown: ${this.state.error}`} /> : this.props.children;
   }
 }
 

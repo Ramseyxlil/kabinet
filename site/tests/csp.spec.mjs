@@ -3,7 +3,7 @@
 // preferences are applied before the first frame is drawn.
 import { test, expect } from "@playwright/test";
 
-const PAGES = [["landing", "/"], ["privacy", "/privacy"], ["terms", "/terms"], ["delete-account", "/delete-account"], ["not found", "/no-such-page"]];
+const PAGES = [["landing", "/"], ["privacy", "/privacy"], ["terms", "/terms"], ["delete-account", "/delete-account"], ["how it works", "/how-it-works"], ["not found", "/no-such-page"]];
 
 async function watch(page) {
   const problems = [];

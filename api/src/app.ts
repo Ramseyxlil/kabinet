@@ -37,7 +37,7 @@ import { getControls, setControlsDb } from "./lib/appControls.js";
 import { db } from "./lib/db.js";
 import { routeForTelemetry, telemetry } from "./lib/telemetry.js";
 
-export const SITE_PAGES = ["privacy", "terms", "delete-account"];
+export const SITE_PAGES = ["privacy", "terms", "delete-account", "how-it-works"];
 
 export async function buildApp(opts: { logger?: boolean; staticRoot?: string } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -112,13 +112,17 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
   await app.register(async (s) => missionControlRoutes(s));
 
   const root = opts.staticRoot;
+  // Files whose names carry a content hash never change, so browsers keep them for a year.
+  const HASHED = /^\/(admin\/assets|_astro)\/[^/]+[-.][A-Za-z0-9_-]{8,}\.(js|css|woff2|svg|png|webp)$/;
   if (root && existsSync(join(root, "site"))) {
-    await app.register(fastifyStatic, { root: join(root, "site"), prefix: "/", index: ["index.html"], wildcard: false, decorateReply: true, maxAge: "1h" });
+    // Compressed copies (.br, .gz) are made at build time (scripts/precompress.mjs).
+    await app.register(fastifyStatic, { root: join(root, "site"), prefix: "/", index: ["index.html"], wildcard: false, decorateReply: true, maxAge: "1h", preCompressed: true });
     // Site pages get their own stricter policy: inline code is allowed only by the hashes the build computed.
     const sitePolicies = loadSitePolicies(join(root, "site"));
     // Chosen by path, not by content type: a 304 revalidation has no content type, and its headers
     // replace the cached page's, so it must carry the page policy too.
     app.addHook("onSend", async (req, reply, payload) => {
+      if (reply.statusCode < 400 && HASHED.test(req.url.split("?")[0]!)) reply.header("Cache-Control", "public, max-age=31536000, immutable");
       const type = String(reply.getHeader("content-type") ?? "");
       if (type && !type.startsWith("text/html")) return payload;
       const path = req.url.split("?")[0]!;
@@ -138,7 +142,7 @@ export async function buildApp(opts: { logger?: boolean; staticRoot?: string } =
       });
     }
     if (existsSync(join(root, "admin"))) {
-      await app.register(fastifyStatic, { root: join(root, "admin"), prefix: "/admin/", decorateReply: false, maxAge: "1h" });
+      await app.register(fastifyStatic, { root: join(root, "admin"), prefix: "/admin/", decorateReply: false, maxAge: "1h", preCompressed: true });
       app.get("/admin", (_req, reply) => reply.redirect("/admin/"));
       // Approval links from email open a confirmation page; it never decides on GET.
       const approvePage = (_req: unknown, reply: { header(k: string, v: string): unknown; sendFile(f: string, r: string): unknown }) => {

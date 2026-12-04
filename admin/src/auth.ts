@@ -1,4 +1,8 @@
-import { InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from "@azure/msal-browser";
+import type { AccountInfo, PublicClientApplication } from "@azure/msal-browser";
+
+// Microsoft's sign-in library is the largest part of Mission control. It is fetched alongside the
+// sign-in settings instead of inside the main bundle, so the page code parses first.
+const msal = () => import("@azure/msal-browser");
 
 type AdminConfig = { tenantId: string; clientId: string; scope: string; local?: boolean };
 
@@ -12,9 +16,11 @@ const testMode = typeof window !== "undefined" && (window as unknown as { __kabi
 
 export async function initAuth(redirectPath = "/admin/"): Promise<AccountInfo | null> {
   if (testMode) return { name: "Test admin", username: "owner@example.org" } as AccountInfo;
+  const lib = msal();
   cfg = (await (await fetch("/api/admin-config")).json()) as AdminConfig;
   // Local dev stack: no Microsoft sign-in; the API accepts the local owner token only in that mode.
   if (cfg.local) return { name: "Local owner", username: "owner@localhost" } as AccountInfo;
+  const { PublicClientApplication } = await lib;
   pca = new PublicClientApplication({
     auth: { clientId: cfg.clientId, authority: `https://login.microsoftonline.com/${cfg.tenantId}`, redirectUri: `${location.origin}${redirectPath}` },
     cache: { cacheLocation: "sessionStorage" },
@@ -54,7 +60,7 @@ async function tokens(): Promise<{ access: string; id: string }> {
     const r = await pca!.acquireTokenSilent({ scopes: [cfg!.scope], account });
     return { access: r.accessToken, id: r.idToken };
   } catch (e) {
-    if (e instanceof InteractionRequiredAuthError) {
+    if (e instanceof (await msal()).InteractionRequiredAuthError) {
       sessionStorage.setItem("kabinet-return", location.href);
       await pca!.acquireTokenRedirect({ scopes: [cfg!.scope], account });
     }

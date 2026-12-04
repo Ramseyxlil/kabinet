@@ -1,0 +1,5 @@
+---
+import Page from "../layouts/Page.astro";
+import { notFound } from "../content.mjs";
+---
+<Page path="/404" title="Not found | Kabinet" description="Page not found."><Fragment set:html={notFound()} /></Page>

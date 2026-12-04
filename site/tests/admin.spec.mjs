@@ -201,3 +201,25 @@ test("support sees People only and passes axe", async ({ page }) => {
   await expect(page.getByText("Tickets").first()).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+// The owner's 20 everyday questions, typed into the PILOT panel at each width. Each gets an answer
+// with its source, and none of them sends a change (the API's PILOT tests check the tool chosen).
+const TWENTY = ["What's the status?", "What needs me?", "How many households joined this week?", "How is retention looking?", "Which agent is costing the most?", "What did we spend this month?", "Did the last Play notification arrive?", "Which flags are on?", "Show me appeals SHIELD rejected this week", "How many open support messages?", "Is SCOUT running?", "What did FORGE do today?", "Any recalls this week?", "How many paying families?", "Who are the admins?", "Is the paywall on?", "What is the crash-free rate?", "Any alerts waiting?", "What did ECHO answer today?", "Show the agent status"];
+for (const width of WIDTHS) {
+  test(`${width}px PILOT answers the owner's 20 everyday questions with a source`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "widths are set in the test");
+    const posted = await signedInAs(page, "owner");
+    await page.setViewportSize({ width, height: 860 });
+    await page.goto("/admin/#home");
+    await page.getByRole("button", { name: "Ask PILOT" }).click();
+    const panel = page.getByRole("dialog", { name: "PILOT" });
+    for (const [i, q] of TWENTY.entries()) {
+      await panel.getByRole("textbox").fill(q);
+      await panel.getByRole("button", { name: "Ask" }).click();
+      await expect(panel.getByText("From agent controls")).toHaveCount(i + 1);
+    }
+    expect(posted.filter((p) => p.includes("/pilot/ask"))).toHaveLength(20);
+    expect(posted.filter((p) => p.includes("/cards/"))).toEqual([]);
+    expect(await axe(page)).toEqual([]);
+  });
+}
