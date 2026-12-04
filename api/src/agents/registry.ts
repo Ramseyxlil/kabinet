@@ -118,9 +118,14 @@ export const AGENTS: Record<AgentName, AgentCard> = {
   },
   ECHO: {
     name: "ECHO", role: "Support", runsIn: "functions",
-    job: "Answers all support itself from the help docs and the person's own app state, hands privacy requests to VAULT and abuse to SHIELD. Never medical advice.",
-    tools: { "support.reply": a(1, true, "Reply from the help docs"), "support.handoff": a(1, true, "Hand a ticket to VAULT or SHIELD") },
-    dataAllowed: ["tickets", "help docs", "the asker's app state"],
+    job: "Answers all support itself from the person's own data (checks, saves, errors, sign-in, reminders, Family Care, app version) and the whole chat, fixes what it safely can, hands privacy requests to VAULT and abuse to SHIELD, and logs what it cannot solve for the Monday report. Never medical advice.",
+    tools: {
+      "support.reply": a(1, true, "Reply from the person's own data and the help docs"),
+      "support.handoff": a(1, true, "Hand a ticket to VAULT or SHIELD"),
+      "support.fix": a(1, false, "Fix the asker's own problem: save a stuck check, resend a sign-in code, check a purchase with Google Play again"),
+      "support.ticket": a(1, false, "Log a case it cannot solve for the Monday report"),
+    },
+    dataAllowed: ["tickets", "help docs", "the asker's own app state, checks, errors, account and Family Care"],
     monthlyBudgetUsd: 6,
     kpis: ["First reply time", "Tickets solved without the owner"],
   },

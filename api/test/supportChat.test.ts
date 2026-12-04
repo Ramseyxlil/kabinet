@@ -30,13 +30,14 @@ describe("live support chat with ECHO", () => {
   it("a full chat: ECHO answers every message itself, a request for a person included", async () => {
     const a = await say("What do green, amber and red mean on a verdict?", "chat-phone-1", undefined, { context: "me" });
     expect(a.messages.map((m: { by: string }) => m.by)).toEqual(["you", "ECHO"]);
-    expect(a.messages[1].body).toMatch(/^What green, amber and red mean:/);
+    expect(a.messages[1].body).toMatch(/green/i);
+    expect(a.messages[1].body).not.toMatch(/Here is where|Thank you for writing/);
     expect(a.handedOff).toBe(false);
 
     const b = await say("That did not help, I want to talk to a person", "chat-phone-1", a.chatId);
     expect(b.handedOff).toBe(false);
     expect(b.messages.at(-1).by).toBe("ECHO");
-    expect(b.messages.at(-1).body).toMatch(/support assistant, any time of day/);
+    expect(b.messages.at(-1).body).toMatch(/automated support assistant/);
     expect(b.messages.at(-1).body).not.toMatch(/A person from the team/);
     const ticket = await d.supportTicket.findUnique({ where: { id: a.chatId } });
     expect(ticket!.kind).toBe("chat");
@@ -64,7 +65,7 @@ describe("live support chat with ECHO", () => {
 
   it("never gives medical advice, and shows the emergency card for emergency words", async () => {
     const m = await say("How many tablets should I take for my fever?", "chat-phone-3");
-    expect(m.messages.at(-1).body).toMatch(/cannot give medical advice/);
+    expect(m.messages.at(-1).body).toMatch(/can't give advice about medicines.*pharmacist/);
     expect(m.messages.at(-1).body).not.toMatch(/\d+\s?(mg|ml|tablets?)/);
     const e = await say("My child swallowed the whole bottle and is not breathing", "chat-phone-3");
     expect(e.emergency).toBeTruthy();

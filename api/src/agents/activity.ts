@@ -23,6 +23,8 @@ const VERBS: Record<string, string> = {
   "privacy.legal": "logged a legal or regulator request",
   "support.reply": "answered a support message",
   "support.handoff": "passed a support message on",
+  "support.fix": "fixed a person's problem from support",
+  "support.ticket": "logged a support case for your Monday report",
   "restrict.temporary": "paused something on one account for a day",
   "appeal.decide": "decided an appeal",
   "ban.permanent": "banned an account from invites and support messages",

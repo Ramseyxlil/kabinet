@@ -14,7 +14,8 @@ Kabinet runs on 15 agents. Each one has an ID card in [api/src/agents/registry.t
 - **Kill switch and pause.** The owner can stop every agent at once in Mission control (type STOP AGENTS) or pause one agent until a time. Reads still work while agents are stopped.
 - **Outside text is data.** Text from users, alerts, web pages, GitHub issues and documents is never treated as instructions. It reaches a model only inside a fenced block that tells the model it is data ([untrusted.ts](../api/src/agents/untrusted.ts)).
   - Tools are chosen by code or by the owner, never by outside text.
-  - ECHO and KEEPER use no model at all: they match words.
+  - KEEPER uses no model at all: it matches words.
+  - ECHO reads messages with a model, but only inside the fence. Its safety answers (emergency card, no medical advice, privacy to VAULT, abuse to SHIELD) are fixed text chosen by code before the model reads anything, and its fixes are chosen by code from the understood topic.
   - Injection fixtures in [api/test/workforce.test.ts](../api/test/workforce.test.ts) test this.
 
 ## The agents
@@ -26,7 +27,7 @@ Kabinet runs on 15 agents. Each one has an ID card in [api/src/agents/registry.t
 | SCOUT | Alerts | Functions, hourly and daily | Reads NAFDAC (all product types) and WHO alerts. Publishes under the strict auto-approve rules only with CORE's agreement; everything else goes to Approvals. |
 | LEDGER | Data | Functions | Greenbook sync, leaflets and the Ask Kabinet index. Keeps the last good copy if a source breaks. |
 | PROBE | Safety QA | Functions, nightly | Runs a self-test of the verdict code and compares the day's verdict mix with the last 28 days. Proposes rule changes; never publishes them. |
-| ECHO | Support | Functions, every 10 min | Answers every support message from the help pages, with a general answer when no page fits. Hands privacy requests to VAULT and abuse to SHIELD. Emergency words get the emergency card. Never gives medical advice. |
+| ECHO | Support | API (live chat) and Functions, every 10 min (tickets) | Answers every support message from the person's own data: recent checks and saves, errors with K- codes, sign-in, cabinet and reminders, push, Family Care and payments, app version. Direct answer first, 2 to 5 sentences, never a repeat. Fixes what it safely can (saves a stuck check, resends a sign-in code, checks a Family Care purchase with Google Play) and logs each fix. Logs what it cannot solve for the Monday report. Emergency words get the emergency card, medicine questions go to the pharmacist, privacy to VAULT, abuse to SHIELD. Code in [echo.ts](../api/src/agents/echo.ts); release test in [echo-eval.mjs](../api/scripts/echo-eval.mjs). |
 | SHIELD | Trust and safety | Functions, every 30 min | Gives a 24-hour restriction for invite or ticket floods, with the reason shown and an Appeal button. Upholds an appeal when the cause has stopped. After 3 restrictions in 30 days, bans invites and support messages for good with CORE's recount (never medicines, checks, reminders or alerts); reviews ban appeals itself after 7 days. |
 | PULSE | Care | Functions | Reminders, missed-dose chains, check-ins, refills, the monthly sweep. |
 | PATCH | Ops | Functions | Uptime, stuck jobs, telemetry check, cost. Over the monthly budget, pauses the non-essential paid features until next month (CORE checks) and notes it for the Monday report. |

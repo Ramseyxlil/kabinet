@@ -583,10 +583,14 @@ model ClientError {
   status      Int?
   appVersion  String?  @db.NVarChar(20)
   householdId String?  @db.UniqueIdentifier
+  deviceId    String?  @db.NVarChar(80)
+  memberId    String?  @db.UniqueIdentifier
   createdAt   DateTime @default(now())
 
   @@index([code, createdAt])
   @@index([createdAt])
+  @@index([deviceId, createdAt])
+  @@index([householdId, createdAt])
 }
 
 

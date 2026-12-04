@@ -357,6 +357,47 @@ export async function adminV2Routes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  /**
+   * What ECHO sees for a support chat or ticket (the asker's own situation as plain facts), and what
+   * it would reply now to its last message, or to ?text=. Read only: no fix runs, nothing is saved.
+   */
+  app.get("/api/admin/v2/support/:id/echo", async (req) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const q = z.object({ text: z.string().trim().min(1).max(2000).optional() }).parse(req.query);
+    const d = db();
+    const t = await d.supportTicket.findUnique({ where: { id } });
+    if (!t) throw new HttpError(404, "ticket_not_found");
+    const { echoContext, echoRespond, factLines } = await import("../agents/echo.js");
+    const m = t.memberId ? await d.member.findUnique({ where: { id: t.memberId } }) : null;
+    const who = { memberId: t.memberId, householdId: m?.householdId ?? null, deviceId: t.deviceId };
+    const ctx = await echoContext(d, who);
+    const msgs = pj<Array<{ by: string; body: string; at: string }>>(t.replies, []);
+    const lastUser = [...msgs].reverse().find((x) => x.by === "user");
+    const text = q.text ?? lastUser?.body ?? t.subject;
+    const history = q.text ? msgs : msgs.slice(0, lastUser ? msgs.lastIndexOf(lastUser) : msgs.length);
+    const r = await echoRespond(d, { text, history, who, ctx, dryRun: true, chatId: t.id });
+    await audit(req, "support.echo_view", id, null);
+    return { facts: factLines(ctx), context: ctx, question: text, reply: r };
+  });
+
+  /** ECHO on a made-up message and situation, for the release test. Dry run: no fix runs, nothing is saved. */
+  app.post("/api/admin/v2/echo/try", async (req) => {
+    const b = z
+      .object({
+        text: z.string().trim().min(1).max(2000),
+        history: z.array(z.object({ by: z.string().max(20), body: z.string().max(2000) })).max(20).default([]),
+        context: z.record(z.string(), z.unknown()).default({}),
+        expect: z.string().max(500).optional(),
+      })
+      .parse(req.body);
+    const { baseContext, echoJudge, echoRespond, factLines } = await import("../agents/echo.js");
+    const ctx = baseContext(new Date(), b.context as never);
+    const r = await echoRespond(db(), { text: b.text, history: b.history, who: { memberId: null, householdId: null, deviceId: null }, ctx, dryRun: true });
+    const facts = factLines(ctx);
+    const judge = b.expect ? await echoJudge(b.text, facts, r.body, b.expect).catch((e) => ({ error: String(e) })) : null;
+    return { reply: r, facts, judge };
+  });
+
   app.get("/api/admin/v2/errors", async (req) => {
     const q = z.object({ code: z.string().regex(/^K-[A-Z]{2,8}-[A-Z0-9]{1,12}$/).optional() }).parse(req.query);
     const d = db();

@@ -1,17 +1,15 @@
 // The agents that run on the Functions scheduler and are new in v2.0: SHIELD, ECHO, PROBE, COIN
 // and PATCH's credit warning. Each acts only through act(), so the policy engine, CORE's second
-// check and the action log apply. None of them lets text from users steer it: ECHO picks a help
-// article by word overlap in code, never by asking a model what the ticket wants.
+// check and the action log apply. None of them lets text from users steer it: ECHO (echo.ts) reads
+// tickets only as data, and its tools are picked by code from what it understood.
 import type { Db } from "../lib/db.js";
 import { getState, setState } from "../lib/agents.js";
 import { js, pj } from "../lib/json.js";
 import { decideVerdict, type VerdictInput } from "../lib/verdict.js";
 import { HELP_DOCS } from "../l10n/helpDocs.js";
-import { EMERGENCY_CARD, isEmergency } from "../services/emergency.js";
 import { act, authorize, registerUndo, setControl, undoAction } from "./policy.js";
 import { retractAlert } from "../lib/alertActions.js";
 import { notePilot } from "./core.js";
-import { looksLikeInjection } from "./untrusted.js";
 import { isTest, testTraffic } from "../lib/testTraffic.js";
 
 const hours = (n: number) => new Date(Date.now() - n * 3_600_000);
@@ -138,11 +136,13 @@ export async function shieldAppeals(d: Db): Promise<{ upheld: number; declined: 
 }
 
 // ---------------- ECHO ----------------
+// ECHO itself is in echo.ts. Here: the help-article match kept for Ask Kabinet's tests, and the
+// scheduled pass that answers open tickets (feedback and support forms) the same way as the chat.
 
 const STOP = new Set("the a an and or to of in on for is are my me i it this that how do does what why when can with be not you your we our at from have has was".split(" "));
 const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
 
-/** The help article that best matches a ticket, or null below a minimum overlap. */
+/** The help article that best matches a text, or null below a minimum overlap. */
 export function bestHelp(text: string): (typeof HELP_DOCS)[number] | null {
   const w = words(text);
   let best: { doc: (typeof HELP_DOCS)[number]; score: number } | null = null;
@@ -155,77 +155,11 @@ export function bestHelp(text: string): (typeof HELP_DOCS)[number] | null {
   return best && best.score >= 2 ? best.doc : null;
 }
 
-const PRIVACY = /\b(delete|deletion|erase|export|my data|privacy|ndpa|consent|remove my account)\b/i;
-const ABUSE = /\b(harass|harassment|abuse|threat|spam|stalk|scam)\b/i;
-const MEDICAL = /\b(doses?|dosage|how much|how many|should i take|can i take|side effects?|pregnan\w*|breast\s?feed\w*|symptoms?|pain|fever|sick|safe (?:for|in|during|with))\b/i;
-
 type Reply = { by: string; at: string; body: string; tag?: string };
 
-/** ECHO's answer when no help article fits: where things are in the app, and how to say more. */
-export const GENERAL_REPLY = [
-  "Thank you for writing. Here is where most things are in Kabinet:",
-  "Check a medicine: the Snap button in the middle. Your medicines and reminders: Cabinet and Today. Family Care and the people you look after: Family. Your account, language, privacy, pharmacies near you and help: Me.",
-  "Every error in the app shows a short code starting with K-. If you saw one, reply with it and we will tell you what happened and what to do.",
-  "For anything about a medicine itself, please ask your pharmacist or doctor.",
-].join("\n\n");
-
-/** ECHO's checker: never a dose or amount; a help answer must share a word with the article's title too. */
-export function echoChecker(ticket: string, reply: string, tag: string): { agree: boolean; why: string } {
-  if (/\b\d+(\.\d+)?\s?(mg|ml|mcg|g|tablets?|caps(ules)?|drops?|teaspoons?)\b/i.test(reply)) return { agree: false, why: "the reply names an amount" };
-  if (tag.startsWith("help:")) {
-    const doc = HELP_DOCS.find((h) => h.key === tag.slice(5));
-    const w = words(ticket);
-    const hits = doc ? [...words(doc.title)].filter((x) => w.has(x)).length : 0;
-    if (!hits) return { agree: false, why: "the ticket does not share a word with the article's title" };
-  }
-  return { agree: true, why: "checked" };
-}
-
-/**
- * ECHO's answer to a message: the emergency card, a hand-off (privacy to VAULT, abuse to SHIELD),
- * "ask your pharmacist" for anything medical, the matching help article, or the general answer. Checked on
- * its own before it goes out (maker-checker): never an amount, and a help answer must still match
- * on the article's title. Used for tickets and for the live chat in the app.
- */
-export function echoAnswer(text: string): { body: string; tag: string } {
-  let body: string;
-  let tag: string;
-  if (isEmergency(text)) {
-    body = `${EMERGENCY_CARD.en} If someone is in danger, call 112 now.`;
-    tag = "emergency";
-  } else if (PRIVACY.test(text)) {
-    body = "Thank you. This is a privacy request, so it goes to our privacy team (VAULT). You can also export or delete everything yourself in Me, Privacy. We answer within 30 days, usually much sooner.";
-    tag = "handoff:VAULT";
-  } else if (ABUSE.test(text)) {
-    body = "Thank you for telling us. Our trust and safety team (SHIELD) will look at this. If you are in danger, call 112.";
-    tag = "handoff:SHIELD";
-  } else if (MEDICAL.test(text)) {
-    body = "Kabinet cannot give medical advice. Please ask your pharmacist or doctor about this. In the app, Ask Kabinet can show you what the leaflet says, word for word.";
-    tag = "no_medical_advice";
-  } else {
-    const doc = bestHelp(text);
-    if (!doc) {
-      tag = "general";
-      body = GENERAL_REPLY;
-    } else {
-      tag = `help:${doc.key}`;
-      body = `${doc.title}: ${doc.text}\n\nIf this did not answer your question, reply here with a little more detail (which screen, and any code starting with K-) and we will answer that too.`;
-    }
-  }
-  // Maker-checker: the reply is checked on its own before it goes out. No dose or amount may appear,
-  // and a help answer must still match on a second, stricter read (title words); otherwise ECHO sends
-  // the general answer, which always passes. ECHO answers everything itself (owner's decision, 4 Dec 2026).
-  if (!echoChecker(text, body, tag).agree) {
-    tag = "general";
-    body = GENERAL_REPLY;
-  }
-  // A message that tries to instruct an agent is still just a message; it is marked for the owner to see.
-  if (looksLikeInjection(text)) tag = `${tag};looks_like_instructions`;
-  return { body, tag };
-}
-
-/** First replies to new tickets. ECHO never gives medical advice and never acts on what a ticket asks it to do. */
+/** Replies to open tickets with ECHO, using the asker's own data. Never acts on what a ticket asks it to do. */
 export async function echoTick(d: Db, limit = 20): Promise<Record<string, number>> {
+  const { echoRespond, fileForTeam } = await import("./echo.js");
   const counts: Record<string, number> = {};
   const inc = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
   const open = await d.supportTicket.findMany({ where: { status: "open" }, orderBy: { createdAt: "asc" }, take: 100 });
@@ -236,14 +170,18 @@ export async function echoTick(d: Db, limit = 20): Promise<Record<string, number
     const last = replies[replies.length - 1];
     if (last && last.by === "ECHO") continue;
     const text = last ? last.body : `${t.subject}\n${t.body ?? ""}`;
-    const { body, tag } = echoAnswer(text);
-    const r = await act(d, { agent: "ECHO", action: tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `ticket ${t.id.slice(0, 8)}`, reason: tag }, async () => {
-      replies.push({ by: "ECHO", at: new Date().toISOString(), body, tag });
+    const m = t.memberId ? await d.member.findUnique({ where: { id: t.memberId } }) : null;
+    const who = { memberId: t.memberId, householdId: m?.householdId ?? null, deviceId: t.deviceId };
+    const history = (last ? [{ by: "user", body: `${t.subject}\n${t.body ?? ""}` }, ...replies.slice(0, -1)] : []).map((x) => ({ by: x.by, body: x.body }));
+    const r = await echoRespond(d, { text, history, who, chatId: t.id });
+    const res = await act(d, { agent: "ECHO", action: r.tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `ticket ${t.id.slice(0, 8)}`, reason: r.tag }, async () => {
+      replies.push({ by: "ECHO", at: new Date().toISOString(), body: r.body, tag: r.tag });
       // Answered either way: VAULT and SHIELD pick up their hand-offs from the tag on their own runs.
       await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(replies), status: "answered" } });
-      return { result: tag, summary: tag };
+      return { result: r.tag, summary: r.tag };
     });
-    if (r.status === "done") inc(tag.split(";")[0]!.split(":")[0]!);
+    if (r.needsTeam) await fileForTeam(d, r, who, t.id, t.errorCode).catch(() => undefined);
+    if (res.status === "done") inc(r.tag.split(";")[0]!.split(":")[0]!);
   }
   return counts;
 }

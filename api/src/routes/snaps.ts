@@ -30,7 +30,7 @@ export const Fields = z.object({
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
 
-async function dailyCap(): Promise<number> {
+export async function dailyCap(): Promise<number> {
   return Number(await getSecret("config-snaps-per-day", 5 * 60 * 1000)) || 20;
 }
 

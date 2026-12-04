@@ -1,8 +1,8 @@
 // Live support chat in the app (Me > Help and live support, and "Get help" on errors and verdicts).
-// ECHO answers each message at once from the help articles, under the same rules as tickets: the
-// emergency card first, never medical advice or an amount, privacy to VAULT, abuse to SHIELD. When
-// ECHO cannot help, or the person asks for a person, the chat becomes a ticket the team answers in
-// the same chat. A chat belongs to the account, or to the phone for a guest.
+// ECHO answers each message at once from the person's own data and the whole chat so far (see
+// agents/echo.ts): the emergency card first, never medical advice or an amount, privacy to VAULT,
+// abuse to SHIELD, safe fixes in the action log, and what it cannot solve logged for the Monday
+// report. A chat belongs to the account, or to the phone for a guest.
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { actor, HttpError } from "../auth.js";
@@ -54,29 +54,33 @@ export async function supportChatRoutes(app: FastifyInstance): Promise<void> {
       });
     }
     const msgs = pj<Msg[]>(t.replies, []);
+    const history = msgs.map((m) => ({ by: m.by, body: m.body, at: m.at, tag: m.tag }));
     msgs.push({ by: "user", at: now, body: b.text });
-    const status = "answered";
-    {
-      const { echoAnswer } = await import("../agents/workers.js");
-      const { act } = await import("../agents/policy.js");
-      const { body, tag } = echoAnswer(b.text);
-      await act(d, { agent: "ECHO", action: tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `chat ${t.id.slice(0, 8)}`, reason: tag }, async () => ({ result: tag, summary: tag }));
-      const lead = WANTS_PERSON.test(b.text) ? "Kabinet's support is answered by our support assistant, any time of day. " : "";
-      msgs.push({ by: "ECHO", at: now, body: `${lead}${body}`, tag });
-    }
-    t = await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(msgs), status } });
-    const { EMERGENCY_CARD, isEmergency } = await import("../services/emergency.js");
-    return { ...out(t), ...(isEmergency(b.text) ? { emergency: EMERGENCY_CARD } : {}) };
+    const { echoRespond, fileForTeam, FIXED } = await import("../agents/echo.js");
+    const { act } = await import("../agents/policy.js");
+    const who = { ...a, appVersion: String(req.headers["x-app-version"] ?? "") || null };
+    // An error code the chat was opened from is part of what the person is asking about.
+    const text = b.errorCode && !b.text.includes(b.errorCode) && !history.length ? `${b.text} (the app showed ${b.errorCode})` : b.text;
+    const r = await echoRespond(d, { text, history, who, ip: req.ip, chatId: t.id });
+    let body = r.body;
+    // "I want a person": ECHO says plainly who answers, then helps.
+    if (WANTS_PERSON.test(b.text) && !/automated/i.test(body)) body = `${FIXED.human[r.lang]} ${body}`;
+    await act(d, { agent: "ECHO", action: r.tag.startsWith("handoff") ? "support.handoff" : "support.reply", input: `chat ${t.id.slice(0, 8)}`, reason: r.tag }, async () => ({ result: r.tag, summary: r.tag }));
+    if (r.needsTeam) await fileForTeam(d, r, who, t.id, b.errorCode ?? t.errorCode ?? null).catch((e) => req.log.warn({ err: String(e) }, "echo ticket failed"));
+    msgs.push({ by: "ECHO", at: new Date().toISOString(), body, tag: r.tag });
+    t = await d.supportTicket.update({ where: { id: t.id }, data: { replies: js(msgs), status: "answered" } });
+    const { EMERGENCY_CARD } = await import("../services/emergency.js");
+    return { ...out(t), ...(r.emergency ? { emergency: EMERGENCY_CARD } : {}) };
   });
 
-  /** Older apps' "Talk to a person": ECHO answers the last message again with the general answer. */
+  /** Older apps' "Talk to a person": ECHO says who answers and asks what is wrong. */
   app.post("/api/support/chat/:id/handoff", async (req) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const { t } = await load(req, id);
-    const { GENERAL_REPLY } = await import("../agents/workers.js");
+    const { FIXED } = await import("../agents/echo.js");
     const msgs = pj<Msg[]>(t.replies, []);
-    const message = `Kabinet's support is answered by our support assistant, any time of day. ${GENERAL_REPLY}`;
-    msgs.push({ by: "ECHO", at: new Date().toISOString(), body: message, tag: "general" });
+    const message = `${FIXED.human.en} Tell me what isn't working, and I'll look at your account right now.`;
+    msgs.push({ by: "ECHO", at: new Date().toISOString(), body: message, tag: "who_answers" });
     const u = await db().supportTicket.update({ where: { id }, data: { replies: js(msgs), status: "answered" } });
     return { ...out(u), message };
   });

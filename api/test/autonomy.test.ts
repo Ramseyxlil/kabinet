@@ -7,7 +7,8 @@ import { setControl, undoAction } from "../src/agents/policy.js";
 import { forgeRelease, forgeWatch, runIsGreen, type GithubJob } from "../src/agents/forge.js";
 import { broadcastChecker, clearQueues, quotesInLeaflet, translationChecker } from "../src/agents/queues.js";
 import { budgetGuard, NON_ESSENTIAL_COSTS } from "../src/agents/budget.js";
-import { BAN_AFTER, BAN_UNTIL, echoAnswer, GENERAL_REPLY, shieldAppeals, shieldBans } from "../src/agents/workers.js";
+import { BAN_AFTER, BAN_UNTIL, shieldAppeals, shieldBans } from "../src/agents/workers.js";
+import { echoRespond } from "../src/agents/echo.js";
 import { requestApproval } from "../src/lib/approvals.js";
 import { decide } from "../src/lib/approvalEffects.js";
 import { getControls, resolveFeatures, saveControls, type AppControls } from "../src/lib/appControls.js";
@@ -157,12 +158,12 @@ describe("SHIELD bans and appeals", () => {
 });
 
 describe("ECHO answers everything", () => {
-  it("never hands a message to a person: no help article fits, it still answers", () => {
-    const r = echoAnswer("qwerty zxcvb plover");
-    expect(r.tag).toBe("general");
-    expect(r.body).toBe(GENERAL_REPLY);
-    expect(r.body).toMatch(/K-/);
-    expect(echoAnswer("how much paracetamol should i take").tag).toBe("no_medical_advice");
+  it("never hands a message to a person: what it cannot place, it still answers honestly", async () => {
+    const r = await echoRespond(d, { text: "qwerty zxcvb plover", history: [], who: { memberId: null, householdId: null, deviceId: "echo-auto-1" } });
+    expect(r.body.length).toBeGreaterThan(20);
+    expect(r.body).not.toMatch(/Here is where|Thank you for writing/);
+    expect(r.needsTeam).toBe(true);
+    expect((await echoRespond(d, { text: "how much paracetamol should i take", history: [], who: { memberId: null, householdId: null, deviceId: "echo-auto-1" } })).tag).toBe("no_medical_advice");
   });
 
   it("the support chat answers a request for a person too", async () => {

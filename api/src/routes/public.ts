@@ -227,7 +227,7 @@ export async function publicRoutes(app: FastifyInstance) {
   app.post("/api/client-errors", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
     const a = actor(req);
     const e = ClientErrorIn.parse(req.body);
-    await db().clientError.create({ data: { code: e.code, screen: e.screen, action: e.action, status: e.status ?? null, appVersion: e.appVersion ?? null, householdId: a.householdId ?? null } });
+    await db().clientError.create({ data: { code: e.code, screen: e.screen, action: e.action, status: e.status ?? null, appVersion: e.appVersion ?? null, householdId: a.householdId ?? null, deviceId: a.deviceId ?? null, memberId: a.memberId ?? null } });
     req.log.warn({ clientError: e.code, screen: e.screen, reason: e.reason ?? null, appVersion: e.appVersion ?? null }, "client error");
     return { ok: true };
   });
