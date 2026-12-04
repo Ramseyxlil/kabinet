@@ -150,24 +150,52 @@ def screen_size():
     return _size
 
 
-def swipe_up():
+_area = None
+
+
+def set_scroll_area(root):
+    """The largest scrollable view on screen: swipes start and end inside it, never on the bottom
+    menu bar or the system bars (a gesture that starts on the menu bar moves nothing)."""
+    global _area
+    best = None
+    for n in root.iter("node"):
+        if n.get("scrollable") != "true":
+            continue
+        nums = list(map(int, re.findall(r"\d+", n.get("bounds") or "")))
+        if len(nums) == 4 and nums[3] - nums[1] > 200:
+            size = (nums[2] - nums[0]) * (nums[3] - nums[1])
+            if best is None or size > best[0]:
+                best = (size, nums)
+    _area = best[1] if best else None
+
+
+def gesture_area():
+    """(x, top, bottom) for a swipe: inside the scrollable view if known, else the screen."""
+    if _area:
+        x1, y1, x2, y2 = _area
+        return (x1 + x2) // 2, y1, y2
     w, h = screen_size()
-    x = str(w // 2)
-    adb("shell", "input", "swipe", x, str(int(h * 0.75)), x, str(int(h * 0.3)), "300")
+    return w // 2, int(h * 0.1), int(h * 0.8)
+
+
+def swipe_up():
+    x, top, bottom = gesture_area()
+    span = bottom - top
+    adb("shell", "input", "swipe", str(x), str(top + int(span * 0.85)), str(x), str(top + int(span * 0.25)), "300")
     time.sleep(0.8)
 
 
 def swipe_down():
-    w, h = screen_size()
-    x = str(w // 2)
-    adb("shell", "input", "swipe", x, str(int(h * 0.3)), x, str(int(h * 0.75)), "300")
+    x, top, bottom = gesture_area()
+    span = bottom - top
+    adb("shell", "input", "swipe", str(x), str(top + int(span * 0.25)), str(x), str(top + int(span * 0.85)), "300")
     time.sleep(0.8)
 
 
 def fling_up():
-    w, h = screen_size()
-    x = str(w // 2)
-    adb("shell", "input", "swipe", x, str(int(h * 0.85)), x, str(int(h * 0.15)), "60")
+    x, top, bottom = gesture_area()
+    span = bottom - top
+    adb("shell", "input", "swipe", str(x), str(top + int(span * 0.92)), str(x), str(top + int(span * 0.08)), "60")
     time.sleep(1.5)
 
 
@@ -195,6 +223,7 @@ def wait_for(pattern, timeout=60, scroll=False):
                 going_back = not going_back
                 moved = False
             last_sig = sig
+            set_scroll_area(root)
             if going_back:
                 swipe_down()
             elif swipes < 4:
@@ -1167,6 +1196,7 @@ def offline_sync_check():
         return None
 
     if open_dose_button() is None:
+        set_scroll_area(dump())
         swipe_up()
     btn = open_dose_button()
     if btn is None:
